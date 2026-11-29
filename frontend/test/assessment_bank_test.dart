@@ -26,7 +26,7 @@ import 'harness.dart';
 
 const _display = 'PPL_ASSESSMENT_DISPLAY';
 const _change = 'PPL_ASSESSMENT_CHANGE';
-const _bank = 'PPL_ASSESSMENT_QUESTION_CHANGE';
+const _questionChange = 'PPL_ASSESSMENT_QUESTION_CHANGE';
 
 const _braiding = '11';
 
@@ -44,7 +44,7 @@ List<Map<String, dynamic>> _bank() => [
     ];
 
 FakeWire _wire({
-  List<String> permissions = const [_display, _change, _bank],
+  List<String> permissions = const [_display, _change, _questionChange],
   String role = Roles.supervisor,
   List<Map<String, dynamic>>? questions,
   bool revealKey = true,
@@ -138,7 +138,7 @@ void main() {
   });
 
   testWidgets('a holder of the Question bank code sees Add and Paste (issue #628)', (tester) async {
-    await _open(tester, _wire(permissions: const [_display, _bank]));
+    await _open(tester, _wire(permissions: const [_display, _questionChange]));
     await _chooseBraiding(tester);
 
     expect(find.byKey(AssessmentQuestionsScreen.addKey), findsOneWidget);

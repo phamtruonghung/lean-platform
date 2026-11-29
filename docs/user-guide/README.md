@@ -304,12 +304,14 @@ quản trị viên gán thêm trong màn hình **Vai trò**). Số quyền thự
 
 | Vai trò | Số quyền | Ghi chú cho người đào tạo |
 | --- | ---: | --- |
-| Nhóm mặc định | 42 | Đọc mọi danh mục và sổ; nêu Yêu cầu, nêu Concern; tự trả lời đào tạo của mình; tự xin nghỉ |
-| Operator | 42 | **Không thêm quyền nào** so với nhóm mặc định. Hôm nay "operator" chỉ là một cái tên |
-| Supervisor | 63 | Toàn bộ màn hình Bảo trì và các thao tác ghi của chúng; xác nhận Chấm công; tạo Đào tạo; quyết định Đơn xin nghỉ; KPI |
-| Engineer | 64 | Bằng Supervisor **cộng đúng một quyền**: `MTN_PARTS_CHANGE` (thêm/sửa Phụ tùng) |
-| Manager | 64 | Bằng Engineer, không hơn một quyền nào |
+| Nhóm mặc định | 44 | Đọc mọi danh mục và sổ; nêu Yêu cầu, nêu Concern; tự trả lời đào tạo của mình; tự xin nghỉ |
+| Operator | 44 | **Không thêm quyền nào** so với nhóm mặc định. Hôm nay "operator" chỉ là một cái tên |
+| Supervisor | 68 | Toàn bộ màn hình Bảo trì và các thao tác ghi của chúng; xác nhận Chấm công; tạo Đào tạo; quyết định Đơn xin nghỉ; KPI |
+| Engineer | 69 | Bằng Supervisor **cộng đúng một quyền**: `MTN_PARTS_CHANGE` (thêm/sửa Phụ tùng) |
+| Manager | 69 | Bằng Engineer, không hơn một quyền nào |
 | Quản trị viên | 89 | Tất cả. Máy chủ cho vai trò này đi qua mọi mã quyền |
+| Quality Inspector | 46 | Nhóm mặc định **cộng** ra bài, chấm bài, xem kết quả Kiểm tra (`PPL_ASSESSMENT_CHANGE`, `PPL_ASSESSMENT_MARK`) — **không** viết Ngân hàng câu hỏi |
+| Quality Team Leader | 47 | Bằng Quality Inspector **cộng** `PPL_ASSESSMENT_QUESTION_CHANGE` (thêm, sửa, ngừng dùng Câu hỏi) |
 
 > **Ba điều người đào tạo cần nói trước, vì chúng hay bị hiểu sai:**
 >
