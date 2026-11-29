@@ -21,18 +21,28 @@ const EXPECTED_GRANTS = [
   ['ROLE_ENGINEER', 'PPL_ASSESSMENT_CHANGE'],
   ['ROLE_ENGINEER', 'PPL_ASSESSMENT_DISPLAY'],
   ['ROLE_ENGINEER', 'PPL_ASSESSMENT_MARK'],
+  ['ROLE_ENGINEER', 'PPL_ASSESSMENT_QUESTION_CHANGE'],
   ['ROLE_ENGINEER', 'PPL_ASSESSMENT_SIT'],
   ['ROLE_MANAGER', 'PPL_ASSESSMENT_CHANGE'],
   ['ROLE_MANAGER', 'PPL_ASSESSMENT_DISPLAY'],
   ['ROLE_MANAGER', 'PPL_ASSESSMENT_MARK'],
+  ['ROLE_MANAGER', 'PPL_ASSESSMENT_QUESTION_CHANGE'],
   ['ROLE_MANAGER', 'PPL_ASSESSMENT_SIT'],
   ['ROLE_OPERATOR', 'PPL_ASSESSMENT_DISPLAY'],
   ['ROLE_OPERATOR', 'PPL_ASSESSMENT_SIT'],
+  ['ROLE_QUALITY_INSPECTOR', 'PPL_ASSESSMENT_CHANGE'],
+  ['ROLE_QUALITY_INSPECTOR', 'PPL_ASSESSMENT_DISPLAY'],
+  ['ROLE_QUALITY_INSPECTOR', 'PPL_ASSESSMENT_MARK'],
+  ['ROLE_QUALITY_TEAM_LEADER', 'PPL_ASSESSMENT_CHANGE'],
+  ['ROLE_QUALITY_TEAM_LEADER', 'PPL_ASSESSMENT_DISPLAY'],
+  ['ROLE_QUALITY_TEAM_LEADER', 'PPL_ASSESSMENT_MARK'],
+  ['ROLE_QUALITY_TEAM_LEADER', 'PPL_ASSESSMENT_QUESTION_CHANGE'],
   ['ROLE_STANDARD', 'PPL_ASSESSMENT_DISPLAY'],
   ['ROLE_STANDARD', 'PPL_ASSESSMENT_SIT'],
   ['ROLE_SUPERVISOR', 'PPL_ASSESSMENT_CHANGE'],
   ['ROLE_SUPERVISOR', 'PPL_ASSESSMENT_DISPLAY'],
   ['ROLE_SUPERVISOR', 'PPL_ASSESSMENT_MARK'],
+  ['ROLE_SUPERVISOR', 'PPL_ASSESSMENT_QUESTION_CHANGE'],
   ['ROLE_SUPERVISOR', 'PPL_ASSESSMENT_SIT']
 ].sort();
 
@@ -72,8 +82,12 @@ function migrate() {
   });
 }
 
-test('a migrated database holds the sixteen assessment grants on the five non-admin roles', async () => {
-  assert.strictEqual(EXPECTED_GRANTS.length, 16, 'two on each of two roles, four on each of three');
+test('a migrated database holds the twenty-six assessment grants on the seven non-admin roles', async () => {
+  assert.strictEqual(
+    EXPECTED_GRANTS.length,
+    26,
+    'two on each of two roles, five on each of three, three on the Inspector, four on the Team Leader'
+  );
   assert.deepStrictEqual(await nonAdminGrants(), EXPECTED_GRANTS);
 });
 
@@ -112,7 +126,7 @@ test('a code an administrator removed stays removed after the next migrate', asy
   }
 });
 
-test('the permissions catalogue still holds exactly the four assessment codes, unchanged', async () => {
+test('the permissions catalogue still holds exactly the five assessment codes', async () => {
   const { rows } = await pool.query(
     `SELECT code, module, label, description, sort_order
        FROM permissions WHERE code LIKE 'PPL\\_ASSESSMENT\\_%' ORDER BY sort_order`
@@ -129,7 +143,7 @@ test('the permissions catalogue still holds exactly the four assessment codes, u
       code: 'PPL_ASSESSMENT_CHANGE',
       module: 'People',
       label: 'Maintain Assessments',
-      description: 'Correct a Question bank, create an Assessment, assign it, allow a retake, or close one.',
+      description: 'Create an Assessment, assign it, allow a retake, or close one.',
       sort_order: 85
     },
     {
@@ -145,6 +159,13 @@ test('the permissions catalogue still holds exactly the four assessment codes, u
       label: 'Mark an Assessment',
       description: 'Mark a submitted Attempt: award or refuse a point, fix the final score, write the note.',
       sort_order: 87
+    },
+    {
+      code: 'PPL_ASSESSMENT_QUESTION_CHANGE',
+      module: 'People',
+      label: 'Maintain the Question bank',
+      description: 'Add, correct or retire a Question in the Question bank.',
+      sort_order: 88
     }
   ]);
 });
