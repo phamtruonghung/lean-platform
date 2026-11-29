@@ -154,12 +154,19 @@ test('the global reference catalogue is seeded, checked by value, and carries no
 //    way a downtime reason or a defect code does not.
 // ---------------------------------------------------------------------------
 
-test('job roles, skills and failure codes start empty: they are entered per deployment, not seeded', async () => {
+test('skills and failure codes start empty; the only seeded job roles are the roster migration\'s', async () => {
   await withRollback(async (client) => {
-    for (const table of ['job_roles', 'skills', 'failure_codes']) {
+    for (const table of ['skills', 'failure_codes']) {
       const { rows: [{ n }] } = await client.query(`SELECT count(*)::int AS n FROM ${table}`);
       assert.strictEqual(n, 0, `expected ${table} to start empty per ADR-0005`);
     }
+    // 1804800000000_roster-departments-and-job-roles.js seeds the plant's
+    // roster roles (an owner decision); nothing else may be seeded.
+    const { JOB_ROLES } = require('../../migrations/1804800000000_roster-departments-and-job-roles');
+    const { rows } = await client.query(
+      'SELECT code FROM job_roles WHERE NOT (code = ANY($1))', [JOB_ROLES.map((r) => r.code)]
+    );
+    assert.deepStrictEqual(rows, [], 'expected no job role beyond the roster migration\'s per ADR-0005');
   });
 });
 
