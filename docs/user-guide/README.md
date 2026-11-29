@@ -201,7 +201,7 @@ từng phiếu.
 
 **Mọi chương đã chuyển xong.** `00-tong-quan.md` và `90-phu-luc-ma-quyen.md` không phải
 chương thao tác nên không có phiếu: chương 00 vẽ bản đồ các Phân hệ nối với nhau ra sao,
-và phụ lục 90 là bảng tra 84 mã quyền. Chỉ còn ba phiếu KPI (08.2–08.4) và sáu phiếu
+và phụ lục 90 là bảng tra 89 mã quyền. Chỉ còn ba phiếu KPI (08.2–08.4) và sáu phiếu
 chương 10 chưa có ảnh chụp: màn hình KPI cần `MTU_DATABASE_URL` mà dàn demo không đặt,
 còn màn hình Xưởng cần `FLOOR_DEVICE_CREDENTIAL` trong bản dựng — lý do ghi trong đầu
 mỗi chương. Không vẽ lại bằng sơ đồ, và không chụp từ bản triển khai thật.
@@ -215,7 +215,7 @@ Những thứ phải có sẵn trước bước 1 của bất kỳ phiếu nào:
   nói rõ nếu chưa). Đào tạo bằng Tài khoản quản trị viên là dạy một người trên quyền
   của người khác — mọi thứ họ bấm đều thành công, kể cả thứ đáng lẽ bị từ chối.
 - **Vai trò và quyền đúng** — [§1](#1-sáu-vai-trò-và-cách-đọc-phần-ai-thao-tác-được) có
-  sáu vai trò và cách đọc dòng **Ai thao tác được**; bảng **84 mã quyền** ở
+  tám vai trò và cách đọc dòng **Ai thao tác được**; bảng **89 mã quyền** ở
   [`90-phu-luc-ma-quyen.md`](90-phu-luc-ma-quyen.md). Ba điều phải nói với người học
   trước khi họ bấm nút đầu tiên: vào được màn hình **không** có nghĩa là ghi được; ghi
   còn cần **phạm vi Đơn vị tổ chức**; đọc rộng — ghi hẹp là chủ ý, không phải lỗi.
@@ -286,7 +286,7 @@ hình nào trước khi thành con số.
 
 Nền tảng không cấp quyền cho từng người một cách tuỳ tiện. Mỗi Tài khoản mang
 **các vai trò**, mỗi vai trò mang **các mã quyền**, và mỗi nút trên màn hình
-tương ứng với một mã quyền ở máy chủ. Có sáu vai trò được tạo sẵn:
+tương ứng với một mã quyền ở máy chủ. Có tám vai trò được tạo sẵn:
 
 | Vai trò | Mã | Ai có |
 | --- | --- | --- |
@@ -296,6 +296,8 @@ tương ứng với một mã quyền ở máy chủ. Có sáu vai trò được
 | **Engineer** (kỹ sư) | `ROLE_ENGINEER` | Tài khoản có vai trò riêng là `engineer` |
 | **Manager** (quản lý) | `ROLE_MANAGER` | Tài khoản có vai trò riêng là `manager` |
 | **Quản trị viên** | `ROLE_ADMIN` | Tài khoản có vai trò riêng là `admin` |
+| **Quality Inspector** | `ROLE_QUALITY_INSPECTOR` | Chỉ Tài khoản được quản trị viên gán trong màn hình **Vai trò** — không gắn với vai trò riêng nào |
+| **Quality Team Leader** | `ROLE_QUALITY_TEAM_LEADER` | Như trên |
 
 Một Tài khoản **cộng dồn**: nhóm mặc định + vai trò riêng của nó (+ vai trò nào
 quản trị viên gán thêm trong màn hình **Vai trò**). Số quyền thực tế hôm nay:
@@ -307,7 +309,7 @@ quản trị viên gán thêm trong màn hình **Vai trò**). Số quyền thự
 | Supervisor | 63 | Toàn bộ màn hình Bảo trì và các thao tác ghi của chúng; xác nhận Chấm công; tạo Đào tạo; quyết định Đơn xin nghỉ; KPI |
 | Engineer | 64 | Bằng Supervisor **cộng đúng một quyền**: `MTN_PARTS_CHANGE` (thêm/sửa Phụ tùng) |
 | Manager | 64 | Bằng Engineer, không hơn một quyền nào |
-| Quản trị viên | 84 | Tất cả. Máy chủ cho vai trò này đi qua mọi mã quyền |
+| Quản trị viên | 89 | Tất cả. Máy chủ cho vai trò này đi qua mọi mã quyền |
 
 > **Ba điều người đào tạo cần nói trước, vì chúng hay bị hiểu sai:**
 >
@@ -321,7 +323,7 @@ quản trị viên gán thêm trong màn hình **Vai trò**). Số quyền thự
 > 3. **Đọc rộng, ghi hẹp — đây là chủ ý.** Danh bạ Nhân viên và danh sách Tài sản
 >    đọc được toàn Nền tảng; chỉ thao tác ghi mới bị lọc theo Đơn vị tổ chức.
 
-Bảng đầy đủ **84 mã quyền × 6 vai trò** ở [`90-phu-luc-ma-quyen.md`](90-phu-luc-ma-quyen.md) —
+Bảng đầy đủ **89 mã quyền × 8 vai trò** ở [`90-phu-luc-ma-quyen.md`](90-phu-luc-ma-quyen.md) —
 đó là nguồn để tra khi một mục trong tài liệu ghi tên mã quyền.
 
 ### Tài liệu ghi theo mã nguồn, kể cả khi mã nguồn khác tài liệu cũ

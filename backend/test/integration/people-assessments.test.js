@@ -9,7 +9,7 @@
  * this file inserted — Questions first, then the Grants, Accounts, Org Units
  * and Site they hang from.
  *
- * Accounts: a supervisor (holds PPL_ASSESSMENT_CHANGE by the slice-1 seed) with
+ * Accounts: a supervisor (holds PPL_ASSESSMENT_QUESTION_CHANGE by the #628 seed) with
  * a write Grant on every case's Org Unit; an operator with the same Grant, who
  * does not hold the code; a supervisor whose only Grant is on some other Org
  * Unit; and a supervisor with a read-only Grant. The code answers which door,
@@ -468,7 +468,7 @@ test('retiring a Question answers 204, hides it by default, keeps the row and is
 // 6, 7. The code and the Grant
 // ---------------------------------------------------------------------------
 
-test('an Account without PPL_ASSESSMENT_CHANGE is refused every write with PERMISSION_REQUIRED naming it', async () => {
+test('an Account without PPL_ASSESSMENT_QUESTION_CHANGE is refused every write with PERMISSION_REQUIRED naming it', async () => {
   const unitId = await freshUnit();
   const raised = await call(supervisor, '/api/people/assessment-questions', {
     method: 'POST',
@@ -484,13 +484,13 @@ test('an Account without PPL_ASSESSMENT_CHANGE is refused every write with PERMI
   ];
   for (const [what, path, method, body] of writes) {
     const result = await call(operatorWriter, path, { method, body });
-    assertPermissionRefused(result, 'PPL_ASSESSMENT_CHANGE', what);
+    assertPermissionRefused(result, 'PPL_ASSESSMENT_QUESTION_CHANGE', what);
   }
 
   // The seed: DISPLAY for an operator, CHANGE only from supervisor up.
   const operatorMe = await call(operatorWriter, '/api/people/me');
   assert.ok(operatorMe.payload.permissions.includes('PPL_ASSESSMENT_DISPLAY'));
-  assert.ok(!operatorMe.payload.permissions.includes('PPL_ASSESSMENT_CHANGE'));
+  assert.ok(!operatorMe.payload.permissions.includes('PPL_ASSESSMENT_QUESTION_CHANGE'));
   assert.strictEqual(await countRows(unitId), 1);
 });
 
@@ -1017,7 +1017,7 @@ async function walkTheThreeDoors(account) {
   assert.strictEqual(marked.payload.attempt.status, 'marked');
 }
 
-test('an operator reads the Question bank and is refused a new Question with PPL_ASSESSMENT_CHANGE, even holding a write Grant', async () => {
+test('an operator reads the Question bank and is refused a new Question with PPL_ASSESSMENT_QUESTION_CHANGE, even holding a write Grant', async () => {
   const unitId = await freshUnit();
   const read = await call(operatorWriter, `/api/people/assessment-questions?orgUnitId=${unitId}`);
   assert.strictEqual(read.status, 200, JSON.stringify(read.payload));
@@ -1026,7 +1026,7 @@ test('an operator reads the Question bank and is refused a new Question with PPL
     method: 'POST',
     body: { orgUnitId: unitId, ...question() }
   });
-  assertPermissionRefused(refused, 'PPL_ASSESSMENT_CHANGE', 'an operator adding a Question');
+  assertPermissionRefused(refused, 'PPL_ASSESSMENT_QUESTION_CHANGE', 'an operator adding a Question');
   assert.strictEqual(await countRows(unitId), 0);
 });
 

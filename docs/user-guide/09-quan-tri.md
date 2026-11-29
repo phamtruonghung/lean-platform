@@ -77,7 +77,7 @@ hoặc ở **Vai trò** (phiếu 09.3).
 | --- | --- |
 | **Công việc** | Đọc vai trò nào mang những mã quyền nào; tạo vai trò mới, sửa bộ quyền của một vai trò, hoặc **ngừng dùng** một vai trò. Màn hình **Vai trò**, `/roles`. Phiếu 09.3. |
 | **Ai thao tác được** | Đọc: `ADM_ROLES_DISPLAY`. Sửa: `ADM_ROLES_CHANGE` — chỉ quản trị viên. |
-| **Vật tư, dữ liệu có trước** | Danh mục **84 mã quyền** đã có sẵn (xem [`90-phu-luc-ma-quyen.md`](90-phu-luc-ma-quyen.md)). |
+| **Vật tư, dữ liệu có trước** | Danh mục **89 mã quyền** đã có sẵn (xem [`90-phu-luc-ma-quyen.md`](90-phu-luc-ma-quyen.md)). |
 | **Công cụ** | Danh sách vai trò với chip **Nhóm mặc định**, **Tự động: {vai trò gốc}** hoặc **Ngừng dùng**, dòng tóm tắt "{n} quyền · đến {m} tài khoản", hai nút **Quyền** và **Điều chỉnh**; nút **Thêm vai trò**. |
 | **An toàn** | Bộ quyền của một vai trò là **toàn bộ** bộ quyền mới — bỏ dấu một ô là **rút** mã đó khỏi **mọi** người giữ vai trò này. Đọc con số "đến {m} tài khoản" trước khi lưu. |
 | **Thiết bị đào tạo** | Ảnh 09.3 |

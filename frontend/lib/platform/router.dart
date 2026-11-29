@@ -1470,7 +1470,7 @@ GoRouter buildRouter({required AccountBloc accountBloc, String? initialLocation}
                   if (!mayOpen) return const AccessDeniedScreen();
                   final mayChange = held.isEmpty
                       ? ModuleRoles.maintenance.contains(account.account.role)
-                      : held.contains(assessmentChangePermission);
+                      : held.contains(assessmentBankPermission);
                   return BlocProvider<AssessmentQuestionsBloc>(
                     create: (context) => AssessmentQuestionsBloc(
                       peopleApi: context.read<PeopleApi>(),
