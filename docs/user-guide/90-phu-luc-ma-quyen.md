@@ -1,6 +1,6 @@
 # Phụ lục: 89 mã quyền và vai trò mang chúng
 
-Sinh ra từ cơ sở dữ liệu sau khi chạy đủ migration tới `1804800000000_quality-roles-and-a-question-bank-code` — không chép tay, nên không lệch được với mã nguồn.
+Sinh ra từ cơ sở dữ liệu sau khi chạy đủ migration tới `1804900000000_quality-roles-and-a-question-bank-code` — không chép tay, nên không lệch được với mã nguồn.
 
 **Đây là bảng tra, không phải một phiếu.** Một phiếu dạy một việc và có các bước chính; một phụ lục trả lời một câu hỏi — "ai mang mã quyền này" — nên ở đây không có bước nào để làm theo. Muốn biết một màn hình dạy thế nào, mở chương của nhóm đó.
 

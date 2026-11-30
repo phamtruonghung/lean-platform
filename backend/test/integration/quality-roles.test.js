@@ -1,5 +1,5 @@
 /*
- * The Quality Roles (issue #628, migration 1804800000000), measured over HTTP
+ * The Quality Roles (issue #628, migration 1804900000000), measured over HTTP
  * against a real database. A Quality Inspector holds PPL_ASSESSMENT_CHANGE
  * without PPL_ASSESSMENT_QUESTION_CHANGE: he creates an Assessment and is
  * refused the Question bank. The Quality Team Leader holds both. A supervisor

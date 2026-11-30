@@ -383,7 +383,7 @@ phòng ngừa, vòng đời của chính lệnh, và dừng máy chỉ để đo
 
 Bảng này để người đào tạo trả lời nhanh "ai làm được việc này". Nó **không** thay
 các dòng **Ai thao tác được** ở từng phiếu: ghi còn cần phạm vi Đơn vị tổ chức —
-xem [README §1](README.md#1-sáu-vai-trò-và-cách-đọc-phần-ai-thao-tác-được).
+xem [README §1](README.md#1-tám-vai-trò-và-cách-đọc-phần-ai-thao-tác-được).
 
 | Việc | Mọi vai trò | Người vận hành | Giám sát | Kỹ sư | Quản lý | Quản trị viên |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: |
@@ -400,4 +400,4 @@ xem [README §1](README.md#1-sáu-vai-trò-và-cách-đọc-phần-ai-thao-tác-
 | **Kế hoạch công việc** | · | · | · | · | · | ✓ |
 
 (✓ = theo mã quyền ở từng phiếu. Ghi còn cần phạm vi Đơn vị tổ chức — xem
-[README §1](README.md#1-sáu-vai-trò-và-cách-đọc-phần-ai-thao-tác-được).)
+[README §1](README.md#1-tám-vai-trò-và-cách-đọc-phần-ai-thao-tác-được).)

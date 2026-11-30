@@ -194,7 +194,7 @@ test('the Assessment codes are held by exactly the roles the seed names', async 
   }
 });
 
-// Issue #628, migration 1804800000000: the catalogue holds 89 codes, the Question
+// Issue #628, migration 1804900000000: the catalogue holds 89 codes, the Question
 // bank has its own code, and two explicit Quality Roles carry exactly their table.
 test('the catalogue and the migration agree at 89 codes', async () => {
   const { rows } = await pool.query('SELECT count(*)::int AS n FROM permissions');

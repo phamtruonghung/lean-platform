@@ -214,7 +214,7 @@ Những thứ phải có sẵn trước bước 1 của bất kỳ phiếu nào:
   01.2), đã đổi khỏi mật khẩu tạm (phiếu 01.3), và đã gắn với một Nhân viên (Trang chủ
   nói rõ nếu chưa). Đào tạo bằng Tài khoản quản trị viên là dạy một người trên quyền
   của người khác — mọi thứ họ bấm đều thành công, kể cả thứ đáng lẽ bị từ chối.
-- **Vai trò và quyền đúng** — [§1](#1-sáu-vai-trò-và-cách-đọc-phần-ai-thao-tác-được) có
+- **Vai trò và quyền đúng** — [§1](#1-tám-vai-trò-và-cách-đọc-phần-ai-thao-tác-được) có
   tám vai trò và cách đọc dòng **Ai thao tác được**; bảng **89 mã quyền** ở
   [`90-phu-luc-ma-quyen.md`](90-phu-luc-ma-quyen.md). Ba điều phải nói với người học
   trước khi họ bấm nút đầu tiên: vào được màn hình **không** có nghĩa là ghi được; ghi
@@ -282,7 +282,7 @@ hình nào trước khi thành con số.
 
 ---
 
-## 1. Sáu vai trò, và cách đọc phần "Ai thao tác được"
+## 1. Tám vai trò, và cách đọc phần "Ai thao tác được"
 
 Nền tảng không cấp quyền cho từng người một cách tuỳ tiện. Mỗi Tài khoản mang
 **các vai trò**, mỗi vai trò mang **các mã quyền**, và mỗi nút trên màn hình
