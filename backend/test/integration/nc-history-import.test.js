@@ -12,7 +12,7 @@ const assert = require('node:assert');
 const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
-const { Pool } = require('pg');
+const { Client, Pool } = require('pg');
 const { runner } = require('node-pg-migrate');
 
 const scratchName = `platform_nc_import_${process.pid}`;
@@ -45,13 +45,19 @@ test.before(async () => {
   url.pathname = `/${scratchName}`;
   process.env.DATABASE_URL = url.toString();
 
-  await runner({
-    databaseUrl: url.toString(),
-    dir: path.join(__dirname, '..', '..', 'migrations'),
-    direction: 'up',
-    migrationsTable: 'pgmigrations',
-    log: () => {}
-  });
+  const migrationClient = new Client({ connectionString: url.toString() });
+  await migrationClient.connect();
+  try {
+    await runner({
+      dbClient: migrationClient,
+      dir: path.join(__dirname, '..', '..', 'migrations'),
+      direction: 'up',
+      migrationsTable: 'pgmigrations',
+      log: () => {}
+    });
+  } finally {
+    await migrationClient.end();
+  }
 
   scratch = new Pool({ connectionString: url.toString(), max: 1 });
   await scratch.query(`INSERT INTO sites (code, name, timezone) VALUES ('TST', 'Test site', 'Asia/Ho_Chi_Minh')`);
@@ -78,6 +84,21 @@ test.after(async () => {
   if (db) await db.closePool();
   if (scratch) await scratch.end();
   if (admin) {
+    // Pool.end() resolves as soon as client.end() is called, before the sockets
+    // close. DROP ... WITH (FORCE) would then kill a backend that is still
+    // closing, and its 57P01 error crashes the process. Wait for the backends
+    // to be gone first, and fail loudly if they never are.
+    const deadline = Date.now() + 10000;
+    let count;
+    for (;;) {
+      const { rows: [row] } = await admin.query('SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = $1', [scratchName]);
+      count = row.n;
+      if (count === 0) break;
+      if (Date.now() >= deadline) {
+        throw new Error(`${count} backend(s) still connected to ${scratchName} after 10s`);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
     await admin.query(`DROP DATABASE IF EXISTS ${scratchName} WITH (FORCE)`);
     await admin.end();
   }
