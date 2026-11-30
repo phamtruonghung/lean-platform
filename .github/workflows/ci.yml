@@ -8,15 +8,23 @@ on:
   # it builds anything, so a push to main still runs the whole suite — once,
   # rather than twice in parallel with itself.
   #
-  # Docs, markdown and CSV files are ignored on push and pull_request because no
-  # image and no test reads them. backend/Dockerfile COPYs only the package
-  # manifests, `src` and `migrations`; the frontend image builds from ./frontend.
-  # The only `.csv` a test touches is `docs/Employee_Master_Consolidated.csv`,
-  # which is real personnel data, gitignored, and skipped by the seed test when
-  # absent, so a commit can never change it. A change touching only these paths
-  # therefore starts no run at all; a change touching anything else still runs
-  # the whole suite. There are no per-job filters on purpose: a job skipped on
-  # the wrong file is a green check that proved nothing.
+  # Docs, markdown and CSV files are ignored on push only, because no image and
+  # no test reads them. backend/Dockerfile COPYs only the package manifests,
+  # `src` and `migrations`; the frontend image builds from ./frontend. The only
+  # `.csv` a test touches is `docs/Employee_Master_Consolidated.csv`, which is
+  # real personnel data, gitignored, and skipped by the seed test when absent,
+  # so a commit can never change it. A push touching only these paths therefore
+  # starts no run at all; a push touching anything else runs the whole suite.
+  #
+  # A pull_request always runs the whole suite, whatever it touches. The main
+  # ruleset requires four checks (`backend`, `frontend`, `images (backend,
+  # ./backend)` and `images (frontend, ./frontend)`), and a run that never
+  # starts reports no check, so a docs-only PR could never merge. The price is
+  # that a docs-only PR now costs one full run (~15 minutes of runner time).
+  #
+  # There are no per-job filters on purpose: a job skipped on the wrong file is
+  # a green check that proved nothing, and a skipped job would not satisfy a
+  # required check either.
   push:
     branches-ignore: [main]
     paths-ignore:
@@ -24,10 +32,6 @@ on:
       - '**/*.md'
       - '**/*.csv'
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - '**/*.csv'
   # Called by Release, so that publishing and deploying are gated on the same
   # checks a pull request had to pass.
   workflow_call:
