@@ -177,7 +177,8 @@ test('the Assessment codes are held by exactly the roles the seed names', async 
     PPL_ASSESSMENT_DISPLAY: everyone,
     PPL_ASSESSMENT_SIT: everyone,
     PPL_ASSESSMENT_CHANGE: teamLeaderAndAbove,
-    PPL_ASSESSMENT_MARK: teamLeaderAndAbove
+    PPL_ASSESSMENT_MARK: teamLeaderAndAbove,
+    PPL_ASSESSMENT_QUESTION_CHANGE: teamLeaderAndAbove
   };
 
   for (const roleCode of everyone) {
@@ -190,6 +191,47 @@ test('the Assessment codes are held by exactly the roles the seed names', async 
         `${roleCode} ${holders.includes(roleCode) ? 'should hold' : 'must not hold'} ${code}`
       );
     }
+  }
+});
+
+// Issue #628, migration 1804900000000: the catalogue holds 89 codes, the Question
+// bank has its own code, and two explicit Quality Roles carry exactly their table.
+test('the catalogue and the migration agree at 89 codes', async () => {
+  const { rows } = await pool.query('SELECT count(*)::int AS n FROM permissions');
+  assert.strictEqual(rows[0].n, 89);
+  assert.strictEqual(PERMISSIONS.length, 89);
+  const { rows: bank } = await pool.query(
+    "SELECT sort_order FROM permissions WHERE code = 'PPL_ASSESSMENT_QUESTION_CHANGE'"
+  );
+  assert.strictEqual(bank[0].sort_order, 88);
+});
+
+test('the two Quality Roles hold exactly the codes the seed names, and no legacy role', async () => {
+  const { status, body } = await call(ADMIN, '/roles');
+  assert.strictEqual(status, 200);
+  const byCode = new Map(body.roles.map((role) => [role.code, role]));
+
+  const inspector = byCode.get('ROLE_QUALITY_INSPECTOR');
+  const teamLeader = byCode.get('ROLE_QUALITY_TEAM_LEADER');
+  assert.ok(inspector && teamLeader, 'both Quality Roles must be listed');
+  assert.strictEqual(inspector.legacyRole, null);
+  assert.strictEqual(teamLeader.legacyRole, null);
+  assert.strictEqual(inspector.isDefault, false);
+  assert.strictEqual(teamLeader.isDefault, false);
+
+  const three = ['PPL_ASSESSMENT_CHANGE', 'PPL_ASSESSMENT_DISPLAY', 'PPL_ASSESSMENT_MARK'];
+  assert.deepStrictEqual([...inspector.permissionCodes].sort(), three);
+  assert.deepStrictEqual(
+    [...teamLeader.permissionCodes].sort(),
+    [...three, 'PPL_ASSESSMENT_QUESTION_CHANGE'].sort()
+  );
+});
+
+test('the supervisor, engineer, manager and admin Roles hold the Question bank code', async () => {
+  const { body } = await call(ADMIN, '/roles');
+  for (const roleCode of ['ROLE_SUPERVISOR', 'ROLE_ENGINEER', 'ROLE_MANAGER', 'ROLE_ADMIN']) {
+    const role = body.roles.find((row) => row.code === roleCode);
+    assert.ok(role.permissionCodes.includes('PPL_ASSESSMENT_QUESTION_CHANGE'), `${roleCode} should hold it`);
   }
 });
 

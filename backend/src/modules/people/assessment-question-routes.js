@@ -7,7 +7,9 @@
  * Five doors under `/api/people`. Every one runs `authenticate`,
  * `requireActive`, then its code (ADR-0061, the code says what, the Grant says
  * where): the read asks `PPL_ASSESSMENT_DISPLAY`, the four writes ask
- * `PPL_ASSESSMENT_CHANGE`.
+ * `PPL_ASSESSMENT_QUESTION_CHANGE` (issue #628: the bank is split from the
+ * Assessment lifecycle, so a Quality Inspector maintains Assessments without
+ * writing it).
  *
  *   GET    /assessment-questions        one process's bank, paged, with counts
  *   POST   /assessment-questions        raise one Question
@@ -28,7 +30,7 @@
  * back to active in this slice) before it reads the body (400).
  *
  * The key and explanation are read-sensitive: they are returned only to a
- * caller who holds `PPL_ASSESSMENT_CHANGE` AND has write reach on the Org
+ * caller who holds `PPL_ASSESSMENT_QUESTION_CHANGE` AND has write reach on the Org
  * Unit asked about, evaluated once per request. Everyone else with `DISPLAY`
  * sees the Questions and Options, the counts, and `null` in their place. That
  * restricts a field, not the list: the bank stays readable plant-wide
@@ -51,7 +53,7 @@ const { notFound, parseId, handleError, httpError, OUTSIDE_GRANTED_ORG_UNITS } =
 const router = express.Router();
 
 const mayReadBank = authorization.requirePermission('PPL_ASSESSMENT_DISPLAY');
-const mayChangeBank = authorization.requirePermission('PPL_ASSESSMENT_CHANGE');
+const mayChangeBank = authorization.requirePermission('PPL_ASSESSMENT_QUESTION_CHANGE');
 
 // handleError answers a message and a code; a paste refusal also carries the
 // line (and the other line or the existing Question) so a client can point at it.
@@ -78,7 +80,7 @@ router.get('/assessment-questions', authenticate, requireActive, mayReadBank, as
     }
 
     const held = await roles.effectivePermissions(req.account);
-    const revealKey = held.some((row) => row.code === 'PPL_ASSESSMENT_CHANGE')
+    const revealKey = held.some((row) => row.code === 'PPL_ASSESSMENT_QUESTION_CHANGE')
       && await mayWriteAt(req.account, orgUnit.id);
 
     const result = await questions.listQuestions({

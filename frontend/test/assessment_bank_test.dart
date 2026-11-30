@@ -3,7 +3,7 @@
 ///
 /// What a person sees and does on `/assessments/questions`: choose a process
 /// (a Site, then an Org Unit found by name), read its Questions a page at a
-/// time, and — only with `PPL_ASSESSMENT_CHANGE` — add one, correct one, retire
+/// time, and — only with `PPL_ASSESSMENT_QUESTION_CHANGE` — add one, correct one, retire
 /// one or paste a block of them. Every assertion is on rendered text, a `Key`,
 /// or a request the fake wire recorded; nothing reads a Bloc.
 library;
@@ -26,6 +26,7 @@ import 'harness.dart';
 
 const _display = 'PPL_ASSESSMENT_DISPLAY';
 const _change = 'PPL_ASSESSMENT_CHANGE';
+const _questionChange = 'PPL_ASSESSMENT_QUESTION_CHANGE';
 
 const _braiding = '11';
 
@@ -43,7 +44,7 @@ List<Map<String, dynamic>> _bank() => [
     ];
 
 FakeWire _wire({
-  List<String> permissions = const [_display, _change],
+  List<String> permissions = const [_display, _change, _questionChange],
   String role = Roles.supervisor,
   List<Map<String, dynamic>>? questions,
   bool revealKey = true,
@@ -122,6 +123,26 @@ void main() {
     expect(find.byType(AssessmentQuestionsScreen), findsOneWidget);
     expect(find.byKey(AssessmentQuestionsScreen.addKey), findsNothing);
     expect(find.byKey(AssessmentQuestionsScreen.pasteKey), findsNothing);
+  });
+
+  testWidgets('the Assessment lifecycle code alone shows no Add or Paste on the bank (issue #628)',
+      (tester) async {
+    await _open(tester, _wire(permissions: const [_display, _change], revealKey: false));
+    await _chooseBraiding(tester);
+
+    expect(find.byType(AssessmentQuestionsScreen), findsOneWidget);
+    expect(find.byKey(AssessmentQuestionsScreen.addKey), findsNothing);
+    expect(find.byKey(AssessmentQuestionsScreen.pasteKey), findsNothing);
+    expect(find.byKey(AssessmentQuestionsScreen.editKey(1)), findsNothing);
+    expect(find.byKey(AssessmentQuestionsScreen.retireKey(1)), findsNothing);
+  });
+
+  testWidgets('a holder of the Question bank code sees Add and Paste (issue #628)', (tester) async {
+    await _open(tester, _wire(permissions: const [_display, _questionChange]));
+    await _chooseBraiding(tester);
+
+    expect(find.byKey(AssessmentQuestionsScreen.addKey), findsOneWidget);
+    expect(find.byKey(AssessmentQuestionsScreen.pasteKey), findsOneWidget);
   });
 
   testWidgets('Add and Paste are shown but disabled until a process is chosen', (tester) async {
