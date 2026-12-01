@@ -2259,13 +2259,21 @@
   "@cameraScanRefusedBody": {
     "description": "Why the camera did not open, and what the person can do about it in the browser's own chrome."
   },
+  "cameraScanInsecureTitle": "This page is not HTTPS, so the camera cannot open",
+  "@cameraScanInsecureTitle": {
+    "description": "The camera dialog's heading when the page is an insecure context — plain http — where the browser hides the camera API entirely."
+  },
+  "cameraScanInsecureBody": "The camera only works on an https:// address. Open https://relats-lean-platform.digitalciapp.com, type the code, or use the shop-floor reader.",
+  "@cameraScanInsecureBody": {
+    "description": "Why the camera did not open on an insecure page, the address that does work, and what a person does instead."
+  },
   "cameraScanUnsupportedTitle": "This browser cannot read a code with the camera",
   "@cameraScanUnsupportedTitle": {
-    "description": "The camera dialog's heading when the browser has no code decoder at all."
+    "description": "The camera dialog's heading when the page is secure but the browser has no media-capture API of its own — it is too old to have one."
   },
-  "cameraScanUnsupportedBody": "Type the code instead, or use the shop-floor reader.",
-  "@cameraScanUnsupportedBody": {
-    "description": "What a person does instead when their browser cannot decode a code from the camera."
+  "cameraScanUnsupportedBrowserBody": "This browser is too old to give a page the camera. Type the code instead, or use the shop-floor reader.",
+  "@cameraScanUnsupportedBrowserBody": {
+    "description": "Why the camera did not open on an old browser, and what a person does instead."
   },
   "labelScanField": "Scan the tem",
   "@labelScanField": {
