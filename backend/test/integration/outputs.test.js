@@ -364,6 +364,24 @@ test('the bags of a carton fill it, and the bag that reaches the count completes
   assert.strictEqual(tooMany.body.code, 'CARTON_COMPLETE');
 });
 
+test('a tem already stored is refused as itself, even after its carton was filled', async () => {
+  const carton = await openCartonForTest('095L-DUPCOMPLETE', 100); // one bag
+  const bag = {
+    codes: [temPayload({ batch: '095L-DUPCOMPLETE', quantity: 100 }), idPayload()],
+    cartonId: carton.id
+  };
+  const first = await scanBag(operator.token, bag);
+  assert.strictEqual(first.status, 201, JSON.stringify(first.body));
+  assert.strictEqual(first.body.cartonComplete, true);
+
+  // The carton is complete and the tem is stored: the refusal the person
+  // holding the bag needs is that the bag was already read, not that some
+  // carton is full.
+  const again = await scanBag(operator.token, bag);
+  assert.strictEqual(again.status, 409);
+  assert.strictEqual(again.body.code, 'LABEL_ALREADY_SCANNED');
+});
+
 test('a bag tem is matched to the open carton of its own mã and lô without being told which', async () => {
   const carton = await openCartonForTest('095L-MATCH', 200);
   const { status, body } = await scanBag(

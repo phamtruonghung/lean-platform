@@ -369,6 +369,14 @@ async function resolveCarton({ shift, tem, cartonId }) {
 // scan that fills it.
 async function scanBag({ shift, account, tem, labelId, cartonId }) {
   const quantity = requireQuantity(tem.quantity, 'The bag quantity');
+
+  // The duplicate is asked first: a tem already stored must be refused as
+  // itself, even when the carton it belongs to has since been filled — "no open
+  // carton" or "carton complete" would be true and would not tell the person
+  // holding the bag what actually happened to it.
+  const found = await findScannedLabel(labelId);
+  if (found) throw alreadyScanned(tem, labelId, found);
+
   const carton = await resolveCarton({ shift, tem, cartonId });
 
   if (quantity > carton.bagSize) {
@@ -379,9 +387,6 @@ async function scanBag({ shift, account, tem, labelId, cartonId }) {
       'NOT_A_BAG'
     );
   }
-
-  const found = await findScannedLabel(labelId);
-  if (found) throw alreadyScanned(tem, labelId, found);
 
   try {
     await withActor(account.id, async (client) => {
