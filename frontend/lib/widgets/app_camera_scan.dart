@@ -55,6 +55,11 @@ import 'notice_text.dart';
 /// dialog without one.
 typedef CameraScanReader = Future<String?> Function(BuildContext context);
 
+/// Reads a whole tem's symbols off a camera — the fields payload and the
+/// identity payload — or returns `null` when the person closed the dialog
+/// without them.
+typedef CameraPairReader = Future<List<String>?> Function(BuildContext context);
+
 /// The camera reader, behind a seam a test can replace (see this library's doc
 /// comment).
 class AppCameraScan {
@@ -72,6 +77,24 @@ class AppCameraScan {
     return showDialog<String>(
       context: context,
       builder: (_) => const CameraScanDialog(),
+    );
+  }
+
+  /// How a whole tem is read: every symbol one scan of one label produced.
+  /// A test assigns a function that returns a fixed list; nothing in the app
+  /// assigns to it.
+  static CameraPairReader pairReader = readPairWithCamera;
+
+  /// Opens the camera and returns the symbols one tem's scan produced — the
+  /// fields payload and the identity payload — or `null` when the person closed
+  /// the dialog. Empty is never returned: a closed dialog is `null`.
+  static Future<List<String>?> readPair(BuildContext context) => pairReader(context);
+
+  /// The real reader: the two-symbol camera dialog below.
+  static Future<List<String>?> readPairWithCamera(BuildContext context) {
+    return showDialog<List<String>>(
+      context: context,
+      builder: (_) => const CameraPairScanDialog(),
     );
   }
 }
@@ -118,6 +141,189 @@ class AppCameraScanButton extends StatelessWidget {
         if (code.isEmpty) return;
         onScanned(code);
       },
+    );
+  }
+}
+
+/// The camera, filling a dialog until it reads a whole tem: both symbols, then
+/// it hands them back.
+///
+/// **Why a second dialog rather than a flag on [CameraScanDialog].** A code
+/// field wants one code and the first one is the answer; a tem carries two
+/// symbols that belong together, and returning the first would be half a tem.
+/// So this dialog keeps what the camera reads, frame after frame, until it holds
+/// two distinct payloads — the fields symbol and the identity symbol — and only
+/// then closes. The websocket-style reader may report one symbol per frame, so
+/// "one scan" here means one session of holding the phone over one label, and
+/// the confirmation panel says how far it has got rather than leaving the person
+/// guessing why the dialog has not closed.
+///
+/// `Close` is the one way out that changes nothing, and it is always on screen.
+class CameraPairScanDialog extends StatefulWidget {
+  const CameraPairScanDialog({super.key});
+
+  static const ValueKey<String> previewKey = ValueKey<String>('camera-pair-preview');
+  static const ValueKey<String> progressKey = ValueKey<String>('camera-pair-progress');
+
+  /// The one way out that changes nothing.
+  static const String closeId = 'camera-pair-close';
+
+  @override
+  State<CameraPairScanDialog> createState() => _CameraPairScanDialogState();
+}
+
+class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
+  late final MobileScannerController _controller;
+
+  /// The distinct payloads read so far, in the order the camera read them.
+  final List<String> _codes = <String>[];
+
+  /// Set once the two symbols have been handed back, so a late frame cannot pop
+  /// the dialog a second time.
+  bool _returned = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = MobileScannerController(
+      // Not `noDuplicates`: that filter is keyed on what has been returned, and
+      // this dialog is waiting for a *second*, different payload on the same
+      // label. De-duplication happens here, where the whole tem is in view.
+      detectionSpeed: DetectionSpeed.normal,
+      facing: CameraFacing.back,
+      autoTorch: false,
+    );
+    if (kIsWeb) {
+      final platform = MobileScannerPlatform.instance;
+      platform.setBarcodeLibraryScriptUrl('vendor/zxing/zxing-library-0.23.0.js');
+      platform.setWebBarcodeReader(WebBarcodeReader.zxingJs);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _collect(BarcodeCapture capture) {
+    if (_returned) return;
+    var added = false;
+    for (final barcode in capture.barcodes) {
+      final raw = barcode.rawValue;
+      if (raw == null) continue;
+      final code = AppScanField.normalize(raw);
+      if (code.isEmpty || _codes.contains(code)) continue;
+      _codes.add(code);
+      added = true;
+    }
+    if (!added) return;
+
+    if (_codes.length >= 2) {
+      _returned = true;
+      Navigator.of(context).pop(List<String>.unmodifiable(_codes));
+      return;
+    }
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = _catalogue(context);
+    return AppDialog(
+      title: l10n?.cameraPairTitle ?? 'Scan a tem',
+      description: l10n?.cameraPairPointAtTem ??
+          'Hold the phone over the tem until both codes are read.',
+      size: AppDialogSize.picker,
+      actions: [
+        AppDialogAction(
+          id: CameraPairScanDialog.closeId,
+          label: l10n?.cameraScanClose ?? 'Close',
+          kind: AppDialogActionKind.dismiss,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: 240,
+            child: Semantics(
+              label: l10n?.cameraPairTitle ?? 'Scan a tem',
+              child: MobileScanner(
+                key: CameraPairScanDialog.previewKey,
+                controller: _controller,
+                fit: BoxFit.cover,
+                onDetect: _collect,
+                errorBuilder: (context, error) => _refused(l10n, error),
+              ),
+            ),
+          ),
+          const SizedBox(height: Spacing.sm),
+          Text(
+            _codes.isEmpty
+                ? (l10n?.cameraPairNothingRead ?? 'No code read yet.')
+                : (l10n?.cameraPairOneOfTwo ?? 'One of the two codes read — hold still for the other.'),
+            key: CameraPairScanDialog.progressKey,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          for (final code in _codes)
+            Padding(
+              padding: const EdgeInsets.only(top: Spacing.xxs),
+              child: Text(
+                code,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// What a person sees instead of a preview when the camera cannot be used.
+  /// The same three answers [CameraScanDialog] gives, for the same reasons.
+  Widget _refused(AppLocalizations? l10n, MobileScannerException error) {
+    final (title, message) = switch (error.errorCode) {
+      MobileScannerErrorCode.permissionDenied => (
+          l10n?.cameraScanRefusedTitle ?? 'The camera could not be opened',
+          l10n?.cameraScanRefusedBody ??
+              'Allow this site to use the camera in the browser, then try again.',
+        ),
+      MobileScannerErrorCode.unsupported => (
+          l10n?.cameraScanUnsupportedTitle ?? 'This browser cannot read a code with the camera',
+          l10n?.cameraScanUnsupportedBody ?? 'Type the code instead, or use the shop-floor reader.',
+        ),
+      _ => (
+          l10n?.cameraScanRefusedTitle ?? 'The camera could not be opened',
+          l10n?.cameraScanRefusedBody ??
+              'Allow this site to use the camera in the browser, then try again.',
+        ),
+    };
+    final theme = Theme.of(context);
+    return Semantics(
+      key: CameraScanDialog.failureKey,
+      container: true,
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsets.all(Spacing.md),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.videocam_off_outlined, size: 32, color: theme.colorScheme.onSurfaceVariant),
+            const SizedBox(height: Spacing.sm),
+            Text(title, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
+            const SizedBox(height: Spacing.xs),
+            NoticeText(
+              message,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -9130,4 +9130,97 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assessmentFilterNoMatchMessage =>
       'Try a different process, status or dates.';
+
+  @override
+  String get titleOutputDeclaration => 'Output declaration';
+
+  @override
+  String get outputDeclarationTitle => 'Output declaration';
+
+  @override
+  String get outputDeclarationUnavailable =>
+      'This shift\'s declaration could not be read';
+
+  @override
+  String get outputDeclarationScanCarton => 'Scan a carton tem';
+
+  @override
+  String get outputDeclarationScanBag => 'Scan a bag tem';
+
+  @override
+  String get outputDeclarationCartons => 'Cartons';
+
+  @override
+  String get outputDeclarationBags => 'Bags';
+
+  @override
+  String get outputDeclarationCompleteCartons => 'Complete';
+
+  @override
+  String get outputDeclarationBagsScanned => 'Bags scanned';
+
+  @override
+  String get outputDeclarationDeclaredQuantity => 'Declared';
+
+  @override
+  String get outputDeclarationPieces => 'Pieces';
+
+  @override
+  String get outputDeclarationNothingDeclared => 'Nothing declared yet';
+
+  @override
+  String get outputDeclarationNothingDeclaredBody =>
+      'Scan a carton\'s tem to open it, then scan each bag\'s tem until the carton is full.';
+
+  @override
+  String get outputDeclarationCartonStatusOpen => 'Open';
+
+  @override
+  String get outputDeclarationCartonStatusComplete => 'Complete';
+
+  @override
+  String get outputDeclarationCartonComplete =>
+      'Carton complete — every bag is scanned.';
+
+  @override
+  String outputDeclarationProgress(int scanned, int expected) {
+    return '$scanned / $expected bags';
+  }
+
+  @override
+  String outputDeclarationWarehouse(String code) {
+    return 'warehouse $code';
+  }
+
+  @override
+  String outputDeclarationOpenedBy(String name) {
+    return 'opened by $name';
+  }
+
+  @override
+  String outputDeclarationOpenedAt(String time) {
+    return 'opened $time';
+  }
+
+  @override
+  String outputDeclarationCompletedAt(String time) {
+    return 'completed $time';
+  }
+
+  @override
+  String get outputDeclarationOpen => 'Declare output';
+
+  @override
+  String get cameraPairTitle => 'Scan a tem';
+
+  @override
+  String get cameraPairPointAtTem =>
+      'Hold the phone over the tem until both codes are read.';
+
+  @override
+  String get cameraPairNothingRead => 'No code read yet.';
+
+  @override
+  String get cameraPairOneOfTwo =>
+      'One of the two codes read — hold still for the other.';
 }

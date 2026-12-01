@@ -101,6 +101,8 @@ class SectionBoardScreen extends StatelessWidget {
       ValueKey<String>('section-board-shift-$shiftInstanceId-open');
   static ValueKey<String> acknowledgeKey(String shiftInstanceId) =>
       ValueKey<String>('section-board-shift-$shiftInstanceId-acknowledge');
+  static ValueKey<String> outputDeclarationKey(String shiftInstanceId) =>
+      ValueKey<String>('section-board-shift-$shiftInstanceId-outputs');
 
   /// A shift card's own header, and the line that says where in the shift the
   /// reader is (issue #389).
@@ -397,6 +399,17 @@ class _ShiftRow extends StatelessWidget {
                     icon: const Icon(Icons.how_to_reg_outlined),
                     label: Text(l10n.commonAcknowledge),
                   ),
+                // The shift's own output declaration — what was produced during
+                // the shift, which is a different record from the handover that
+                // transfers it (see the Production Module's entry point).
+                OutlinedButton.icon(
+                  key: SectionBoardScreen.outputDeclarationKey(id),
+                  onPressed: () => context.go(
+                    Routes.outputDeclaration(orgUnitId, id, date: day.productionDate),
+                  ),
+                  icon: const Icon(Icons.inventory_2_outlined),
+                  label: Text(l10n.outputDeclarationOpen),
+                ),
               ],
             ),
           ],

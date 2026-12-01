@@ -177,6 +177,8 @@ import '../safety/body_parts_bloc.dart';
 import '../safety/body_parts_screen.dart';
 import '../safety/incident_classify_dialog.dart';
 import '../production/handover_acknowledge_dialog.dart';
+import '../production/output_declaration_bloc.dart';
+import '../production/output_declaration_screen.dart';
 import '../production/production_api.dart';
 import '../production/section_board_bloc.dart';
 import '../production/section_board_screen.dart';
@@ -436,6 +438,11 @@ abstract final class Routes {
   static String shiftHandover(String orgUnitId, String shiftInstanceId, {String? date}) =>
       _withDate('$production/$orgUnitId/handover/$shiftInstanceId', date);
 
+  /// One shift instance's output declaration at a Section: the cartons the
+  /// shift scanned and the bags inside them.
+  static String outputDeclaration(String orgUnitId, String shiftInstanceId, {String? date}) =>
+      _withDate('$production/$orgUnitId/outputs/$shiftInstanceId', date);
+
   /// The shared floor device's own Screen (issue #77, ADR-0016). Its own
   /// address, deliberately outside the Shell and never offered as a
   /// Destination: a device is not an Account, and this surface must be
@@ -603,6 +610,7 @@ const Map<String, String> _screenTitles = <String, String>{
   '/production/sections': 'Shift handovers',
   '/production/sections/:orgUnitId/board': 'Shift handovers',
   '/production/sections/:orgUnitId/handover/:shiftInstanceId': 'Shift handover',
+  '/production/sections/:orgUnitId/outputs/:shiftInstanceId': 'Output declaration',
   '/safety/incidents': 'Safety incidents',
   '/safety/incidents/:id': 'Safety incident',
   '/safety/observations': 'Safety observations',
@@ -691,6 +699,7 @@ String? _translatedScreenTitle(AppLocalizations l10n, String path) => switch (pa
       '/production/sections' => l10n.navShiftHandovers,
       '/production/sections/:orgUnitId/board' => l10n.navShiftHandovers,
       '/production/sections/:orgUnitId/handover/:shiftInstanceId' => l10n.titleShiftHandover,
+      '/production/sections/:orgUnitId/outputs/:shiftInstanceId' => l10n.titleOutputDeclaration,
       '/safety/incidents' => l10n.titleSafetyIncidents,
       '/safety/incidents/:id' => l10n.titleSafetyIncident,
       '/safety/observations' => l10n.titleSafetyObservations,
@@ -2521,6 +2530,26 @@ GoRouter buildRouter({required AccountBloc accountBloc, String? initialLocation}
                   authGateway: context.read<AuthGateway>(),
                 )..add(ShiftHandoverStarted(orgUnitId: orgUnitId, shiftInstanceId: shiftInstanceId, date: date)),
                 child: ShiftHandoverScreen(orgUnitId: orgUnitId, shiftInstanceId: shiftInstanceId, date: date),
+              );
+            },
+          ),
+          GoRoute(
+            path: '${Routes.production}/:orgUnitId/outputs/:shiftInstanceId',
+            builder: (context, state) {
+              final orgUnitId = state.pathParameters['orgUnitId']!;
+              final shiftInstanceId = state.pathParameters['shiftInstanceId']!;
+              final date = state.uri.queryParameters['date'];
+              return BlocProvider<OutputDeclarationBloc>(
+                key: ValueKey<String>('outputs|$orgUnitId|$shiftInstanceId'),
+                create: (context) => OutputDeclarationBloc(
+                  productionApi: context.read<ProductionApi>(),
+                  authGateway: context.read<AuthGateway>(),
+                )..add(OutputDeclarationStarted(orgUnitId: orgUnitId, shiftInstanceId: shiftInstanceId)),
+                child: OutputDeclarationScreen(
+                  orgUnitId: orgUnitId,
+                  shiftInstanceId: shiftInstanceId,
+                  date: date,
+                ),
               );
             },
           ),

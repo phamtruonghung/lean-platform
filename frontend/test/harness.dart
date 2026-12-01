@@ -2983,6 +2983,11 @@ class FakeWire {
     this.submitHandoverStatus = 200,
     this.submitHandoverRefusal,
     this.acknowledgedLatencyMinutes = 95,
+    // The Production Module's output declaration.
+    Map<String, Map<String, dynamic>>? outputDeclarations,
+    this.outputScanStatus = 201,
+    this.outputScanMessage = 'This carton tem was already scanned on 2026-05-05',
+    this.outputScanCode = 'LABEL_ALREADY_SCANNED',
     // The KPI Module (ADR-0055).
     List<Map<String, dynamic>>? kpis,
     Map<int, Map<String, dynamic>>? kpiTargets,
@@ -3085,6 +3090,7 @@ class FakeWire {
         sectionAssets = sectionAssets ?? {},
         sectionAbnormalAssets = sectionAbnormalAssets ?? {},
         handovers = handovers ?? {},
+        outputDeclarations = outputDeclarations ?? {},
         kpis = kpis ?? [],
         kpiTargets = kpiTargets ?? {},
         kpiReviewRows = kpiReviewRows ?? [];
@@ -3255,6 +3261,18 @@ class FakeWire {
   /// minutes from the shift's own start, which the fake does not compute.
   num acknowledgedLatencyMinutes;
 
+  /// A shift's output declaration, keyed by the shift instance's id, as
+  /// [outputDeclarationJson] builds it. A write answers it whole and records
+  /// what was sent in [productionWrites]; the fake does not count bags itself —
+  /// the count is the server's, and the test scripts the answer it wants.
+  final Map<String, Map<String, dynamic>> outputDeclarations;
+
+  /// A write's status and body when it is not a 201. 201 answers the scripted
+  /// declaration with the carton the scan touched.
+  int outputScanStatus;
+  String outputScanMessage;
+  String outputScanCode;
+
   /// Every Production read that reached the wire.
   final List<Uri> productionReads = [];
 
@@ -3294,6 +3312,46 @@ class FakeWire {
     }
     http.Response answer(Map<String, dynamic> handover, [int status = 200]) =>
         http.Response(jsonEncode({'handover': handover}), status);
+
+    // The output declaration (the "khai báo sản lượng" card): one read, two
+    // scans. A write answers the scripted declaration whole, with the carton
+    // the scan touched, and every write's body is recorded for the test.
+    //
+    // Its answers carry a UTF-8 content type because the record names people:
+    // `http.Response(body)` would encode a Vietnamese name as Latin-1 and the
+    // client would refuse the body, which is not a failure the app has.
+    const jsonHeaders = {'content-type': 'application/json; charset=utf-8'};
+    if (segments.length >= 5 &&
+        segments[0] == 'sections' &&
+        segments[2] == 'shift-instances' &&
+        segments[4] == 'outputs') {
+      if (method == 'GET') productionReads.add(request.url);
+      final declaration = outputDeclarations[segments[3]];
+      if (declaration == null) {
+        return http.Response(jsonEncode({'message': 'Shift instance not found'}), 404);
+      }
+      if (method == 'GET') {
+        return http.Response(jsonEncode(declaration), 200, headers: jsonHeaders);
+      }
+
+      productionWrites.add((method, path, body));
+      if (outputScanStatus != 201) {
+        return http.Response(
+          jsonEncode({'message': outputScanMessage, 'code': outputScanCode}),
+          outputScanStatus,
+          headers: jsonHeaders,
+        );
+      }
+      final scanned = Map<String, dynamic>.from(declaration);
+      final cartons = (scanned['cartons'] as List<dynamic>).cast<Map<String, dynamic>>();
+      if (segments.length == 6 && segments[5] == 'bags') {
+        scanned['cartonId'] = body?['cartonId'] ?? (cartons.isEmpty ? null : cartons.first['id']);
+        scanned['cartonComplete'] = false;
+      } else {
+        scanned['carton'] = cartons.isEmpty ? null : cartons.last;
+      }
+      return http.Response(jsonEncode(scanned), 201, headers: jsonHeaders);
+    }
 
     if (method == 'GET') {
       productionReads.add(request.url);
@@ -11756,6 +11814,100 @@ Map<String, dynamic> sectionDayJson(
       'section': {'id': orgUnitId, 'code': 'SC', 'name': name},
       'productionDate': productionDate,
       'shifts': shifts,
+    };
+
+/// One shift's output declaration, as `GET .../shift-instances/:id/outputs`
+/// sends it — the whole record, with the summary the server summed.
+Map<String, dynamic> outputDeclarationJson({
+  String orgUnitId = '30',
+  String shiftInstanceId = '500',
+  String productionDate = '2026-05-05',
+  List<Map<String, dynamic>> cartons = const <Map<String, dynamic>>[],
+}) {
+  var expected = 0;
+  var scanned = 0;
+  var complete = 0;
+  num declared = 0;
+  for (final carton in cartons) {
+    expected += carton['expectedBags'] as int;
+    scanned += carton['scannedBags'] as int;
+    declared += carton['declaredQuantity'] as num;
+    if (carton['status'] == 'complete') complete += 1;
+  }
+  return {
+    'shift': {
+      'orgUnitId': orgUnitId,
+      'shiftInstanceId': shiftInstanceId,
+      'productionDate': productionDate,
+      'startsAt': '2026-05-05T06:00:00Z',
+      'endsAt': '2026-05-05T14:00:00Z',
+      'status': 'active',
+    },
+    'cartons': cartons,
+    'summary': {
+      'cartons': cartons.length,
+      'completeCartons': complete,
+      'expectedBags': expected,
+      'scannedBags': scanned,
+      'declaredQuantity': declared,
+    },
+  };
+}
+
+/// One carton of an output declaration, as `outputs.js`'s `toCarton` sends it.
+Map<String, dynamic> outputCartonJson(
+  String id, {
+  String productCode = 'PLAS8NN005TU120',
+  String batch = '095L-32824',
+  num declaredQuantity = 1800,
+  String uom = 'PC',
+  num bagSize = 100,
+  int expectedBags = 18,
+  int scannedBags = 0,
+  String status = 'open',
+  String labelId = '15987259',
+  String? warehouseCode,
+  String? openedByDisplayName,
+  String openedAt = '2026-05-05T01:12:00.000Z',
+  String? completedAt,
+  List<Map<String, dynamic>> bags = const <Map<String, dynamic>>[],
+}) =>
+    {
+      'id': id,
+      'productCode': productCode,
+      'batch': batch,
+      'declaredQuantity': declaredQuantity,
+      'uom': uom,
+      'bagSize': bagSize,
+      'expectedBags': expectedBags,
+      'scannedBags': scannedBags,
+      'status': status,
+      'labelId': labelId,
+      'warehouseCode': warehouseCode,
+      'openedAt': openedAt,
+      'completedAt': completedAt,
+      'openedByDisplayName': openedByDisplayName,
+      'bags': bags,
+    };
+
+/// One bag of an output declaration, as `outputs.js`'s `toBag` sends it.
+Map<String, dynamic> outputBagJson(
+  String id, {
+  String cartonId = 'c1',
+  num quantity = 100,
+  String uom = 'PC',
+  String labelId = '15987001',
+  String scannedAt = '2026-05-05T01:20:00.000Z',
+}) =>
+    {
+      'id': id,
+      'cartonId': cartonId,
+      'productCode': 'PLAS8NN005TU120',
+      'batch': '095L-32824',
+      'quantity': quantity,
+      'uom': uom,
+      'labelId': labelId,
+      'scannedAt': scannedAt,
     };
 
 /// One Action as `/api/actions` sends it (issue #176) — the client-side

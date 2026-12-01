@@ -15231,6 +15231,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try a different process, status or dates.'**
   String get assessmentFilterNoMatchMessage;
+
+  /// The browser tab's title for a shift's output declaration.
+  ///
+  /// In en, this message translates to:
+  /// **'Output declaration'**
+  String get titleOutputDeclaration;
+
+  /// Title of a shift's output declaration Screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Output declaration'**
+  String get outputDeclarationTitle;
+
+  /// Title of the failure state on the output declaration Screen.
+  ///
+  /// In en, this message translates to:
+  /// **'This shift\'s declaration could not be read'**
+  String get outputDeclarationUnavailable;
+
+  /// Button that opens the camera to read a carton's tem.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a carton tem'**
+  String get outputDeclarationScanCarton;
+
+  /// Button that opens the camera to read a bag's tem.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a bag tem'**
+  String get outputDeclarationScanBag;
+
+  /// Heading of the declared cartons, and the summary tile's label.
+  ///
+  /// In en, this message translates to:
+  /// **'Cartons'**
+  String get outputDeclarationCartons;
+
+  /// Summary tile label for bags.
+  ///
+  /// In en, this message translates to:
+  /// **'Bags'**
+  String get outputDeclarationBags;
+
+  /// Summary tile caption: complete cartons of the total.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get outputDeclarationCompleteCartons;
+
+  /// Summary tile caption: bags scanned of the expected count.
+  ///
+  /// In en, this message translates to:
+  /// **'Bags scanned'**
+  String get outputDeclarationBagsScanned;
+
+  /// Summary tile label for the declared piece count.
+  ///
+  /// In en, this message translates to:
+  /// **'Declared'**
+  String get outputDeclarationDeclaredQuantity;
+
+  /// Summary tile caption under the declared piece count.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces'**
+  String get outputDeclarationPieces;
+
+  /// Empty title: the shift has no cartons.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing declared yet'**
+  String get outputDeclarationNothingDeclared;
+
+  /// Empty message: how a person starts a declaration.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a carton\'s tem to open it, then scan each bag\'s tem until the carton is full.'**
+  String get outputDeclarationNothingDeclaredBody;
+
+  /// Status chip: the carton still owes bags.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get outputDeclarationCartonStatusOpen;
+
+  /// Status chip: every bag of the carton is scanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get outputDeclarationCartonStatusComplete;
+
+  /// Banner shown after the scan that filled a carton.
+  ///
+  /// In en, this message translates to:
+  /// **'Carton complete — every bag is scanned.'**
+  String get outputDeclarationCartonComplete;
+
+  /// A carton's bag progress.
+  ///
+  /// In en, this message translates to:
+  /// **'{scanned} / {expected} bags'**
+  String outputDeclarationProgress(int scanned, int expected);
+
+  /// A carton's storage location, as its tem printed it.
+  ///
+  /// In en, this message translates to:
+  /// **'warehouse {code}'**
+  String outputDeclarationWarehouse(String code);
+
+  /// Who opened the carton.
+  ///
+  /// In en, this message translates to:
+  /// **'opened by {name}'**
+  String outputDeclarationOpenedBy(String name);
+
+  /// When the carton was scanned.
+  ///
+  /// In en, this message translates to:
+  /// **'opened {time}'**
+  String outputDeclarationOpenedAt(String time);
+
+  /// When the carton's last bag was scanned.
+  ///
+  /// In en, this message translates to:
+  /// **'completed {time}'**
+  String outputDeclarationCompletedAt(String time);
+
+  /// Board button that opens a shift's output declaration.
+  ///
+  /// In en, this message translates to:
+  /// **'Declare output'**
+  String get outputDeclarationOpen;
+
+  /// Title of the two-symbol camera dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a tem'**
+  String get cameraPairTitle;
+
+  /// Description of the two-symbol camera dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the phone over the tem until both codes are read.'**
+  String get cameraPairPointAtTem;
+
+  /// Two-symbol dialog: nothing read yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No code read yet.'**
+  String get cameraPairNothingRead;
+
+  /// Two-symbol dialog: one symbol read, waiting for the other.
+  ///
+  /// In en, this message translates to:
+  /// **'One of the two codes read — hold still for the other.'**
+  String get cameraPairOneOfTwo;
 }
 
 class _AppLocalizationsDelegate
