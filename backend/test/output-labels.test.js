@@ -80,3 +80,59 @@ test('the reader tolerates a payload copied without its leading or trailing star
   assert.strictEqual(parseTem('PLAS8NN005TU120*095L-32824*1800*PC*09').productCode, 'PLAS8NN005TU120');
   assert.strictEqual(parseLabelId('CX-40 X 30 X26*15987259').id, '15987259');
 });
+
+// The bag tem the owner photographed (IMG_7392): the same label family at a
+// bag's quantity, and its own description and serial.
+const BAG_TEM = '*PLAS8NN005T0245.*095L-32775*100*PC*09*';
+const BAG_ID = '*ABAG-34X45*15986227*';
+
+test('the bag tem reads as a bag: its own mã, lô, quantity and serial', () => {
+  assert.deepStrictEqual(parseTem(BAG_TEM), {
+    raw: BAG_TEM,
+    productCode: 'PLAS8NN005T0245.',
+    batch: '095L-32775',
+    quantity: 100,
+    unit: 'PC',
+    warehouse: '09'
+  });
+  assert.strictEqual(parseLabelId(BAG_ID).id, '15986227');
+  assert.deepStrictEqual(readPair([BAG_TEM, BAG_ID]), {
+    tem: parseTem(BAG_TEM),
+    labelId: parseLabelId(BAG_ID)
+  });
+});
+
+test('the serial printed beside the identity symbol is an identity on its own', () => {
+  // The identity symbol is the small one and does not always resolve; the same
+  // serial is printed large as Code 128. A scan that read only that half still
+  // names the tem, and names the same tem.
+  assert.deepStrictEqual(parseLabelId('S15987259'), {
+    raw: 'S15987259',
+    description: null,
+    id: '15987259'
+  });
+  assert.deepStrictEqual(readPair([CARTON_TEM, 'S15987259']), {
+    tem: parseTem(CARTON_TEM),
+    labelId: parseLabelId('S15987259')
+  });
+  assert.deepStrictEqual(readPair([BAG_TEM, 'S15986227']).labelId, {
+    raw: 'S15986227',
+    description: null,
+    id: '15986227'
+  });
+});
+
+test('the label\'s other linear codes are never read as an identity', () => {
+  // A quantity and a lot fragment, both printed on the tem as Code 128. Reading
+  // either as a serial would file a box under a number no tem was printed with.
+  assert.strictEqual(parseLabelId('Q1800'), null);
+  assert.strictEqual(parseLabelId('Q100'), null);
+  assert.strictEqual(parseLabelId('7194-3475-3A'), null);
+  // Two codes, neither of them a tem: what the "two distinct codes" rule would
+  // have accepted.
+  assert.deepStrictEqual(readPair(['S15987259', 'Q1800']), {
+    tem: null,
+    labelId: parseLabelId('S15987259')
+  });
+  assert.deepStrictEqual(readPair(['Q100', '7194-3475-3A']), { tem: null, labelId: null });
+});

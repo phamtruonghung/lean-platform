@@ -45,15 +45,10 @@ class OutputDeclarationScreen extends StatelessWidget {
     super.key,
     required this.orgUnitId,
     required this.shiftInstanceId,
-    this.date,
   });
 
   final String orgUnitId;
   final String shiftInstanceId;
-
-  /// The production day the board was showing, carried so Back returns to the
-  /// same day.
-  final String? date;
 
   static const double maxWidth = 1100;
 

@@ -1,0 +1,186 @@
+/// The camera a production tem is read with, on the web.
+///
+/// A tem carries two DataMatrix symbols, and the pure-JS ZXing port the
+/// `mobile_scanner` widget uses on the web reads neither of them on the owner's
+/// photographs (ADR-0070). The Platform therefore drives its own camera on the
+/// web — a `<video>` fed by `getUserMedia` and decoded by the vendored
+/// zxing-wasm reader (`frontend/web/vendor/zxing-wasm/tem_scan.js`) — and keeps
+/// `mobile_scanner` for the native builds, where ML Kit and Apple Vision read
+/// DataMatrix in hardware.
+///
+/// [temCameraSupported] is `false` on every build but the web one; when it is
+/// `false` the caller uses `mobile_scanner` instead, so no conditional import
+/// leaks into the dialog. Only compiled where `dart.library.js_interop` exists:
+/// `tem_camera.dart` chooses between this file and `tem_camera_stub.dart`.
+library;
+
+import 'dart:async';
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+import 'dart:ui_web' as ui_web;
+
+import 'package:flutter/widgets.dart';
+import 'package:web/web.dart' as web;
+
+import 'tem_camera.dart';
+
+/// `window.leanTemScan`, defined by `frontend/web/vendor/zxing-wasm/tem_scan.js`.
+@JS('leanTemScan')
+external _TemScanJs get _temScan;
+
+extension type _TemScanJs(JSObject _) implements JSObject {
+  /// Attaches the camera to [host] and starts decoding.
+  external JSPromise<JSObject> open(web.HTMLElement host);
+
+  /// One decode attempt on the camera's current frame: every payload it read,
+  /// or an empty list.
+  external JSPromise<JSArray<JSString>> decode();
+
+  external void close();
+}
+
+/// The value `open` resolves to: `{ok: true}` or `{ok: false, code}`.
+extension type _OpenResult(JSObject _) implements JSObject {
+  external bool get ok;
+  external String? get code;
+}
+
+bool get temCameraSupported => true;
+
+Future<TemCamera?> openTemCamera({
+  required TemCodesListener onRead,
+  required TemCameraFailure onFailure,
+}) async {
+  try {
+    await _loadScript();
+  } on Object {
+    onFailure('unsupported');
+    return null;
+  }
+
+  final host = web.HTMLDivElement()
+    ..style.width = '100%'
+    ..style.height = '100%'
+    ..style.backgroundColor = '#000';
+  _host = host;
+  _ensureViewType();
+
+  final _OpenResult result;
+  try {
+    result = _OpenResult(await _temScan.open(host).toDart);
+  } on Object {
+    onFailure('failed');
+    return null;
+  }
+  if (!result.ok) {
+    onFailure(result.code ?? 'failed');
+    return null;
+  }
+
+  final camera = _WebTemCamera();
+  camera.start(onRead);
+  return camera;
+}
+
+/// The host the camera's `<video>` is appended to, for the one platform view
+/// this page registers. Only one tem dialog is open at a time.
+web.HTMLDivElement? _host;
+const String _viewType = 'lean-tem-camera';
+bool _viewRegistered = false;
+
+void _ensureViewType() {
+  if (_viewRegistered) return;
+  _viewRegistered = true;
+  ui_web.platformViewRegistry.registerViewFactory(
+    _viewType,
+    (int _) => _host ?? web.HTMLDivElement(),
+  );
+}
+
+Future<void>? _scriptLoading;
+
+/// Loads `tem_scan.js` once per page. A failed load is not cached, so a second
+/// attempt (a reload of the dialog) can still succeed.
+Future<void> _loadScript() {
+  final loading = _scriptLoading;
+  if (loading != null) return loading;
+  final future = _insertScript();
+  _scriptLoading = future;
+  future.catchError((Object _) {
+    _scriptLoading = null;
+  });
+  return future;
+}
+
+Future<void> _insertScript() {
+  if (globalContext.has('leanTemScan')) return Future<void>.value();
+  final completer = Completer<void>();
+  final script = web.document.createElement('script') as web.HTMLScriptElement
+    ..src = 'vendor/zxing-wasm/tem_scan.js'
+    ..async = true;
+  script.addEventListener(
+    'load',
+    ((web.Event _) {
+      if (!completer.isCompleted) completer.complete();
+    }).toJS,
+  );
+  script.addEventListener(
+    'error',
+    ((web.Event _) {
+      if (!completer.isCompleted) {
+        completer.completeError(StateError('tem_scan.js did not load'));
+      }
+    }).toJS,
+  );
+  web.document.head!.appendChild(script);
+  return completer.future;
+}
+
+class _WebTemCamera implements TemCamera {
+  _WebTemCamera();
+
+  Timer? _timer;
+  TemCodesListener? _onRead;
+  bool _busy = false;
+  bool _closed = false;
+
+  @override
+  Widget get view => const HtmlElementView(viewType: _viewType);
+
+  /// One attempt every 250 ms: the reader costs tens of milliseconds a frame,
+  /// and a person holding a tem still does not need a video-rate decode.
+  void start(TemCodesListener onRead) {
+    _onRead = onRead;
+    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) => _attempt());
+  }
+
+  Future<void> _attempt() async {
+    if (_busy || _closed) return;
+    _busy = true;
+    try {
+      final decoded = await _temScan.decode().toDart;
+      final payloads = <String>[
+        for (final payload in decoded.toDart) payload.toDart,
+      ];
+      if (!_closed && payloads.isNotEmpty) _onRead?.call(payloads);
+    } on Object {
+      // A frame the reader cannot decode is the normal case; the next one may.
+    } finally {
+      _busy = false;
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    _timer?.cancel();
+    _timer = null;
+    _onRead = null;
+    try {
+      _temScan.close();
+    } on Object {
+      // The element is going away with the dialog either way.
+    }
+  }
+}

@@ -2538,7 +2538,6 @@ GoRouter buildRouter({required AccountBloc accountBloc, String? initialLocation}
             builder: (context, state) {
               final orgUnitId = state.pathParameters['orgUnitId']!;
               final shiftInstanceId = state.pathParameters['shiftInstanceId']!;
-              final date = state.uri.queryParameters['date'];
               return BlocProvider<OutputDeclarationBloc>(
                 key: ValueKey<String>('outputs|$orgUnitId|$shiftInstanceId'),
                 create: (context) => OutputDeclarationBloc(
@@ -2548,7 +2547,6 @@ GoRouter buildRouter({required AccountBloc accountBloc, String? initialLocation}
                 child: OutputDeclarationScreen(
                   orgUnitId: orgUnitId,
                   shiftInstanceId: shiftInstanceId,
-                  date: date,
                 ),
               );
             },

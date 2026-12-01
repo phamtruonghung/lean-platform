@@ -15,6 +15,15 @@
  * The same serial is also printed as Code 128 (`S15987259`), which is how the
  * photographs confirm the two symbols belong to one label rather than two.
  *
+ * **The identity is read from the identity symbol, or from that printed serial.**
+ * The identity symbol is the small one on the tem, and a camera frame does not
+ * always resolve it — the bag tem's is a few millimetres across. Its Code 128
+ * twin carries the same number, printed large, so a scan that yields only the
+ * printed `S15986227` still names the tem. Only a bare `S` + digits is read that
+ * way: the label's other linear codes (`Q100`, `7194-3475-3A`) are quantities and
+ * lot fragments, and reading one as a serial would file a bag under a number no
+ * tem was printed with.
+ *
  * **The serial is the only thing that stops a tem being counted twice.** The
  * fields alone repeat — every bag of a batch carries the same mã and lô, and a
  * carton label's quantity is the same on every carton of that size — so a scan
@@ -38,6 +47,11 @@
 // the floor, which keeps a short quantity from being mistaken for a serial
 // while never refusing a real one.
 const SERIAL = /^[0-9]{4,}$/;
+
+// The serial as the Code 128 beside the identity symbol prints it: an `S` and
+// the same digits. Anything else linear on the tem is a quantity (`Q1800`) or a
+// lot fragment (`7194-3475-3A`), and neither is an identity.
+const PRINTED_SERIAL = /^S([0-9]{4,})$/;
 
 // The `*`-separated fields of a payload, trimmed, with the empty ends dropped.
 // `null` when the text is not a payload at all or has an empty field inside it —
@@ -77,13 +91,19 @@ function parseTem(raw) {
 }
 
 // The label's own identity: a short description and the serial the tem was
-// printed with.
+// printed with — or, when the small identity symbol did not resolve, the same
+// serial as the Code 128 printed beside it (`S15987259`).
 function parseLabelId(raw) {
+  const text = typeof raw === 'string' ? raw.replace(/^\uFEFF/, '').trim() : '';
+  const printed = PRINTED_SERIAL.exec(text);
+  if (printed !== null) {
+    return { raw: text, id: printed[1], description: null };
+  }
   const parts = fieldsOf(raw);
   if (parts === null || parts.length !== 2) return null;
   const [description, id] = parts;
   if (description === '' || !SERIAL.test(id)) return null;
-  return { raw: raw.trim(), id, description };
+  return { raw: text, id, description };
 }
 
 // One scan's symbols read into the two things a declaration needs.

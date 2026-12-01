@@ -17,16 +17,21 @@
 /// builds, ZXing on web), so the same button serves whichever device a person
 /// carries.
 ///
-/// **The web decoder is vendored, and that is deliberate.** Left to itself the
-/// package loads ZXing's script from unpkg (and its WebAssembly reader from
-/// jsDelivr). This Platform is deployed on the plant's own network
+/// **The two web decoders are both vendored, and that is deliberate.** Left to
+/// itself the package loads ZXing's script from unpkg (and its WebAssembly
+/// reader from jsDelivr). This Platform is deployed on the plant's own network
 /// (`frontend/Dockerfile` already bundles CanvasKit and Roboto rather than reach
 /// a CDN), so a decoder fetched from the public internet is one that works in
-/// the office and not on the floor. `frontend/web/vendor/zxing/` carries the
-/// exact version the package pins, and
-/// `setBarcodeLibraryScriptUrl` points the package at it;
-/// `setWebBarcodeReader(WebBarcodeReader.zxingJs)` selects that reader, so no
-/// runtime feature detection decides whether a code can be read.
+/// the office and not on the floor.
+///
+/// - `frontend/web/vendor/zxing/` carries the JS build the package pins, for
+///   [CameraScanDialog]; `setBarcodeLibraryScriptUrl` points the package at it
+///   and `setWebBarcodeReader(WebBarcodeReader.zxingJs)` selects that reader.
+/// - `frontend/web/vendor/zxing-wasm/` carries zxing-cpp compiled to
+///   WebAssembly, for [CameraPairScanDialog]. The JS port reads neither
+///   DataMatrix symbol on the owner's photographs at any scale; this one reads
+///   both, and the dialog's own camera ([openTemCamera]) drives it so the
+///   binarizer can be the one the tem needs (ADR-0070).
 ///
 /// **What is scanned is a code, not an intent.** A QR code can carry a URL, a
 /// contact card or a Wi-Fi credential — `mobile_scanner` decodes all of them —
@@ -41,11 +46,15 @@
 /// field did with it. Nothing outside a test ever assigns to it.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../l10n/app_localizations.dart';
+import '../platform/label_scan.dart';
+import '../platform/tem_camera.dart';
 import '../theme.dart';
 import 'app_dialog.dart';
 import 'app_scan_field.dart';
@@ -145,22 +154,31 @@ class AppCameraScanButton extends StatelessWidget {
   }
 }
 
-/// The camera, filling a dialog until it reads a whole tem: both symbols, then
-/// it hands them back.
+/// The camera, filling a dialog until it reads a whole tem: both halves, then it
+/// hands them back.
 ///
 /// **Why a second dialog rather than a flag on [CameraScanDialog].** A code
 /// field wants one code and the first one is the answer; a tem carries two
-/// symbols that belong together, and returning the first would be half a tem.
-/// So this dialog keeps what the camera reads, frame after frame, until it holds
-/// two distinct payloads — the fields symbol and the identity symbol — and only
-/// then closes. The websocket-style reader may report one symbol per frame, so
-/// "one scan" here means one session of holding the phone over one label, and
-/// the confirmation panel says how far it has got rather than leaving the person
-/// guessing why the dialog has not closed.
+/// halves that belong together — the fields payload and the identity payload —
+/// and returning either alone would be half a tem. So this dialog keeps what the
+/// camera reads, frame after frame, and only closes when [LabelPair] says both
+/// halves are present. What comes back is exactly those two payloads: a frame
+/// that also read the label's quantity code (`Q1800`) does not hand it on.
+///
+/// **A camera reports codes; this dialog decides what they are.** The tem's two
+/// symbols are DataMatrix, and the same serial is printed beside them as Code
+/// 128. The camera is therefore asked for both symbologies and the dialog
+/// accepts a payload only when [LabelPair] can read it as one of the tem's two
+/// halves — the identity half may be the identity symbol or the printed
+/// `S<serial>` when the small symbol did not resolve (ADR-0070).
 ///
 /// `Close` is the one way out that changes nothing, and it is always on screen.
 class CameraPairScanDialog extends StatefulWidget {
-  const CameraPairScanDialog({super.key});
+  const CameraPairScanDialog({super.key, this.frames});
+
+  /// The payloads a camera reports, one list per frame, when a test drives the
+  /// dialog instead of a camera. `null` in the app.
+  final Stream<List<String>>? frames;
 
   static const ValueKey<String> previewKey = ValueKey<String>('camera-pair-preview');
   static const ValueKey<String> progressKey = ValueKey<String>('camera-pair-progress');
@@ -173,55 +191,99 @@ class CameraPairScanDialog extends StatefulWidget {
 }
 
 class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
-  late final MobileScannerController _controller;
+  /// The `mobile_scanner` camera, on the native builds.
+  MobileScannerController? _controller;
+
+  /// The Platform's own web camera (the vendored zxing-wasm reader).
+  TemCamera? _camera;
+
+  StreamSubscription<List<String>>? _frames;
+
+  /// Why the camera could not be used — `permission`, `unsupported` or
+  /// `failed`, the three answers [CameraScanDialog] gives.
+  String? _refusal;
 
   /// The distinct payloads read so far, in the order the camera read them.
   final List<String> _codes = <String>[];
 
-  /// Set once the two symbols have been handed back, so a late frame cannot pop
+  /// Set once the two halves have been handed back, so a late frame cannot pop
   /// the dialog a second time.
   bool _returned = false;
 
   @override
   void initState() {
     super.initState();
+    final frames = widget.frames;
+    if (frames != null) {
+      _frames = frames.listen(_collect);
+      return;
+    }
+    if (temCameraSupported) {
+      _open();
+      return;
+    }
     _controller = MobileScannerController(
-      // Not `noDuplicates`: that filter is keyed on what has been returned, and
-      // this dialog is waiting for a *second*, different payload on the same
-      // label. De-duplication happens here, where the whole tem is in view.
+      // Both symbologies on purpose: the tem's halves are DataMatrix, and its
+      // identity is also printed as Code 128. Not `noDuplicates`: that filter is
+      // keyed on what has been returned, and this dialog is waiting for a
+      // *second*, different payload on the same label. De-duplication happens
+      // here, where the whole tem is in view.
+      formats: const <BarcodeFormat>[BarcodeFormat.dataMatrix, BarcodeFormat.code128],
       detectionSpeed: DetectionSpeed.normal,
       facing: CameraFacing.back,
       autoTorch: false,
     );
-    if (kIsWeb) {
-      final platform = MobileScannerPlatform.instance;
-      platform.setBarcodeLibraryScriptUrl('vendor/zxing/zxing-library-0.23.0.js');
-      platform.setWebBarcodeReader(WebBarcodeReader.zxingJs);
+  }
+
+  Future<void> _open() async {
+    final camera = await openTemCamera(
+      onRead: _collect,
+      onFailure: (code) {
+        if (mounted && !_returned) setState(() => _refusal = code);
+      },
+    );
+    if (!mounted) {
+      await camera?.close();
+      return;
     }
+    if (camera == null) return;
+    setState(() => _camera = camera);
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _frames?.cancel();
+    _camera?.close();
+    _controller?.dispose();
     super.dispose();
   }
 
-  void _collect(BarcodeCapture capture) {
-    if (_returned) return;
+  void _collect(List<String> payloads) {
+    if (_returned || !mounted) return;
     var added = false;
-    for (final barcode in capture.barcodes) {
-      final raw = barcode.rawValue;
-      if (raw == null) continue;
+    for (final raw in payloads) {
       final code = AppScanField.normalize(raw);
       if (code.isEmpty || _codes.contains(code)) continue;
+      // Only a payload that is one of the tem's two halves is kept: the camera
+      // is asked for Code 128 as well, and the label's quantity (`Q1800`) and
+      // lot fragment (`7194-3475-3A`) are not part of a tem.
+      final probe = LabelPair.read(<String>[code]);
+      if (probe.fields == null && probe.identity == null) continue;
       _codes.add(code);
       added = true;
     }
     if (!added) return;
 
-    if (_codes.length >= 2) {
+    final pair = LabelPair.read(_codes);
+    if (pair.isComplete) {
       _returned = true;
-      Navigator.of(context).pop(List<String>.unmodifiable(_codes));
+      // Exactly the two halves: the label's quantity and lot codes are not
+      // something the declaration can use, and handing them on would be the
+      // "two distinct codes" bug this dialog exists to avoid.
+      Navigator.of(context).pop(<String>[
+        pair.fields!.raw,
+        pair.identity!.raw,
+      ]);
       return;
     }
     setState(() {});
@@ -230,6 +292,7 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = _catalogue(context);
+    final pair = LabelPair.read(_codes);
     return AppDialog(
       title: l10n?.cameraPairTitle ?? 'Scan a tem',
       description: l10n?.cameraPairPointAtTem ??
@@ -248,23 +311,19 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
+            key: CameraPairScanDialog.previewKey,
             height: 240,
             child: Semantics(
               label: l10n?.cameraPairTitle ?? 'Scan a tem',
-              child: MobileScanner(
-                key: CameraPairScanDialog.previewKey,
-                controller: _controller,
-                fit: BoxFit.cover,
-                onDetect: _collect,
-                errorBuilder: (context, error) => _refused(l10n, error),
-              ),
+              child: _preview(l10n),
             ),
           ),
           const SizedBox(height: Spacing.sm),
           Text(
-            _codes.isEmpty
+            pair.fields == null
                 ? (l10n?.cameraPairNothingRead ?? 'No code read yet.')
-                : (l10n?.cameraPairOneOfTwo ?? 'One of the two codes read — hold still for the other.'),
+                : (l10n?.cameraPairOneOfTwo ??
+                    'One of the two codes read — hold still for the other.'),
             key: CameraPairScanDialog.progressKey,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
@@ -283,18 +342,45 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
     );
   }
 
+  Widget _preview(AppLocalizations? l10n) {
+    final refusal = _refusal;
+    if (refusal != null) return _refused(l10n, refusal);
+    final camera = _camera;
+    if (camera != null) return camera.view;
+    final controller = _controller;
+    if (controller != null) {
+      return MobileScanner(
+        controller: controller,
+        fit: BoxFit.cover,
+        onDetect: (capture) => _collect(<String>[
+          for (final barcode in capture.barcodes)
+            if (barcode.rawValue != null) barcode.rawValue!,
+        ]),
+        errorBuilder: (context, error) => _refused(l10n, _refusalCode(error)),
+      );
+    }
+    // A test's frames, or the camera still opening: nothing to show yet.
+    return const SizedBox.expand();
+  }
+
+  static String _refusalCode(MobileScannerException error) => switch (error.errorCode) {
+        MobileScannerErrorCode.permissionDenied => 'permission',
+        MobileScannerErrorCode.unsupported => 'unsupported',
+        _ => 'failed',
+      };
+
   /// What a person sees instead of a preview when the camera cannot be used.
   /// The same three answers [CameraScanDialog] gives, for the same reasons.
-  Widget _refused(AppLocalizations? l10n, MobileScannerException error) {
-    final (title, message) = switch (error.errorCode) {
-      MobileScannerErrorCode.permissionDenied => (
+  Widget _refused(AppLocalizations? l10n, String code) {
+    final (title, message) = switch (code) {
+      'unsupported' => (
+          l10n?.cameraScanUnsupportedTitle ?? 'This browser cannot read a code with the camera',
+          l10n?.cameraScanUnsupportedBody ?? 'Type the code instead, or use the shop-floor reader.',
+        ),
+      'permission' => (
           l10n?.cameraScanRefusedTitle ?? 'The camera could not be opened',
           l10n?.cameraScanRefusedBody ??
               'Allow this site to use the camera in the browser, then try again.',
-        ),
-      MobileScannerErrorCode.unsupported => (
-          l10n?.cameraScanUnsupportedTitle ?? 'This browser cannot read a code with the camera',
-          l10n?.cameraScanUnsupportedBody ?? 'Type the code instead, or use the shop-floor reader.',
         ),
       _ => (
           l10n?.cameraScanRefusedTitle ?? 'The camera could not be opened',

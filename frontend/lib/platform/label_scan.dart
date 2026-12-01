@@ -272,14 +272,20 @@ class LabelScan {
   }
 }
 
-/// The identity symbol a production tem carries beside its fields.
+/// The identity of a production tem — the serial it was printed with.
 ///
-/// The owner's photograph of a printed carton tem decoded to two DataMatrix
-/// symbols: the fields payload `*PLAS8NN005TU120*095L-32824*1800*PC*09*` and,
-/// beside it, `*CX-40 X 30 X26*15987259*` — a short description and the serial
-/// the tem was printed with. The serial is what tells one tem from the next:
-/// every bag of a batch repeats the fields payload, so only the serial can stop
-/// the same physical bag being counted twice.
+/// The owner's photographs of a printed tem decoded two DataMatrix symbols: the
+/// fields payload (`*PLAS8NN005TU120*095L-32824*1800*PC*09*`) and, beside it,
+/// `*CX-40 X 30 X26*15987259*` — a short description and the serial the tem was
+/// printed with. The serial is what tells one tem from the next: every bag of a
+/// batch repeats the fields payload, so only the serial can stop the same
+/// physical bag being counted twice.
+///
+/// The serial is also printed as Code 128 with an `S` in front (`S15987259`).
+/// The identity symbol is the small one on the tem and a camera frame does not
+/// always resolve it, so a scan that yields only `S15986227` still names the tem
+/// — the two carry the same number. Any other linear code on the label (`Q100`,
+/// `7194-3475-3A`) is a quantity or a lot fragment, never a serial.
 class LabelIdentity {
   const LabelIdentity({
     required this.raw,
@@ -290,8 +296,9 @@ class LabelIdentity {
   /// The symbol as the reader delivered it.
   final String raw;
 
-  /// What the tem says is inside, as printed (`CX-40 X 30 X26`).
-  final String description;
+  /// What the tem says is inside, as printed (`CX-40 X 30 X26`) — `null` when
+  /// the identity was read from the printed serial, which names no contents.
+  final String? description;
 
   /// The serial printed on this tem — digits only, the same number the Code 128
   /// beside it carries with an `S` in front.
@@ -301,12 +308,21 @@ class LabelIdentity {
   /// quantity from being taken for one while never refusing a real tem.
   static final RegExp _serial = RegExp(r'^[0-9]{4,}$');
 
+  /// The same serial as the Code 128 prints it: an `S` and the digits.
+  static final RegExp _printedSerial = RegExp(r'^S([0-9]{4,})$');
+
   /// Reads [text] as an identity payload, or `null` when it is not that shape.
   ///
-  /// Exactly two `*`-separated fields, the second a serial. A fields payload has
-  /// three or more and can never be read as one, and a material-and-lot payload
-  /// (`*PLAS8NN010*0949-62995*`) has a lot whose own hyphens keep it out.
+  /// Either the printed serial (`S15987259`), or exactly two `*`-separated
+  /// fields whose second is a serial. A fields payload has three or more and can
+  /// never be read as one, and a material-and-lot payload (`*PLAS8NN010*0949-62995*`)
+  /// has a lot whose own hyphens keep it out.
   static LabelIdentity? read(String text) {
+    final trimmed = text.replaceFirst('\uFEFF', '').trim();
+    final printed = _printedSerial.firstMatch(trimmed);
+    if (printed != null) {
+      return LabelIdentity(raw: trimmed, description: null, id: printed.group(1)!);
+    }
     final fields = _fieldsOf(text);
     if (fields == null || fields.length != 2) return null;
     final id = fields[1];

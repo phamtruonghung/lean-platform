@@ -57,4 +57,44 @@ void main() {
     expect(bag.fields!.quantity, '100');
     expect(bag.identity!.id, '15987101');
   });
+
+  test('the bag tem the owner photographed decodes to its own mã, lô, quantity and serial', () {
+    // IMG_7392: the bag tem's two DataMatrix symbols, read by the vendored
+    // zxing-wasm reader at 1280 px (ADR-0070).
+    final pair = LabelPair.read(const [
+      '*PLAS8NN005T0245.*095L-32775*100*PC*09*',
+      '*ABAG-34X45*15986227*',
+    ]);
+    expect(pair.isComplete, isTrue);
+    expect(pair.fields!.productCode, 'PLAS8NN005T0245.');
+    expect(pair.fields!.batch, '095L-32775');
+    expect(pair.fields!.quantity, '100');
+    expect(pair.identity!.description, 'ABAG-34X45');
+    expect(pair.identity!.id, '15986227');
+  });
+
+  test('the serial printed beside the identity symbol names the tem on its own', () {
+    // The identity symbol is the small one; the same number is printed as Code
+    // 128, and a scan that resolved only that half is still a whole half.
+    final identity = LabelIdentity.read('S15987259');
+    expect(identity, isNotNull);
+    expect(identity!.id, '15987259');
+    expect(identity.description, isNull);
+
+    final pair = LabelPair.read([_fields, 'S15987259']);
+    expect(pair.isComplete, isTrue);
+    expect(pair.fields!.quantity, '1800');
+    expect(pair.identity!.id, '15987259');
+  });
+
+  test('the label\'s other linear codes are not identities', () {
+    // Quantity and lot fragment: neither is a serial, and reading one as one
+    // would file a bag under a number no tem was printed with.
+    expect(LabelIdentity.read('Q1800'), isNull);
+    expect(LabelIdentity.read('Q100'), isNull);
+    expect(LabelIdentity.read('7194-3475-3A'), isNull);
+    // Two codes, neither a tem: the rule this dialog exists for.
+    expect(LabelPair.read(const ['Q1800', 'Q100']).isComplete, isFalse);
+    expect(LabelPair.read(const [_fields, 'Q1800']).isComplete, isFalse);
+  });
 }
