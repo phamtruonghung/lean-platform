@@ -3433,7 +3433,7 @@ abstract class AppLocalizations {
   /// Why the camera did not open on an insecure page, the address that does work, and what a person does instead.
   ///
   /// In en, this message translates to:
-  /// **'The camera only works on an https:// address. Open https://relats-lean-platform.digitalciapp.com, type the code, or use the shop-floor reader.'**
+  /// **'The camera only works on an https:// address. Open https://192.168.15.164 (on the company network) or https://relats-lean-platform.digitalciapp.com, type the code, or use the shop-floor reader.'**
   String get cameraScanInsecureBody;
 
   /// The camera dialog's heading when the page is secure but the browser has no media-capture API of its own — it is too old to have one.

@@ -386,7 +386,9 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
     final (title, message) = switch (code) {
       'unsupported' => (
           l10n?.cameraScanUnsupportedTitle ?? 'This browser cannot read a code with the camera',
-          l10n?.cameraScanUnsupportedBody ?? 'Type the code instead, or use the shop-floor reader.',
+          l10n?.cameraScanUnsupportedBrowserBody ??
+              'This browser is too old to give a page the camera. Type the code '
+                  'instead, or use the shop-floor reader.',
         ),
       'permission' => (
           l10n?.cameraScanRefusedTitle ?? 'The camera could not be opened',
@@ -632,6 +634,7 @@ _CameraRefusal? _probeRefusal(CameraAvailability availability) {
               'This page is not HTTPS, so the camera cannot open',
           l10n?.cameraScanInsecureBody ??
               'The camera only works on an https:// address. Open '
+                  'https://192.168.15.164 (on the company network) or '
                   'https://relats-lean-platform.digitalciapp.com, type the code, '
                   'or use the shop-floor reader.',
         ),

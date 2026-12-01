@@ -1935,7 +1935,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cameraScanInsecureBody =>
-      'The camera only works on an https:// address. Open https://relats-lean-platform.digitalciapp.com, type the code, or use the shop-floor reader.';
+      'The camera only works on an https:// address. Open https://192.168.15.164 (on the company network) or https://relats-lean-platform.digitalciapp.com, type the code, or use the shop-floor reader.';
 
   @override
   String get cameraScanUnsupportedTitle =>

@@ -85,6 +85,7 @@ void main() {
         Locale('en'),
         'This page is not HTTPS, so the camera cannot open',
         'The camera only works on an https:// address. Open '
+            'https://192.168.15.164 (on the company network) or '
             'https://relats-lean-platform.digitalciapp.com, type the code, or '
             'use the shop-floor reader.',
       ),
@@ -92,6 +93,7 @@ void main() {
         Locale('vi'),
         'Trang này không dùng HTTPS nên camera không mở được',
         'Camera chỉ hoạt động trên địa chỉ https://. Hãy mở '
+            'https://192.168.15.164 (trong mạng công ty) hoặc '
             'https://relats-lean-platform.digitalciapp.com, hoặc nhập mã bằng '
             'tay, hoặc dùng đầu đọc ở xưởng.',
       ),
@@ -106,6 +108,12 @@ void main() {
         // that works.
         expect(find.text(title), findsOneWidget);
         expect(find.text(body), findsOneWidget);
+        // And what the person is told to do: the address a plant tablet on the
+        // LAN actually uses, named before the public one.
+        expect(
+          find.textContaining('https://192.168.15.164'),
+          findsOneWidget,
+        );
         expect(
           find.textContaining('https://relats-lean-platform.digitalciapp.com'),
           findsOneWidget,

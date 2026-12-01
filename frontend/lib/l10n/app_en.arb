@@ -2263,7 +2263,7 @@
   "@cameraScanInsecureTitle": {
     "description": "The camera dialog's heading when the page is an insecure context — plain http — where the browser hides the camera API entirely."
   },
-  "cameraScanInsecureBody": "The camera only works on an https:// address. Open https://relats-lean-platform.digitalciapp.com, type the code, or use the shop-floor reader.",
+  "cameraScanInsecureBody": "The camera only works on an https:// address. Open https://192.168.15.164 (on the company network) or https://relats-lean-platform.digitalciapp.com, type the code, or use the shop-floor reader.",
   "@cameraScanInsecureBody": {
     "description": "Why the camera did not open on an insecure page, the address that does work, and what a person does instead."
   },

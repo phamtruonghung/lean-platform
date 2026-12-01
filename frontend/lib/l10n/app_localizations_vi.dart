@@ -1913,7 +1913,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get cameraScanInsecureBody =>
-      'Camera chỉ hoạt động trên địa chỉ https://. Hãy mở https://relats-lean-platform.digitalciapp.com, hoặc nhập mã bằng tay, hoặc dùng đầu đọc ở xưởng.';
+      'Camera chỉ hoạt động trên địa chỉ https://. Hãy mở https://192.168.15.164 (trong mạng công ty) hoặc https://relats-lean-platform.digitalciapp.com, hoặc nhập mã bằng tay, hoặc dùng đầu đọc ở xưởng.';
 
   @override
   String get cameraScanUnsupportedTitle =>
