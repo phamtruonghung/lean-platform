@@ -1930,12 +1930,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Allow this site to use the camera in the browser, then try again.';
 
   @override
+  String get cameraScanInsecureTitle =>
+      'This page is not HTTPS, so the camera cannot open';
+
+  @override
+  String get cameraScanInsecureBody =>
+      'The camera only works on an https:// address. Open https://relats-lean-platform.digitalciapp.com, type the code, or use the shop-floor reader.';
+
+  @override
   String get cameraScanUnsupportedTitle =>
       'This browser cannot read a code with the camera';
 
   @override
-  String get cameraScanUnsupportedBody =>
-      'Type the code instead, or use the shop-floor reader.';
+  String get cameraScanUnsupportedBrowserBody =>
+      'This browser is too old to give a page the camera. Type the code instead, or use the shop-floor reader.';
 
   @override
   String get labelScanField => 'Scan the tem';
