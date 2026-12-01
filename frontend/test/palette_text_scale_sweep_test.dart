@@ -306,6 +306,21 @@ FakeWire _wire() => FakeWire(
         ),
       },
       handovers: {_submittedHandover['id'] as String: _submittedHandover},
+      // The output declaration (issue #637): one carton two bags into its
+      // eighteen, so the sweep judges a populated page.
+      outputDeclarations: {
+        '500': outputDeclarationJson(
+          orgUnitId: '30',
+          shiftInstanceId: '500',
+          cartons: [
+            outputCartonJson(
+              'c1',
+              scannedBags: 2,
+              bags: [outputBagJson('b1', cartonId: 'c1'), outputBagJson('b2', cartonId: 'c1')],
+            ),
+          ],
+        ),
+      },
     );
 
 /// The one submitted handover the board's second shift carries.
@@ -402,6 +417,8 @@ final List<_Screen> _screens = [
       route: '/production/sections/30/board?date=2026-05-05'),
   const _Screen('ShiftHandoverScreen', 'lib/production/shift_handover_screen.dart',
       route: '/production/sections/30/handover/500?date=2026-05-05'),
+  const _Screen('OutputDeclarationScreen', 'lib/production/output_declaration_screen.dart',
+      route: '/production/sections/30/outputs/500?date=2026-05-05'),
   const _Screen('KpiCatalogueScreen', 'lib/kpi/kpi_catalogue_screen.dart', route: '/kpi'),
   const _Screen('KpiReviewScreen', 'lib/kpi/kpi_review_screen.dart', route: '/kpi/review'),
   const _Screen('KpiTargetsScreen', 'lib/kpi/kpi_targets_screen.dart', route: '/kpi/1/targets'),
