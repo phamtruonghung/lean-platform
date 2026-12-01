@@ -3424,17 +3424,29 @@ abstract class AppLocalizations {
   /// **'Allow this site to use the camera in the browser, then try again.'**
   String get cameraScanRefusedBody;
 
-  /// The camera dialog's heading when the browser has no code decoder at all.
+  /// The camera dialog's heading when the page is an insecure context — plain http — where the browser hides the camera API entirely.
+  ///
+  /// In en, this message translates to:
+  /// **'This page is not HTTPS, so the camera cannot open'**
+  String get cameraScanInsecureTitle;
+
+  /// Why the camera did not open on an insecure page, the address that does work, and what a person does instead.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera only works on an https:// address. Open https://192.168.15.164 (on the company network) or https://relats-lean-platform.digitalciapp.com, type the code, or use the shop-floor reader.'**
+  String get cameraScanInsecureBody;
+
+  /// The camera dialog's heading when the page is secure but the browser has no media-capture API of its own — it is too old to have one.
   ///
   /// In en, this message translates to:
   /// **'This browser cannot read a code with the camera'**
   String get cameraScanUnsupportedTitle;
 
-  /// What a person does instead when their browser cannot decode a code from the camera.
+  /// Why the camera did not open on an old browser, and what a person does instead.
   ///
   /// In en, this message translates to:
-  /// **'Type the code instead, or use the shop-floor reader.'**
-  String get cameraScanUnsupportedBody;
+  /// **'This browser is too old to give a page the camera. Type the code instead, or use the shop-floor reader.'**
+  String get cameraScanUnsupportedBrowserBody;
 
   /// Label over the field that reads a production tem's own code into the Product, the lot and the quantity at once.
   ///

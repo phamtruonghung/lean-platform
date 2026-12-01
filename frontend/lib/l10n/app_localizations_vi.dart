@@ -1908,12 +1908,20 @@ class AppLocalizationsVi extends AppLocalizations {
       'Hãy cho phép trang này dùng camera trong trình duyệt rồi thử lại.';
 
   @override
+  String get cameraScanInsecureTitle =>
+      'Trang này không dùng HTTPS nên camera không mở được';
+
+  @override
+  String get cameraScanInsecureBody =>
+      'Camera chỉ hoạt động trên địa chỉ https://. Hãy mở https://192.168.15.164 (trong mạng công ty) hoặc https://relats-lean-platform.digitalciapp.com, hoặc nhập mã bằng tay, hoặc dùng đầu đọc ở xưởng.';
+
+  @override
   String get cameraScanUnsupportedTitle =>
       'Trình duyệt này không đọc được mã bằng camera';
 
   @override
-  String get cameraScanUnsupportedBody =>
-      'Hãy nhập mã bằng tay, hoặc dùng đầu đọc ở xưởng.';
+  String get cameraScanUnsupportedBrowserBody =>
+      'Trình duyệt này quá cũ nên không cấp được camera cho trang. Hãy nhập mã bằng tay, hoặc dùng đầu đọc ở xưởng.';
 
   @override
   String get labelScanField => 'Quét tem';

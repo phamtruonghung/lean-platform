@@ -2255,13 +2255,21 @@
   "@cameraScanRefusedBody": {
     "description": "Why the camera did not open, and what the person can do about it in the browser's own chrome."
   },
+  "cameraScanInsecureTitle": "Trang này không dùng HTTPS nên camera không mở được",
+  "@cameraScanInsecureTitle": {
+    "description": "The camera dialog's heading when the page is an insecure context — plain http — where the browser hides the camera API entirely."
+  },
+  "cameraScanInsecureBody": "Camera chỉ hoạt động trên địa chỉ https://. Hãy mở https://192.168.15.164 (trong mạng công ty) hoặc https://relats-lean-platform.digitalciapp.com, hoặc nhập mã bằng tay, hoặc dùng đầu đọc ở xưởng.",
+  "@cameraScanInsecureBody": {
+    "description": "Why the camera did not open on an insecure page, the address that does work, and what a person does instead."
+  },
   "cameraScanUnsupportedTitle": "Trình duyệt này không đọc được mã bằng camera",
   "@cameraScanUnsupportedTitle": {
-    "description": "The camera dialog's heading when the browser has no code decoder at all."
+    "description": "The camera dialog's heading when the page is secure but the browser has no media-capture API of its own — it is too old to have one."
   },
-  "cameraScanUnsupportedBody": "Hãy nhập mã bằng tay, hoặc dùng đầu đọc ở xưởng.",
-  "@cameraScanUnsupportedBody": {
-    "description": "What a person does instead when their browser cannot decode a code from the camera."
+  "cameraScanUnsupportedBrowserBody": "Trình duyệt này quá cũ nên không cấp được camera cho trang. Hãy nhập mã bằng tay, hoặc dùng đầu đọc ở xưởng.",
+  "@cameraScanUnsupportedBrowserBody": {
+    "description": "Why the camera did not open on an old browser, and what a person does instead."
   },
   "labelScanField": "Quét tem",
   "@labelScanField": {

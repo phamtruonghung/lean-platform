@@ -33,6 +33,16 @@
 ///   both, and the dialog's own camera ([openTemCamera]) drives it so the
 ///   binarizer can be the one the tem needs (ADR-0070).
 ///
+/// **The page is asked before the camera is, and the answer picks the words.**
+/// `mobile_scanner` reports one `unsupported` for two unrelated situations: a
+/// page served over plain `http` (an insecure context, where the browser removes
+/// `navigator.mediaDevices`) and a browser too old to have media capture at all.
+/// Saying "this browser cannot read a code" to the first reader is the app
+/// blaming the machine for its own address. `platform/camera_availability.dart`
+/// asks the document which of the two holds; the dialog then either never builds
+/// a scanner (no permission prompt, no black preview), or names the cause that
+/// does hold when the package reports `unsupported` anyway.
+///
 /// **What is scanned is a code, not an intent.** A QR code can carry a URL, a
 /// contact card or a Wi-Fi credential — `mobile_scanner` decodes all of them —
 /// but the Platform's fields take codes, so this widget reads `rawValue` only
@@ -53,6 +63,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../l10n/app_localizations.dart';
+import '../platform/camera_availability.dart';
 import '../platform/label_scan.dart';
 import '../platform/tem_camera.dart';
 import '../theme.dart';
@@ -375,7 +386,9 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
     final (title, message) = switch (code) {
       'unsupported' => (
           l10n?.cameraScanUnsupportedTitle ?? 'This browser cannot read a code with the camera',
-          l10n?.cameraScanUnsupportedBody ?? 'Type the code instead, or use the shop-floor reader.',
+          l10n?.cameraScanUnsupportedBrowserBody ??
+              'This browser is too old to give a page the camera. Type the code '
+                  'instead, or use the shop-floor reader.',
         ),
       'permission' => (
           l10n?.cameraScanRefusedTitle ?? 'The camera could not be opened',
@@ -429,7 +442,15 @@ class CameraScanDialog extends StatefulWidget {
 }
 
 class _CameraScanDialogState extends State<CameraScanDialog> {
-  late final MobileScannerController _controller;
+  /// Null when the page itself rules the camera out: the pre-check below refused
+  /// before anything was constructed, so there is nothing to start — no
+  /// permission prompt, no black preview, and no `MobileScanner` in the tree.
+  MobileScannerController? _controller;
+
+  /// The cause that keeps the camera closed on this page, or null when it may
+  /// open. Read once, in `initState`: the answer cannot change while a dialog is
+  /// up, and a rebuild must not re-decide it.
+  _CameraRefusal? _refusal;
 
   /// Set once a code has been handed back, so the second frame of the same code
   /// (a QR code is read many times a second) cannot pop a second dialog.
@@ -438,6 +459,15 @@ class _CameraScanDialogState extends State<CameraScanDialog> {
   @override
   void initState() {
     super.initState();
+    // The question the whole dialog turns on, asked before a camera exists: an
+    // insecure page (plain `http`) or a browser with no media API can never
+    // open one, and `mobile_scanner` would report both as the same
+    // `unsupported` afterwards — see `platform/camera_availability.dart`.
+    final refusal = _probeRefusal(cameraAvailability);
+    if (refusal != null) {
+      _refusal = refusal;
+      return;
+    }
     _controller = MobileScannerController(
       // One code is all this dialog is for: hold each new value rather than
       // report the same one every frame.
@@ -457,7 +487,7 @@ class _CameraScanDialogState extends State<CameraScanDialog> {
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -477,10 +507,20 @@ class _CameraScanDialogState extends State<CameraScanDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = _catalogue(context);
+    final refusal = _refusal;
+    // A page that rules the camera out keeps the dialog's own frame — heading,
+    // the body that names the cause, and `Close` — and gets no preview area at
+    // all: there is nothing to preview, and a black box would read as a crash.
+    final (title, body) = refusal == null
+        ? (
+            l10n?.cameraScanTitle ?? 'Scan a code',
+            l10n?.cameraScanPointAtCode ??
+                'Point the camera at the code — it is read as soon as it is recognised.',
+          )
+        : _describe(refusal, l10n);
     return AppDialog(
-      title: l10n?.cameraScanTitle ?? 'Scan a code',
-      description: l10n?.cameraScanPointAtCode ??
-          'Point the camera at the code — it is read as soon as it is recognised.',
+      title: title,
+      description: body,
       size: AppDialogSize.picker,
       actions: [
         AppDialogAction(
@@ -490,19 +530,21 @@ class _CameraScanDialogState extends State<CameraScanDialog> {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ],
-      child: SizedBox(
-        height: 280,
-        child: Semantics(
-          label: l10n?.cameraScanTitle ?? 'Scan a code',
-          child: MobileScanner(
-            key: CameraScanDialog.previewKey,
-            controller: _controller,
-            fit: BoxFit.cover,
-            onDetect: _handOver,
-            errorBuilder: (context, error) => _refused(l10n, error),
-          ),
-        ),
-      ),
+      child: refusal != null
+          ? null
+          : SizedBox(
+              height: 280,
+              child: Semantics(
+                label: l10n?.cameraScanTitle ?? 'Scan a code',
+                child: MobileScanner(
+                  key: CameraScanDialog.previewKey,
+                  controller: _controller!,
+                  fit: BoxFit.cover,
+                  onDetect: _handOver,
+                  errorBuilder: (context, error) => _refused(l10n, error),
+                ),
+              ),
+            ),
     );
   }
 
@@ -515,22 +557,17 @@ class _CameraScanDialogState extends State<CameraScanDialog> {
   /// that way out, and it is always on screen.
   Widget _refused(AppLocalizations? l10n, MobileScannerException error) {
     final (title, message) = switch (error.errorCode) {
-      MobileScannerErrorCode.permissionDenied => (
-          l10n?.cameraScanRefusedTitle ?? 'The camera could not be opened',
-          l10n?.cameraScanRefusedBody ??
-              'Allow this site to use the camera in the browser, then try again.',
+      MobileScannerErrorCode.permissionDenied => _describe(_CameraRefusal.refused, l10n),
+      // The package cannot tell "this page is not https" from "this browser is
+      // too old" — both surface as `unsupported`. The probe can, so the sentence
+      // names the cause that actually holds rather than guessing the browser is
+      // at fault. `oldBrowser` is only the fallback for a probe that says the
+      // camera should have been there.
+      MobileScannerErrorCode.unsupported => _describe(
+          _probeRefusal(cameraAvailability) ?? _CameraRefusal.oldBrowser,
+          l10n,
         ),
-      MobileScannerErrorCode.unsupported => (
-          l10n?.cameraScanUnsupportedTitle ??
-              'This browser cannot read a code with the camera',
-          l10n?.cameraScanUnsupportedBody ??
-              'Type the code instead, or use the shop-floor reader.',
-        ),
-      _ => (
-          l10n?.cameraScanRefusedTitle ?? 'The camera could not be opened',
-          l10n?.cameraScanRefusedBody ??
-              'Allow this site to use the camera in the browser, then try again.',
-        ),
+      _ => _describe(_CameraRefusal.refused, l10n),
     };
     final theme = Theme.of(context);
     return Semantics(
@@ -557,3 +594,60 @@ class _CameraScanDialogState extends State<CameraScanDialog> {
     );
   }
 }
+
+/// The reasons a camera cannot be opened on this page — three causes that used
+/// to arrive as one sentence.
+enum _CameraRefusal {
+  /// The page is not a secure context: plain `http`, where the browser removes
+  /// `navigator.mediaDevices` entirely. The fix is an `https://` address, and it
+  /// is the person's to make.
+  insecure,
+
+  /// A secure page and a browser with no media-capture API: too old. Nothing the
+  /// person can change from this screen.
+  oldBrowser,
+
+  /// Everything was there and the browser still refused — permission denied, or
+  /// no camera on the machine.
+  refused,
+}
+
+/// Which refusal holds for [availability], or null when the camera may open.
+///
+/// One function, asked from both places that need the answer: the pre-check that
+/// stops a camera being built, and `_refused`'s `unsupported` branch, which has
+/// only the package's coarse code to go on.
+_CameraRefusal? _probeRefusal(CameraAvailability availability) {
+  if (!availability.isSecureContext) return _CameraRefusal.insecure;
+  if (!availability.hasCameraApi) return _CameraRefusal.oldBrowser;
+  return null;
+}
+
+/// The heading and body for [refusal]: what happened, and what the person can do
+/// about it — including, for [insecure], the address that does work.
+///
+/// The `??` fallbacks are the words for a bare `MaterialApp` with no catalogue
+/// (see `_catalogue`), matching every other string in this file.
+(String, String) _describe(_CameraRefusal refusal, AppLocalizations? l10n) => switch (refusal) {
+      _CameraRefusal.insecure => (
+          l10n?.cameraScanInsecureTitle ??
+              'This page is not HTTPS, so the camera cannot open',
+          l10n?.cameraScanInsecureBody ??
+              'The camera only works on an https:// address. Open '
+                  'https://192.168.15.164 (on the company network) or '
+                  'https://relats-lean-platform.digitalciapp.com, type the code, '
+                  'or use the shop-floor reader.',
+        ),
+      _CameraRefusal.oldBrowser => (
+          l10n?.cameraScanUnsupportedTitle ??
+              'This browser cannot read a code with the camera',
+          l10n?.cameraScanUnsupportedBrowserBody ??
+              'This browser is too old to give a page the camera. Type the code '
+                  'instead, or use the shop-floor reader.',
+        ),
+      _CameraRefusal.refused => (
+          l10n?.cameraScanRefusedTitle ?? 'The camera could not be opened',
+          l10n?.cameraScanRefusedBody ??
+              'Allow this site to use the camera in the browser, then try again.',
+        ),
+    };
