@@ -411,6 +411,9 @@ Concern and one Concern may answer several Non-conformances. It always names the
 Product, and it is finished once its whole quantity has a Disposition, whether or
 not the cause has been answered. The quantity found may grow as the product is
 sorted but never shrinks, and may be recorded by an Employee on a floor device.
+A Non-conformance is entered in the app, which is its source of truth for it;
+the plant's historic log was imported into it once, by a one-off script, and is
+never imported again.
 Its severity starts at its Defect code's own; whoever records it may raise that,
 and only Quality authority may lower it.
 _Avoid_: Quality issue, defect (that is what a Defect code names), reject, NC
