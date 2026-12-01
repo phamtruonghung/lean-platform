@@ -652,6 +652,37 @@ separates a countermeasure still being worked from one that has been pasted
 along for a fortnight.
 _Avoid_: Follow-up, pending item, open issue, outstanding task
 
+**Output declaration**:
+What a person produced in a shift instance, recorded by scanning the tems on the
+boxes as they are finished: a carton's tem opens a carton, and each bag's tem
+fills one of its bags. It is not the Shift handover — a declaration is what was
+produced during the shift, the handover is the transfer of responsibility at its
+end — and it is not a production count either, which measures a run over a
+period. The boxes are the unit the floor itself counts.
+_Avoid_: Production report, output record, count (a count is a measurement of a
+run), sản lượng (in code; it is the Output declaration)
+
+**Carton**:
+The box a production tem is printed for. Its tem prints the quantity the box
+holds, and a bag holds 100 pcs unless the line says otherwise, so 2 000 pcs is
+twenty bags: the carton is complete only once every one of them has been
+scanned. Its own tem carries a serial beside the quantity, and that serial is
+what tells one carton from the next.
+_Avoid_: Box, case, pallet (a pallet holds cartons)
+
+**Bag**:
+One bag of a carton, with its own tem: the same mã and lô as the carton it came
+out of, its own quantity, and its own serial. A bag's serial is unique — the same
+bag scanned twice is a double count, not a correction.
+_Avoid_: Sack, pack, bundle
+
+**Tem serial**:
+The number an identity symbol prints on a tem, distinct from the tem's fields
+(mã, lô, quantity). It is the only part of a tem that is unique to that printed
+label, so it is what a scan is stored against and what makes a repeated scan
+refusable.
+_Avoid_: Label number, barcode, id (say which: the tem's serial)
+
 ### The numbers
 
 **Pillar**:

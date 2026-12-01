@@ -21,6 +21,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'handover.dart';
+import 'output_declaration.dart';
 
 class ProductionApiException implements Exception {
   ProductionApiException(this.message, {this.statusCode, this.code, this.refusal});
@@ -153,6 +154,73 @@ class ProductionApi {
         'note': ?note,
         'changePointResults': changePointResults,
       });
+
+  /// A shift's output declaration (`GET /sections/:orgUnitId/shift-instances/
+  /// :shiftInstanceId/outputs`): the cartons scanned into it and the bags
+  /// inside them.
+  Future<OutputDeclaration> fetchOutputs(
+    String accessToken,
+    String orgUnitId,
+    String shiftInstanceId,
+  ) async {
+    final path = '$_base/sections/$orgUnitId/shift-instances/$shiftInstanceId/outputs';
+    final response = await _send(
+      () => _client.get(Uri.parse(path), headers: _headers(accessToken)),
+      path,
+    );
+    return _read(response, OutputDeclaration.fromJson);
+  }
+
+  /// Opens a carton from its tem's scan (`POST …/outputs`): both symbols the
+  /// scan produced, and an optional bag size when a bag holds something other
+  /// than 100 pcs.
+  Future<OutputScanAnswer> openOutputCarton(
+    String accessToken,
+    String orgUnitId,
+    String shiftInstanceId, {
+    required List<String> codes,
+    num? bagSize,
+  }) =>
+      _writeOutput(
+        '$_base/sections/$orgUnitId/shift-instances/$shiftInstanceId/outputs',
+        accessToken,
+        {
+          'codes': codes,
+          'bagSize': ?bagSize,
+        },
+      );
+
+  /// Fills one bag of a carton from its tem's scan
+  /// (`POST …/outputs/bags`). Without [cartonId] the server matches the bag's
+  /// mã and lô to the oldest open carton of the shift.
+  Future<OutputScanAnswer> scanOutputBag(
+    String accessToken,
+    String orgUnitId,
+    String shiftInstanceId, {
+    required List<String> codes,
+    String? cartonId,
+  }) =>
+      _writeOutput(
+        '$_base/sections/$orgUnitId/shift-instances/$shiftInstanceId/outputs/bags',
+        accessToken,
+        {
+          'codes': codes,
+          'cartonId': ?cartonId,
+        },
+      );
+
+  Future<OutputScanAnswer> _writeOutput(
+    String path,
+    String accessToken,
+    Map<String, Object?> body,
+  ) async {
+    final uri = Uri.parse(path);
+    final response = await _send(
+      () => _client.post(uri, headers: _headers(accessToken, json: true), body: jsonEncode(body)),
+      path,
+    );
+    return _read(response, OutputScanAnswer.fromJson);
+  }
 
   Map<String, String> _headers(String accessToken, {bool json = false}) => {
         'authorization': 'Bearer $accessToken',

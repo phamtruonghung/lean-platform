@@ -9088,4 +9088,97 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get assessmentFilterNoMatchMessage =>
       'Hãy thử công đoạn, trạng thái hoặc khoảng ngày khác.';
+
+  @override
+  String get titleOutputDeclaration => 'Khai báo sản lượng';
+
+  @override
+  String get outputDeclarationTitle => 'Khai báo sản lượng';
+
+  @override
+  String get outputDeclarationUnavailable =>
+      'Không đọc được khai báo của ca này';
+
+  @override
+  String get outputDeclarationScanCarton => 'Quét nhãn thùng';
+
+  @override
+  String get outputDeclarationScanBag => 'Quét nhãn bao';
+
+  @override
+  String get outputDeclarationCartons => 'Thùng';
+
+  @override
+  String get outputDeclarationBags => 'Bao';
+
+  @override
+  String get outputDeclarationCompleteCartons => 'Đủ bao';
+
+  @override
+  String get outputDeclarationBagsScanned => 'Bao đã quét';
+
+  @override
+  String get outputDeclarationDeclaredQuantity => 'Sản lượng';
+
+  @override
+  String get outputDeclarationPieces => 'Chiếc';
+
+  @override
+  String get outputDeclarationNothingDeclared => 'Chưa khai báo thùng nào';
+
+  @override
+  String get outputDeclarationNothingDeclaredBody =>
+      'Quét nhãn thùng để mở thùng, rồi quét nhãn từng bao cho tới khi đủ số bao in trên thùng.';
+
+  @override
+  String get outputDeclarationCartonStatusOpen => 'Đang quét';
+
+  @override
+  String get outputDeclarationCartonStatusComplete => 'Đủ bao';
+
+  @override
+  String get outputDeclarationCartonComplete =>
+      'Đã đủ bao — thùng này hoàn tất.';
+
+  @override
+  String outputDeclarationProgress(int scanned, int expected) {
+    return '$scanned / $expected bao';
+  }
+
+  @override
+  String outputDeclarationWarehouse(String code) {
+    return 'kho $code';
+  }
+
+  @override
+  String outputDeclarationOpenedBy(String name) {
+    return 'mở bởi $name';
+  }
+
+  @override
+  String outputDeclarationOpenedAt(String time) {
+    return 'mở lúc $time';
+  }
+
+  @override
+  String outputDeclarationCompletedAt(String time) {
+    return 'xong lúc $time';
+  }
+
+  @override
+  String get outputDeclarationOpen => 'Khai báo sản lượng';
+
+  @override
+  String get cameraPairTitle => 'Quét nhãn';
+
+  @override
+  String get cameraPairPointAtTem =>
+      'Giữ điện thoại trước nhãn cho tới khi đọc được cả hai mã.';
+
+  @override
+  String get cameraPairNothingRead => 'Chưa đọc được mã nào.';
+
+  @override
+  String get cameraPairOneOfTwo =>
+      'Đã đọc 1 trong 2 mã — giữ yên để đọc mã còn lại.';
 }

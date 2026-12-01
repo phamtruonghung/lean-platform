@@ -181,6 +181,8 @@ const LATE_ADDITIONS = [
   ['PPL_ASSESSMENT_SIT', 'People', 'Sit my Assessment', "Start, answer and submit the caller's own Attempt."],
   ['PPL_ASSESSMENT_MARK', 'People', 'Mark an Assessment', 'Mark a submitted Attempt: award or refuse a point, fix the final score, write the note.'],
   ['PPL_ASSESSMENT_QUESTION_CHANGE', 'People', 'Maintain the Question bank', 'Add, correct or retire a Question in the Question bank.'],
+  ['PRD_OUTPUT_DISPLAY', 'Production', 'Output declarations', 'Read a shift\'s output declarations: its cartons and the bags scanned into them.'],
+  ['PRD_OUTPUT_CHANGE', 'Production', 'Declare output', 'Open a carton and scan its bags into a shift\'s output declaration.'],
 ];
 
 // Flattened, with the position an administrator sees. Frozen by the migrations

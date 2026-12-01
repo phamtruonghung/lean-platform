@@ -272,6 +272,129 @@ class LabelScan {
   }
 }
 
+/// The identity of a production tem — the serial it was printed with.
+///
+/// The owner's photographs of a printed tem decoded two DataMatrix symbols: the
+/// fields payload (`*PLAS8NN005TU120*095L-32824*1800*PC*09*`) and, beside it,
+/// `*CX-40 X 30 X26*15987259*` — a short description and the serial the tem was
+/// printed with. The serial is what tells one tem from the next: every bag of a
+/// batch repeats the fields payload, so only the serial can stop the same
+/// physical bag being counted twice.
+///
+/// The serial is also printed as Code 128 with an `S` in front (`S15987259`).
+/// The identity symbol is the small one on the tem and a camera frame does not
+/// always resolve it, so a scan that yields only `S15986227` still names the tem
+/// — the two carry the same number. Any other linear code on the label (`Q100`,
+/// `7194-3475-3A`) is a quantity or a lot fragment, never a serial.
+class LabelIdentity {
+  const LabelIdentity({
+    required this.raw,
+    required this.description,
+    required this.id,
+  });
+
+  /// The symbol as the reader delivered it.
+  final String raw;
+
+  /// What the tem says is inside, as printed (`CX-40 X 30 X26`) — `null` when
+  /// the identity was read from the printed serial, which names no contents.
+  final String? description;
+
+  /// The serial printed on this tem — digits only, the same number the Code 128
+  /// beside it carries with an `S` in front.
+  final String id;
+
+  /// A serial is a run of digits: four is the floor, which keeps a short
+  /// quantity from being taken for one while never refusing a real tem.
+  static final RegExp _serial = RegExp(r'^[0-9]{4,}$');
+
+  /// The same serial as the Code 128 prints it: an `S` and the digits.
+  static final RegExp _printedSerial = RegExp(r'^S([0-9]{4,})$');
+
+  /// Reads [text] as an identity payload, or `null` when it is not that shape.
+  ///
+  /// Either the printed serial (`S15987259`), or exactly two `*`-separated
+  /// fields whose second is a serial. A fields payload has three or more and can
+  /// never be read as one, and a material-and-lot payload (`*PLAS8NN010*0949-62995*`)
+  /// has a lot whose own hyphens keep it out.
+  static LabelIdentity? read(String text) {
+    final trimmed = text.replaceFirst('\uFEFF', '').trim();
+    final printed = _printedSerial.firstMatch(trimmed);
+    if (printed != null) {
+      return LabelIdentity(raw: trimmed, description: null, id: printed.group(1)!);
+    }
+    final fields = _fieldsOf(text);
+    if (fields == null || fields.length != 2) return null;
+    final id = fields[1];
+    if (!_serial.hasMatch(id)) return null;
+    if (fields[0].isEmpty) return null;
+    return LabelIdentity(raw: text.trim(), description: fields[0], id: id);
+  }
+}
+
+/// One scan of one tem: what the label says is in the box, and which label it
+/// is.
+///
+/// A camera reports the symbols it recognised, not the label it was pointed at:
+/// one frame may hold only the fields payload and the next only the identity,
+/// and the reader may send them one after the other. [read] therefore takes the
+/// list, keeps the first payload of each shape, and leaves the other side null
+/// when the scan did not produce it — [isComplete] is the caller's question, and
+/// nothing here invents one half from the other.
+class LabelPair {
+  const LabelPair({this.fields, this.identity});
+
+  /// The tem's own fields, read by [LabelScan] — the same reading a
+  /// Non-conformance uses, because it is the same tem.
+  final LabelScan? fields;
+
+  /// The tem's identity symbol.
+  final LabelIdentity? identity;
+
+  /// Both symbols were read: this is one whole tem.
+  bool get isComplete => fields != null && identity != null;
+
+  static const LabelPair empty = LabelPair();
+
+  /// Reads a scan's symbols into the two halves.
+  static LabelPair read(Iterable<String> codes) {
+    LabelScan? fields;
+    LabelIdentity? identity;
+    for (final code in codes) {
+      if (fields == null) {
+        final scan = LabelScan.parse(code);
+        if (scan.hasProductCode && scan.hasQuantity) {
+          fields = scan;
+          continue;
+        }
+      }
+      if (identity == null) {
+        final read = LabelIdentity.read(code);
+        if (read != null) identity = read;
+      }
+    }
+    return LabelPair(fields: fields, identity: identity);
+  }
+}
+
+/// The `*`-separated fields of a payload, trimmed, with the empty ends dropped;
+/// `null` when the text is not a payload or has an empty field inside it.
+List<String>? _fieldsOf(String text) {
+  final trimmed = text.trim();
+  if (trimmed.isEmpty) return null;
+  final parts = [
+    for (final part in trimmed.split('*')) part.trim(),
+  ];
+  while (parts.isNotEmpty && parts.first.isEmpty) {
+    parts.removeAt(0);
+  }
+  while (parts.isNotEmpty && parts.last.isEmpty) {
+    parts.removeAt(parts.length - 1);
+  }
+  if (parts.isEmpty || parts.any((part) => part.isEmpty)) return null;
+  return parts;
+}
+
 /// Whether two codes name the same record.
 ///
 /// A code is compared the way the plant writes it, not the way this application

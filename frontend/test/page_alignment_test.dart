@@ -115,6 +115,11 @@ const _pages = <_Page>[
       'Self-Closing', 'Every shift of the production day'),
   _Page('/production/sections/30/handover/500?date=2026-05-05', 'lib/production/shift_handover_screen.dart',
       'Shift handover · Self-Closing', '2026-05-05 ·'),
+  // The output declaration (issue #637): its title in the `AppPageHeader`, the
+  // production day and the shift's span beneath it, and the cartons' cards at
+  // the frame's own inset.
+  _Page('/production/sections/30/outputs/500?date=2026-05-05',
+      'lib/production/output_declaration_screen.dart', 'Output declaration', '2026-05-05 ·'),
   // The KPI Module's three Screens (ADR-0055). Reached from Insights and from a
   // catalogue row; each sets its title and rows in the usual frame. The Review's
   // title names its day, which is the fixture's `review_date`, and the Targets'
@@ -471,6 +476,22 @@ FakeWire _wire() => FakeWire(
         ),
       },
       handovers: {_submittedHandover['id'] as String: _submittedHandover},
+      // The output declaration (issue #637): one carton two bags into its
+      // eighteen, so the page draws a progress bar and bag rows rather than the
+      // empty state.
+      outputDeclarations: {
+        '500': outputDeclarationJson(
+          orgUnitId: '30',
+          shiftInstanceId: '500',
+          cartons: [
+            outputCartonJson(
+              'c1',
+              scannedBags: 2,
+              bags: [outputBagJson('b1', cartonId: 'c1'), outputBagJson('b2', cartonId: 'c1')],
+            ),
+          ],
+        ),
+      },
     );
 
 /// The one submitted handover the board's second shift carries (issue #389).

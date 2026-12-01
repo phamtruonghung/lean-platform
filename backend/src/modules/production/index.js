@@ -24,16 +24,25 @@
  *   - No error plumbing. errors.js is this Module's own copy (see its header).
  *
  * What this Module requires from outside itself is People's entry point and
- * nothing else: handover-routes.js asks `authenticate`, `requireActive`,
- * `requirePermission` and `canAct`, and reads the Section and the shift
- * instance by ordinary SQL.
+ * nothing else: handover-routes.js and output-routes.js ask `authenticate`,
+ * `requireActive`, `requirePermission` and `canAct`, and read the Section and
+ * the shift instance by ordinary SQL.
+ *
+ * output-routes.js is the second door, added for the output declaration (the
+ * cartons and bags a shift scans into the Platform). It is a second route file
+ * rather than more of handover-routes.js because it is a second act on a second
+ * record: the handover is the transfer of responsibility at a shift boundary,
+ * a declaration is what was produced during the shift, and neither writes the
+ * other's tables.
  */
 
 const express = require('express');
 const handoverRoutes = require('./handover-routes');
+const outputRoutes = require('./output-routes');
 const kpiRegistry = require('./kpi-registry');
 
 const router = express.Router();
 router.use(handoverRoutes);
+router.use(outputRoutes);
 
 module.exports = { router, kpiRegistry };

@@ -194,16 +194,22 @@ test('the Assessment codes are held by exactly the roles the seed names', async 
   }
 });
 
-// Issue #628, migration 1804900000000: the catalogue holds 89 codes, the Question
-// bank has its own code, and two explicit Quality Roles carry exactly their table.
-test('the catalogue and the migration agree at 89 codes', async () => {
+// Issue #628, migration 1804900000000: the catalogue held 89 codes there; the
+// output declaration's two (migration 1805200000000) take the next two
+// positions. The Question bank has its own code, and two explicit Quality Roles
+// carry exactly their table.
+test('the catalogue and the migration agree at 91 codes', async () => {
   const { rows } = await pool.query('SELECT count(*)::int AS n FROM permissions');
-  assert.strictEqual(rows[0].n, 89);
-  assert.strictEqual(PERMISSIONS.length, 89);
+  assert.strictEqual(rows[0].n, 91);
+  assert.strictEqual(PERMISSIONS.length, 91);
   const { rows: bank } = await pool.query(
     "SELECT sort_order FROM permissions WHERE code = 'PPL_ASSESSMENT_QUESTION_CHANGE'"
   );
   assert.strictEqual(bank[0].sort_order, 88);
+  const { rows: output } = await pool.query(
+    "SELECT sort_order FROM permissions WHERE code = 'PRD_OUTPUT_DISPLAY'"
+  );
+  assert.strictEqual(output[0].sort_order, 89);
 });
 
 test('the two Quality Roles hold exactly the codes the seed names, and no legacy role', async () => {
