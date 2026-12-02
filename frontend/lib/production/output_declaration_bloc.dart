@@ -582,7 +582,9 @@ class OutputDeclarationBloc extends Bloc<OutputDeclarationEvent, OutputDeclarati
 
   /// Cancels one carton and reads the day again, so the cancelled carton shows
   /// as history and the totals are the server's. A refusal (a carton already
-  /// cancelled, no edit Grant) is shown on the page the way a scan's is.
+  /// cancelled, no edit Grant) is shown on the page the way a scan's is. The page
+  /// already disables Cancel without the Grant (`canCancelCartons`), but the 403
+  /// can still arrive when the Grant changed between the read and the tap.
   Future<void> _onCancelCarton(
     OutputCartonCancelRequested event,
     Emitter<OutputDeclarationState> emit,

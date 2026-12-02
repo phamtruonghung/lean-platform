@@ -46,7 +46,7 @@ FakeWire _wire({int openedExpectedBags = 18, bool withOpenCarton = true}) {
     sectionDays: {
       _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
     },
-    outputsMine: outputsMineJson(shift: outputShiftJson(_shift), cartons: cartons),
+    outputsMine: outputsMineJson(shift: outputShiftJson(_shift), cartons: cartons, canCancelCartons: true),
     outputDeclarations: {
       _shift: outputDeclarationJson(orgUnitId: _section, shiftInstanceId: _shift, cartons: cartons),
     },

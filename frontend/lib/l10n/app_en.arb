@@ -6245,5 +6245,7 @@
   "outputCartonStatusCancelled": "Cancelled",
   "@outputCartonStatusCancelled": {"description": "Status chip: the carton was cancelled and is kept as history."},
   "outputCartonCancelledBy": "Cancelled by {name} at {time} · {reason}",
-  "@outputCartonCancelledBy": {"description": "The line on a cancelled carton: who cancelled it, when, and why.", "placeholders": {"name": {"type": "String"}, "time": {"type": "String"}, "reason": {"type": "String"}}}
+  "@outputCartonCancelledBy": {"description": "The line on a cancelled carton: who cancelled it, when, and why.", "placeholders": {"name": {"type": "String"}, "time": {"type": "String"}, "reason": {"type": "String"}}},
+  "outputCartonCancelSupervisorOnly": "Only a supervisor with an edit Grant at this Section can cancel a carton. Ask your supervisor.",
+  "@outputCartonCancelSupervisorOnly": {"description": "Shown under the disabled Cancel carton button when the Account has no edit Grant at the Section: who can cancel instead."}
 }

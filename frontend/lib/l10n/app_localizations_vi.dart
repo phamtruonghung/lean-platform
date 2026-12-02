@@ -9330,4 +9330,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String outputCartonCancelledBy(String name, String time, String reason) {
     return 'Đã hủy bởi $name lúc $time · $reason';
   }
+
+  @override
+  String get outputCartonCancelSupervisorOnly => 'Chỉ giám sát có quyền sửa ở Bộ phận này mới hủy được thùng. Hãy báo giám sát của bạn.';
 }

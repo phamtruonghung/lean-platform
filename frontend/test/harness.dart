@@ -11995,6 +11995,7 @@ Map<String, dynamic> outputsMineJson({
   List<Map<String, dynamic>>? shifts,
   List<Map<String, dynamic>> cartons = const <Map<String, dynamic>>[],
   Map<String, num>? totals,
+  bool canCancelCartons = true,
 }) =>
     {
       'date': date,
@@ -12004,6 +12005,8 @@ Map<String, dynamic> outputsMineJson({
       'shifts': shifts ?? [?shift],
       'cartons': cartons,
       'totals': totals ?? {'cartons': cartons.length, 'bags': 0, 'pcs': 0},
+      // The server's answer to "may this Account cancel a carton here" (#651).
+      'canCancelCartons': canCancelCartons,
     };
 
 /// `GET /api/production/outputs/summary`, as `output-routes.js` sends it.

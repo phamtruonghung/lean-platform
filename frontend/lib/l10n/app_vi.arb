@@ -4682,5 +4682,6 @@
   "outputCartonCancelReason": "Lý do",
   "outputCartonCancelKeep": "Giữ thùng",
   "outputCartonStatusCancelled": "Đã hủy",
-  "outputCartonCancelledBy": "Đã hủy bởi {name} lúc {time} · {reason}"
+  "outputCartonCancelledBy": "Đã hủy bởi {name} lúc {time} · {reason}",
+  "outputCartonCancelSupervisorOnly": "Chỉ giám sát có quyền sửa ở Bộ phận này mới hủy được thùng. Hãy báo giám sát của bạn."
 }
