@@ -1177,6 +1177,7 @@ class PeopleApi {
         holderCount: (role['holderCount'] as num?)?.toInt() ?? 0,
         isAutomatic: role['isAutomatic'] == true,
         isAssigned: role['isAssigned'] == true,
+        isAssignable: role['isAssignable'] == true,
       );
 
   /// Every role and what it carries (`GET /api/people/roles`), retired ones

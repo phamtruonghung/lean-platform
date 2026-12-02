@@ -336,7 +336,8 @@ void main() {
                 name: 'Standard', isDefault: true, isAutomatic: true, holderCount: 4),
             appRoleJson('2', 'ROLE_OPERATOR',
                 name: 'Operator', legacyRole: 'operator', isAutomatic: true, holderCount: 2),
-            appRoleJson('3', 'ROLE_STORE_ROOM', name: 'Store room', holderCount: 1),
+            appRoleJson('3', 'ROLE_STORE_ROOM',
+                name: 'Store room', isAssignable: true, holderCount: 1),
           ],
         ),
       },
@@ -375,12 +376,84 @@ void main() {
     expect(wire.accountRolePuts.single.$2, ['3']);
   });
 
+  testWidgets('an operator holds two roles automatically; other legacy roles are neither ticked nor tickable',
+      (tester) async {
+    final wire = _wire(
+      accountRoles: {
+        '8': accountRolesJson(
+          '8',
+          accountRole: 'operator',
+          roles: [
+            appRoleJson('1', 'ROLE_STANDARD',
+                name: 'Standard', isDefault: true, isAutomatic: true),
+            appRoleJson('2', 'ROLE_OPERATOR',
+                name: 'Operator', legacyRole: 'operator', isAutomatic: true),
+            appRoleJson('3', 'ROLE_SUPERVISOR', name: 'Supervisor', legacyRole: 'supervisor'),
+            appRoleJson('4', 'ROLE_ENGINEER', name: 'Engineer', legacyRole: 'engineer'),
+            appRoleJson('5', 'ROLE_MANAGER', name: 'Manager', legacyRole: 'manager'),
+            appRoleJson('6', 'ROLE_ADMIN', name: 'Administrator', legacyRole: 'admin'),
+            appRoleJson('7', 'ROLE_QUALITY_INSPECTOR',
+                name: 'Quality inspector', isAssignable: true),
+            appRoleJson('8', 'ROLE_QUALITY_TEAM_LEADER',
+                name: 'Quality team leader', isAssignable: true),
+          ],
+        ),
+      },
+    );
+    wire.accounts = [accountJson('8', 'op@example.com')];
+
+    await pumpApp(
+      tester,
+      gateway: FakeAuthGateway(accessToken: 'a-token'),
+      client: wire.client,
+      initialLocation: Routes.accounts,
+    );
+    await tapIn(tester, find.byKey(AccountsScreen.rowActionsKey('8')));
+    await tapIn(tester, find.byKey(AccountsScreen.rolesKey('8')));
+
+    final tiles = tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile)).toList();
+    expect(tiles.where((tile) => tile.value == true && tile.onChanged == null), hasLength(2));
+    for (final id in ['3', '4', '5', '6']) {
+      final tile = tester.widget<CheckboxListTile>(
+        find.byKey(AccountRolesDialog.notApplicableKey(id)),
+      );
+      expect(tile.value, isFalse);
+      expect(tile.onChanged, isNull);
+    }
+
+    // The Administrator row does nothing, and no tickable row carries it.
+    await tester.tap(
+      find.byKey(AccountRolesDialog.notApplicableKey('6')),
+      warnIfMissed: false,
+    );
+    await tester.pump();
+    expect(
+      tester.widget<CheckboxListTile>(find.byKey(AccountRolesDialog.notApplicableKey('6'))).value,
+      isFalse,
+    );
+    expect(find.byKey(AccountRolesDialog.checkboxKey('6')), findsNothing);
+
+    expect(
+      tester.widget<CheckboxListTile>(find.byKey(AccountRolesDialog.checkboxKey('7'))).value,
+      isFalse,
+    );
+    await tapIn(tester, find.byKey(AccountRolesDialog.checkboxKey('7')));
+    expect(
+      tester.widget<CheckboxListTile>(find.byKey(AccountRolesDialog.checkboxKey('7'))).value,
+      isTrue,
+    );
+    expect(
+      tester.widget<CheckboxListTile>(find.byKey(AccountRolesDialog.checkboxKey('8'))).onChanged,
+      isNotNull,
+    );
+  });
+
   testWidgets('a refused assignment says why and stays open', (tester) async {
     final wire = _wire(
       assignAccountRolesStatus: 400,
       accountRoles: {
         '8': accountRolesJson('8', roles: [
-          appRoleJson('3', 'ROLE_STORE_ROOM', name: 'Store room'),
+          appRoleJson('3', 'ROLE_STORE_ROOM', name: 'Store room', isAssignable: true),
         ]),
       },
     );

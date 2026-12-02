@@ -426,6 +426,32 @@ test('assigning a role gives that Account the permissions it carries, and unassi
   assert.strictEqual(assigned.body.roles.find((role) => role.code === 'ROLE_STANDARD').isAutomatic, true);
   assert.strictEqual(assigned.body.roles.find((role) => role.code === 'ROLE_OPERATOR').isAutomatic, true);
 
+  // Only the roles this Account's own role earns are automatic; the other
+  // legacy roles are neither held nor on offer.
+  const byCode = (code) => assigned.body.roles.find((role) => role.code === code);
+  for (const code of ['ROLE_SUPERVISOR', 'ROLE_ENGINEER', 'ROLE_MANAGER', 'ROLE_ADMIN']) {
+    assert.strictEqual(byCode(code).isAutomatic, false, `${code} is not automatic for an operator`);
+  }
+  for (const code of ['ROLE_STANDARD', 'ROLE_OPERATOR', 'ROLE_SUPERVISOR', 'ROLE_ENGINEER', 'ROLE_MANAGER', 'ROLE_ADMIN']) {
+    assert.strictEqual(byCode(code).isAssignable, false, `${code} is not assignable`);
+  }
+  assert.strictEqual(byCode('ROLE_STORE_ROOM').isAssignable, true);
+  for (const role of assigned.body.roles.filter((r) => r.code.startsWith('ROLE_QUALITY_'))) {
+    assert.strictEqual(role.isAssignable, true, `${role.code} is assignable`);
+  }
+
+  // The same view for an administrator's own Account.
+  const { rows: [admin] } = await pool.query(
+    'SELECT id FROM app_users WHERE external_subject = $1',
+    [ADMIN]
+  );
+  const adminView = await call(ADMIN, `/accounts/${admin.id}/roles`);
+  assert.strictEqual(adminView.status, 200);
+  const automaticLegacy = adminView.body.roles
+    .filter((role) => role.legacyRole !== null && role.isAutomatic)
+    .map((role) => role.code);
+  assert.deepStrictEqual(automaticLegacy, ['ROLE_ADMIN']);
+
   // The Assign button is a row in `app_user_roles`, and that row records who
   // pressed it — the write the card filed this defect for.
   const { rows: [assignment] } = await pool.query(

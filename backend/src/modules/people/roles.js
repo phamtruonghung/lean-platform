@@ -267,9 +267,11 @@ async function setRolePermissions(id, permissions, accountId) {
 
 // One Account's view of every role: which it holds automatically (and so
 // cannot be given or taken away), which an administrator assigned, and which
-// are on offer. This is the shape the Assign dialog draws — a checkbox that
-// cannot be unticked for a default or automatic role is the truthful picture
-// of "every Account holds this".
+// are on offer. A role is automatic when it is a default or its legacy role
+// is this Account's own `app_users.role`; a legacy role for a different
+// `app_users.role` is neither automatic nor assignable. This is the shape the
+// Assign dialog draws — a checkbox that cannot be unticked for a default or
+// automatic role is the truthful picture of "every Account holds this".
 async function accountRoles(accountId) {
   const { rows: [account] } = await getPool().query(
     'SELECT id, role FROM app_users WHERE id = $1',
@@ -289,7 +291,8 @@ async function accountRoles(accountId) {
     accountRole: account.role,
     roles: roles.map((role) => ({
       ...role,
-      isAutomatic: role.isDefault || role.legacyRole !== null,
+      isAutomatic: role.isDefault || role.legacyRole === account.role,
+      isAssignable: !role.isDefault && role.legacyRole === null,
       isAssigned: assignedIds.has(role.id)
     }))
   };

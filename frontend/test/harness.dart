@@ -1571,6 +1571,7 @@ Map<String, dynamic> appRoleJson(
   int holderCount = 0,
   bool isAutomatic = false,
   bool isAssigned = false,
+  bool isAssignable = false,
 }) =>
     {
       'id': id,
@@ -1584,6 +1585,7 @@ Map<String, dynamic> appRoleJson(
       'holderCount': holderCount,
       'isAutomatic': isAutomatic,
       'isAssigned': isAssigned,
+      'isAssignable': isAssignable,
       'createdAt': DateTime.now().toUtc().toIso8601String(),
       'updatedAt': DateTime.now().toUtc().toIso8601String(),
     };
@@ -10076,18 +10078,20 @@ class FakeWire {
             }
             // The automatic roles stay automatic; the rest are ticked exactly
             // when an assignment names them — the server's own replace.
+            final ownRole = (accountRoles[id]?['accountRole'] as String?) ?? 'operator';
             final view = [
               for (final role in roles)
                 {
                   ...role,
-                  'isAutomatic': role['isDefault'] == true || role['legacyRole'] != null,
+                  'isAutomatic': role['isDefault'] == true || role['legacyRole'] == ownRole,
+                  'isAssignable': role['isDefault'] != true && role['legacyRole'] == null,
                   'isAssigned':
                       role['isDefault'] != true &&
                       role['legacyRole'] == null &&
                       wanted.contains(role['id']),
                 },
             ];
-            final answered = accountRolesJson(id, roles: view);
+            final answered = accountRolesJson(id, accountRole: ownRole, roles: view);
             accountRoles[id] = answered;
             return http.Response(jsonEncode(answered), 200);
           }
