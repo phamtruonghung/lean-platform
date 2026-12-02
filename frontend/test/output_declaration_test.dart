@@ -3,14 +3,17 @@
 /// `pumpApp` with a `FakeWire`, act through `WidgetTester`, and assert on what
 /// renders and on what the Screen sent. No Bloc's state is read.
 ///
-/// Covers the person's own screen (opens on today with nothing pinned, two scan
-/// buttons that hit two routes, their cartons with bag progress, their totals),
-/// the Account with no Employee link picking itself, the supervisor's By person
-/// tab with its CSV, the menu entry, and the old shift address redirecting. The
-/// camera is faked at `AppCameraScan.pairReader`, so a "scan" is the two payloads
-/// the owner's own tem photographs decoded to.
+/// Covers the person's own screen (opens on today with nothing pinned, a scan
+/// session whose first tem goes to one route and the rest to another, their
+/// cartons with bag progress, their totals), the Account with no Employee link
+/// picking itself, the supervisor's By person tab with its CSV, the menu entry,
+/// and the old shift address redirecting. The camera is faked as the session's
+/// `frames` stream (`AppCameraScan.sessionFrames`), so a "scan" is the two
+/// payloads the owner's own tem photographs decoded to. The session itself —
+/// many tems, one surface — is `output_scan_session_test.dart`'s.
 library;
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -104,11 +107,30 @@ Future<void> _pump(WidgetTester tester, FakeWire wire, String location) async {
   );
 }
 
-/// Replaces the camera for one test with a stub that "reads" [codes] — the two
-/// payloads one scan of one tem produced.
-void _cameraReads(List<String> codes) {
-  AppCameraScan.pairReader = (_) async => codes;
-  addTearDown(() => AppCameraScan.pairReader = AppCameraScan.readPairWithCamera);
+/// Replaces the camera for one test with a stream the test feeds: each `add` is
+/// one frame, the payloads a camera read at once.
+StreamController<List<String>> _camera() {
+  final frames = StreamController<List<String>>.broadcast();
+  AppCameraScan.sessionFrames = frames.stream;
+  addTearDown(() {
+    AppCameraScan.sessionFrames = null;
+    frames.close();
+  });
+  return frames;
+}
+
+/// One tem read inside a session: the frame, the request it causes, and the
+/// pause after the answer.
+Future<void> _read(WidgetTester tester, StreamController<List<String>> frames, List<String> codes) async {
+  frames.add(codes);
+  await tester.pumpAndSettle();
+  await tester.pump(CameraTemSessionDialog.pause);
+}
+
+/// `Hủy quét`: the one way out that changes nothing.
+Future<void> _cancelSession(WidgetTester tester) async {
+  await tester.tap(find.byKey(CameraTemSessionDialog.cancelKey));
+  await tester.pumpAndSettle();
 }
 
 /// Records what the Screen hands the browser to download.
@@ -187,11 +209,12 @@ void main() {
   testWidgets('a carton scan goes to the carton route, and a linked Account names no Employee',
       (tester) async {
     final wire = _wire();
-    _cameraReads([_cartonTem, _cartonId]);
+    final camera = _camera();
     await _pump(tester, wire, _outputsAddress);
 
     await tester.tap(find.byKey(OutputDeclarationScreen.scanCartonKey));
     await tester.pumpAndSettle();
+    await _read(tester, camera, [_cartonTem, _cartonId]);
 
     final write = wire.productionWrites.last;
     expect(write.$1, 'POST');
@@ -202,11 +225,12 @@ void main() {
 
   testWidgets('a bag scan goes to the bag route, and names no carton', (tester) async {
     final wire = _wire();
-    _cameraReads([_bagTem, _bagId]);
+    final camera = _camera();
     await _pump(tester, wire, _outputsAddress);
 
     await tester.tap(find.byKey(OutputDeclarationScreen.scanBagKey));
     await tester.pumpAndSettle();
+    await _read(tester, camera, [_bagTem, _bagId]);
 
     final write = wire.productionWrites.last;
     expect(write.$2, '/api/production/sections/$_section/shift-instances/$_shift/outputs/bags');
@@ -219,7 +243,7 @@ void main() {
 
   testWidgets('after a scan the day is read again, and the new figures show', (tester) async {
     final wire = _wire();
-    _cameraReads([_bagTem, _bagId]);
+    final camera = _camera();
     await _pump(tester, wire, _outputsAddress);
     expect(find.text('12 / 18 bags'), findsOneWidget);
 
@@ -230,6 +254,8 @@ void main() {
     );
     await tester.tap(find.byKey(OutputDeclarationScreen.scanBagKey));
     await tester.pumpAndSettle();
+    await _read(tester, camera, [_bagTem, _bagId]);
+    await _cancelSession(tester);
 
     expect(find.text('13 / 18 bags'), findsOneWidget);
     expect(
@@ -241,7 +267,7 @@ void main() {
   testWidgets('an Account with no Employee link picks itself, and the Employee rides on the read and '
       'every write', (tester) async {
     final wire = _wire(linked: false);
-    _cameraReads([_cartonTem, _cartonId]);
+    final camera = _camera();
     await _pump(tester, wire, _outputsAddress);
 
     // Nobody to read yet: the picker is on screen and the scan buttons are not
@@ -262,26 +288,39 @@ void main() {
 
     await tester.tap(find.byKey(OutputDeclarationScreen.scanCartonKey));
     await tester.pumpAndSettle();
+    await _read(tester, camera, [_cartonTem, _cartonId]);
 
     final write = wire.productionWrites.last;
     expect(write.$2, '/api/production/sections/$_section/shift-instances/$_shift/outputs');
     expect(write.$3?['employeeId'], '8');
   });
 
-  testWidgets('a refused scan shows the record\'s own sentence and keeps the day', (tester) async {
+  testWidgets('a refused scan shows the record\'s own sentence in the session and keeps the day',
+      (tester) async {
     final wire = _wire(
       scanStatus: 409,
       refusal: 'This bag tem was already scanned on 2026-05-05: PLAS8NN005TU120, batch 095L-32824',
     );
-    _cameraReads([_bagTem, _bagId]);
+    final camera = _camera();
     await _pump(tester, wire, _outputsAddress);
 
     await tester.tap(find.byKey(OutputDeclarationScreen.scanBagKey));
     await tester.pumpAndSettle();
+    await _read(tester, camera, [_bagTem, _bagId]);
 
-    expect(find.byKey(OutputDeclarationScreen.refusalKey), findsOneWidget);
-    expect(find.textContaining('already scanned on 2026-05-05'), findsOneWidget);
-    // The box the person is holding is still the one on screen.
+    // The sentence is the session's, and the session stays open.
+    expect(
+      find.descendant(
+        of: find.byKey(CameraTemSessionDialog.messageKey),
+        matching: find.textContaining('already scanned on 2026-05-05'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(CameraTemSessionDialog.cancelKey), findsOneWidget);
+    await _cancelSession(tester);
+    // The box the person is holding is still the one on screen, and the page
+    // behind carries no refusal of its own.
+    expect(find.byKey(OutputDeclarationScreen.refusalKey), findsNothing);
     expect(find.byKey(OutputDeclarationScreen.cartonKey('c1')), findsOneWidget);
   });
 
@@ -291,15 +330,16 @@ void main() {
       scanCode: 'NO_OPEN_CARTON_FOR_EMPLOYEE',
       refusal: 'No open carton of this mã and lô is credited to this Employee',
     );
-    _cameraReads([_bagTem, _bagId]);
+    final camera = _camera();
     await _pump(tester, wire, _outputsAddress);
 
     await tester.tap(find.byKey(OutputDeclarationScreen.scanBagKey));
     await tester.pumpAndSettle();
+    await _read(tester, camera, [_bagTem, _bagId]);
 
     expect(
       find.descendant(
-        of: find.byKey(OutputDeclarationScreen.refusalKey),
+        of: find.byKey(CameraTemSessionDialog.messageKey),
         matching: find.textContaining('no open carton of this product and batch'),
       ),
       findsOneWidget,
@@ -315,7 +355,7 @@ void main() {
       ),
     );
     wire.outputDeclarations['501'] = outputDeclarationJson(orgUnitId: _section, shiftInstanceId: '501');
-    _cameraReads([_cartonTem, _cartonId]);
+    final camera = _camera();
     await _pump(tester, wire, _outputsAddress);
 
     expect(find.byKey(OutputDeclarationScreen.shiftPickerKey), findsOneWidget);
@@ -327,6 +367,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(OutputDeclarationScreen.scanCartonKey));
     await tester.pumpAndSettle();
+    await _read(tester, camera, [_cartonTem, _cartonId]);
 
     expect(wire.productionWrites.last.$2, '/api/production/sections/$_section/shift-instances/501/outputs');
   });
@@ -334,12 +375,11 @@ void main() {
   testWidgets('a day with no shift at all leaves both scan buttons disabled and writes nothing',
       (tester) async {
     final wire = _wire(mine: outputsMineJson(date: '2000-01-01'));
-    _cameraReads([_cartonTem, _cartonId]);
     await _pump(tester, wire, _outputsAddress);
 
     expect(find.byKey(OutputDeclarationScreen.shiftPickerKey), findsNothing);
     expect(tester.widget<FilledButton>(find.byKey(OutputDeclarationScreen.scanCartonKey)).onPressed, isNull);
-    expect(tester.widget<OutlinedButton>(find.byKey(OutputDeclarationScreen.scanBagKey)).onPressed, isNull);
+    expect(tester.widget<TextButton>(find.byKey(OutputDeclarationScreen.scanBagKey)).onPressed, isNull);
     expect(wire.productionWrites, isEmpty);
   });
 
@@ -354,7 +394,7 @@ void main() {
   testWidgets('the old shift address redirects to the output screen with the Section and the shift pinned',
       (tester) async {
     final wire = _wire();
-    _cameraReads([_cartonTem, _cartonId]);
+    final camera = _camera();
     await _pump(tester, wire, '/production/sections/$_section/outputs/$_shift?date=2026-05-05');
 
     expect(find.byKey(OutputDeclarationScreen.loadedKey), findsOneWidget);
@@ -369,6 +409,7 @@ void main() {
     // The pinned shift is the one written to, whatever is running.
     await tester.tap(find.byKey(OutputDeclarationScreen.scanCartonKey));
     await tester.pumpAndSettle();
+    await _read(tester, camera, [_cartonTem, _cartonId]);
     expect(wire.productionWrites.last.$2, '/api/production/sections/$_section/shift-instances/$_shift/outputs');
   });
 

@@ -15,11 +15,17 @@
 /// record now holds. The bag count that completes a carton is the server's
 /// decision, not the client's arithmetic.
 ///
-/// A refused scan (a tem already read, a bag of another batch, a carton that is
-/// already full, a colleague's carton) leaves the day on screen and puts the
-/// API's own sentence in [OutputsLoaded.refusal].
+/// **A scan is one awaited call, because a session asks it again and again**
+/// ([OutputDeclarationBloc.submitScan], #648). The camera session posts tem after
+/// tem without closing, and needs each answer — the carton's counts, or the
+/// sentence that refused — before it reads the next. A refused scan (a tem
+/// already read, a bag of another batch, a carton that is already full, a
+/// colleague's carton) leaves the day on screen and comes back as the API's own
+/// sentence in the [OutputScanOutcome]; it is shown inside the session, not on the
+/// page behind it.
 library;
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -90,21 +96,40 @@ class OutputShiftChosen extends OutputDeclarationEvent {
   final String shiftInstanceId;
 }
 
-/// A carton's tem was scanned: both symbols in one scan.
-class CartonScanSubmitted extends OutputDeclarationEvent {
-  const CartonScanSubmitted({required this.codes, this.bagSize});
+/// One tem of a scan session was read: both symbols in one scan. [carton] says
+/// which door it goes through — the carton's own tem opens a carton, every other
+/// tem fills a bag of [cartonId] or, when none is named, of the oldest open
+/// carton of the tem's mã and lô that is this person's. The answer reaches the
+/// caller through [done].
+class OutputScanRequested extends OutputDeclarationEvent {
+  const OutputScanRequested({
+    required this.codes,
+    required this.carton,
+    required this.done,
+    this.cartonId,
+  });
 
   final List<String> codes;
-  final num? bagSize;
+  final bool carton;
+  final String? cartonId;
+  final Completer<OutputScanOutcome> done;
 }
 
-/// A bag's tem was scanned, into [cartonId] or — when the Screen is not naming
-/// one — the oldest open carton of the bag's mã and lô that is this person's.
-class BagScanSubmitted extends OutputDeclarationEvent {
-  const BagScanSubmitted({required this.codes, this.cartonId});
+/// What one scan came to: the server's answer when it was accepted, or the
+/// sentence (and the code behind it) when it was refused. Never an exception — a
+/// refusal is an ordinary result of a scan session.
+class OutputScanOutcome {
+  const OutputScanOutcome.accepted(OutputScanAnswer this.answer)
+      : refusal = null,
+        refusalCode = null;
 
-  final List<String> codes;
-  final String? cartonId;
+  const OutputScanOutcome.refused(String this.refusal, {this.refusalCode}) : answer = null;
+
+  final OutputScanAnswer? answer;
+  final String? refusal;
+  final String? refusalCode;
+
+  bool get isAccepted => answer != null;
 }
 
 /// The "By person" tab was opened, or its day or shift changed.
@@ -150,6 +175,7 @@ class OutputDeclarationLoaded extends OutputDeclarationState {
     this.refusal,
     this.refusalCode,
     this.completedCartonId,
+    this.completedCartonLabel,
     this.summary,
     this.summaryShiftInstanceId,
     this.summaryLoading = false,
@@ -188,6 +214,10 @@ class OutputDeclarationLoaded extends OutputDeclarationState {
 
   /// The carton the last scan completed, so the Screen can say so once.
   final String? completedCartonId;
+
+  /// What names that carton on the banner: its product code and batch, as the
+  /// answer that completed it carried them.
+  final String? completedCartonLabel;
 
   final OutputByPerson? summary;
   final String? summaryShiftInstanceId;
@@ -228,6 +258,7 @@ class OutputDeclarationLoaded extends OutputDeclarationState {
     String? refusal,
     String? refusalCode,
     String? completedCartonId,
+    String? completedCartonLabel,
     bool clearRefusal = false,
     bool clearCompleted = false,
     OutputByPerson? summary,
@@ -254,6 +285,7 @@ class OutputDeclarationLoaded extends OutputDeclarationState {
         refusal: clearRefusal ? null : (refusal ?? this.refusal),
         refusalCode: clearRefusal ? null : (refusalCode ?? this.refusalCode),
         completedCartonId: clearCompleted ? null : (completedCartonId ?? this.completedCartonId),
+        completedCartonLabel: clearCompleted ? null : (completedCartonLabel ?? this.completedCartonLabel),
         summary: clearSummary ? null : (summary ?? this.summary),
         summaryShiftInstanceId:
             clearSummaryShift ? null : (summaryShiftInstanceId ?? this.summaryShiftInstanceId),
@@ -280,8 +312,7 @@ class OutputDeclarationBloc extends Bloc<OutputDeclarationEvent, OutputDeclarati
     on<OutputEmployeeCleared>(_onEmployeeCleared);
     on<OutputDateChanged>(_onDateChanged);
     on<OutputShiftChosen>(_onShiftChosen);
-    on<CartonScanSubmitted>(_onCartonScan);
-    on<BagScanSubmitted>(_onBagScan);
+    on<OutputScanRequested>(_onScan);
     on<OutputSummaryRequested>(_onSummary);
     on<OutputCsvRequested>(_onCsv);
   }
@@ -446,68 +477,92 @@ class OutputDeclarationBloc extends Bloc<OutputDeclarationEvent, OutputDeclarati
     emit(current.copyWith(chosenShiftInstanceId: event.shiftInstanceId));
   }
 
-  Future<void> _onCartonScan(CartonScanSubmitted event, Emitter<OutputDeclarationState> emit) =>
-      _scan(emit, (token, loaded) => _api.openOutputCarton(
-            token,
-            loaded.orgUnitId!,
-            loaded.shiftInstanceId!,
-            codes: event.codes,
-            bagSize: event.bagSize,
-            employeeId: loaded.accountLinked ? null : loaded.employee?.id,
-          ));
+  /// Posts one tem and answers what came of it. The scan session awaits this
+  /// once per tem; the day behind it is re-read and emitted after every accepted
+  /// scan, so the page shows the record as the session goes.
+  Future<OutputScanOutcome> submitScan(
+    List<String> codes, {
+    required bool carton,
+    String? cartonId,
+  }) {
+    final done = Completer<OutputScanOutcome>();
+    add(OutputScanRequested(codes: codes, carton: carton, cartonId: cartonId, done: done));
+    return done.future;
+  }
 
-  Future<void> _onBagScan(BagScanSubmitted event, Emitter<OutputDeclarationState> emit) =>
-      _scan(emit, (token, loaded) => _api.scanOutputBag(
-            token,
-            loaded.orgUnitId!,
-            loaded.shiftInstanceId!,
-            codes: event.codes,
-            cartonId: event.cartonId,
-            employeeId: loaded.accountLinked ? null : loaded.employee?.id,
-          ));
+  Future<void> _onScan(OutputScanRequested event, Emitter<OutputDeclarationState> emit) async {
+    try {
+      event.done.complete(await _scan(event, emit));
+    } catch (error, stack) {
+      if (!event.done.isCompleted) event.done.completeError(error, stack);
+      rethrow;
+    }
+  }
 
-  Future<void> _scan(
-    Emitter<OutputDeclarationState> emit,
-    Future<OutputScanAnswer> Function(String token, OutputDeclarationLoaded loaded) send,
-  ) async {
+  Future<OutputScanOutcome> _scan(OutputScanRequested event, Emitter<OutputDeclarationState> emit) async {
     final current = state;
-    if (current is! OutputDeclarationLoaded || current.isMutating) return;
-    // Nothing to write to: no Section resolved, or no shift to put it in.
-    if (current.orgUnitId == null || current.shiftInstanceId == null || current.needsEmployee) return;
+    if (current is! OutputDeclarationLoaded) {
+      return const OutputScanOutcome.refused(BlocNotice.actionInFlight);
+    }
+    // One write at a time: the session ignores frames while it waits, so this is
+    // only ever a second tap from somewhere else.
+    if (current.isMutating) return const OutputScanOutcome.refused(BlocNotice.actionInFlight);
+    // Nowhere to write to: no Section resolved, or no shift to put it in.
+    if (current.orgUnitId == null || current.shiftInstanceId == null || current.needsEmployee) {
+      return const OutputScanOutcome.refused(BlocNotice.actionInFlight);
+    }
 
     final token = _auth.currentAccessToken;
-    if (token == null) {
-      emit(current.copyWith(refusal: signedOutMessage));
-      return;
-    }
+    if (token == null) return const OutputScanOutcome.refused(signedOutMessage);
 
     emit(current.copyWith(isMutating: true, clearRefusal: true, clearCompleted: true));
+    final employeeId = current.accountLinked ? null : current.employee?.id;
     final OutputScanAnswer answer;
     try {
-      answer = await send(token, current);
+      answer = event.carton
+          ? await _api.openOutputCarton(
+              token,
+              current.orgUnitId!,
+              current.shiftInstanceId!,
+              codes: event.codes,
+              employeeId: employeeId,
+            )
+          : await _api.scanOutputBag(
+              token,
+              current.orgUnitId!,
+              current.shiftInstanceId!,
+              codes: event.codes,
+              cartonId: event.cartonId,
+              employeeId: employeeId,
+            );
     } on ProductionApiException catch (error) {
-      // The day on screen is still the server's last word, so it stays; only
-      // the refusal is new.
-      emit(current.copyWith(isMutating: false, refusal: error.message, refusalCode: error.code));
-      return;
+      // The day on screen is still the server's last word, so it stays; the
+      // sentence goes to the session that asked.
+      emit(current.copyWith(isMutating: false));
+      return OutputScanOutcome.refused(error.message, refusalCode: error.code);
     }
+    final carton = answer.carton;
+    final completed = answer.cartonComplete;
     try {
       final mine = await _api.fetchMyOutputs(
         token,
         date: current.date,
         orgUnitId: current.pinnedOrgUnitId,
-        employeeId: current.accountLinked ? null : current.employee?.id,
+        employeeId: employeeId,
       );
       emit(current.copyWith(
         mine: mine,
         isMutating: false,
-        completedCartonId: answer.cartonComplete ? answer.cartonId : null,
+        completedCartonId: completed ? answer.cartonId : null,
+        completedCartonLabel: completed && carton != null ? '${carton.productCode} · ${carton.batch}' : null,
         clearSummary: true,
       ));
     } on ProductionApiException catch (error) {
+      // The scan itself landed; only the page behind could not be refreshed.
       emit(current.copyWith(isMutating: false, refusal: error.message));
     }
     if (_summaryWanted) add(OutputSummaryRequested(shiftInstanceId: current.summaryShiftInstanceId, keepShift: true));
+    return OutputScanOutcome.accepted(answer);
   }
 
   Future<void> _onSummary(OutputSummaryRequested event, Emitter<OutputDeclarationState> emit) async {

@@ -1,0 +1,317 @@
+/// The Output scan session (#648, slice 1), driven through the router against a
+/// faked wire: one tap opens the camera, and the same surface reads the carton's
+/// tem and then every bag's, until the carton is full or `Hủy quét`.
+///
+/// The camera is the session's `frames` stream (`AppCameraScan.sessionFrames`):
+/// each frame is the payloads a camera read at once, so a "tem" is the two
+/// DataMatrix payloads the owner's photographs decoded to. Everything asserted
+/// is what a person sees (the counter, the sentence, the banner, whether the
+/// surface is still up) and what reached the wire. `FakeWire` counts bags the
+/// way the server does, so the counter under test is the server's.
+///
+/// Two goldens, `goldens/output_scan_session_800x1280.png` and
+/// `goldens/output_scan_session_1280x800.png`, hold the surface over the Output
+/// screen on the owner's tablet in both orientations; the layout tests beside
+/// them say the same in rectangles at text scale 1.3 (see `GOLDENS.md`).
+library;
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:lean_platform/production/output_declaration_screen.dart';
+import 'package:lean_platform/widgets/app_camera_scan.dart';
+
+import 'harness.dart';
+
+const _section = '30';
+const _shift = '500';
+const _outputsAddress = '/production/outputs';
+const _bagsPath = '/api/production/sections/$_section/shift-instances/$_shift/outputs/bags';
+const _cartonPath = '/api/production/sections/$_section/shift-instances/$_shift/outputs';
+
+/// A carton's tem: the fields payload, then the identity payload.
+const _cartonTem = ['*PLAS8NN005TU120*095L-32824*1800*PC*09*', '*CX-40 X 30 X26*15987259*'];
+
+/// Bags' tems: the same fields at a bag's quantity, each with its own serial.
+List<String> _bagTem(int serial) => ['*PLAS8NN005TU120*095L-32824*100*PC*09*', '*CX-40 X 30 X26*$serial*'];
+
+FakeWire _wire({int openedExpectedBags = 18, bool withOpenCarton = true}) {
+  final cartons = withOpenCarton ? [outputCartonJson('c1', scannedBags: 12)] : <Map<String, dynamic>>[];
+  return FakeWire(
+    sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
+    selfEmployeeId: '7',
+    employees: [employeeJson('7', 'E007', 'Nguyen Van An')],
+    sectionDays: {
+      _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
+    },
+    outputsMine: outputsMineJson(shift: outputShiftJson(_shift), cartons: cartons),
+    outputDeclarations: {
+      _shift: outputDeclarationJson(orgUnitId: _section, shiftInstanceId: _shift, cartons: cartons),
+    },
+  )..outputOpenedExpectedBags = openedExpectedBags;
+}
+
+Future<void> _pump(WidgetTester tester, FakeWire wire, {Size size = const Size(1200, 2400)}) async {
+  tester.view.devicePixelRatio = 1.0;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.reset);
+  await pumpApp(
+    tester,
+    gateway: FakeAuthGateway(accessToken: 'a-token'),
+    client: wire.client,
+    initialLocation: _outputsAddress,
+  );
+}
+
+StreamController<List<String>> _camera() {
+  final frames = StreamController<List<String>>.broadcast();
+  AppCameraScan.sessionFrames = frames.stream;
+  addTearDown(() {
+    AppCameraScan.sessionFrames = null;
+    frames.close();
+  });
+  return frames;
+}
+
+/// Opens the session from the page's own button.
+Future<void> _open(WidgetTester tester, {required bool carton}) async {
+  await tester.tap(
+    find.byKey(carton ? OutputDeclarationScreen.scanCartonKey : OutputDeclarationScreen.scanBagKey),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// One tem read: the frame, the request it causes, and the pause after the answer.
+Future<void> _read(WidgetTester tester, StreamController<List<String>> frames, List<String> codes) async {
+  frames.add(codes);
+  await tester.pumpAndSettle();
+  await tester.pump(CameraTemSessionDialog.pause);
+}
+
+List<(String, String, Map<String, dynamic>?)> _writesTo(FakeWire wire, String path) =>
+    wire.productionWrites.where((write) => write.$2 == path).toList();
+
+/// The counter on the session's bar (the page behind shows the same carton's
+/// own progress, re-read from the record after every accepted tem).
+Finder _counter(String text) =>
+    find.descendant(of: find.byKey(CameraTemSessionDialog.barKey), matching: find.text(text));
+
+bool _surfaceOpen() => find.byKey(CameraTemSessionDialog.cancelKey).evaluate().isNotEmpty;
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  testWidgets('a carton tem and two bags are read in one session: one carton request, two bag requests '
+      'into the carton the server opened', (tester) async {
+    final wire = _wire(openedExpectedBags: 3);
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: true);
+
+    // Before anything is accepted the bar says which tem it waits for.
+    expect(find.byKey(CameraTemSessionDialog.phaseKey), findsOneWidget);
+    expect(find.text('Scan carton label'), findsOneWidget);
+
+    await _read(tester, camera, _cartonTem);
+    await _read(tester, camera, _bagTem(15987101));
+    await _read(tester, camera, _bagTem(15987102));
+
+    expect(_writesTo(wire, _cartonPath), hasLength(1));
+    final bags = _writesTo(wire, _bagsPath);
+    expect(bags, hasLength(2));
+    final opened = wire.outputDeclarations[_shift]!['cartons'].last['id'] as String;
+    expect(opened, isNot('c1'));
+    expect(bags[0].$3?['cartonId'], opened);
+    expect(bags[1].$3?['cartonId'], opened);
+    expect(bags[0].$3?['codes'], _bagTem(15987101));
+    // Still open: the carton wants a third bag.
+    expect(_surfaceOpen(), isTrue);
+  });
+
+  testWidgets('the counter is the server\'s: 0 / 18 once the carton is open, then one more per accepted bag',
+      (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: true);
+
+    await _read(tester, camera, _cartonTem);
+    expect(_counter('0 / 18 bags'), findsOneWidget);
+    expect(find.byKey(CameraTemSessionDialog.phaseKey), findsNothing);
+
+    await _read(tester, camera, _bagTem(15987101));
+    expect(_counter('1 / 18 bags'), findsOneWidget);
+  });
+
+  testWidgets('the carton filling closes the surface and the page names the carton on its banner',
+      (tester) async {
+    final wire = _wire(openedExpectedBags: 2);
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: true);
+
+    await _read(tester, camera, _cartonTem);
+    await _read(tester, camera, _bagTem(15987101));
+    expect(_surfaceOpen(), isTrue);
+    await _read(tester, camera, _bagTem(15987102));
+    await tester.pumpAndSettle();
+
+    expect(_surfaceOpen(), isFalse);
+    expect(find.byKey(OutputDeclarationScreen.completedKey), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(OutputDeclarationScreen.completedKey),
+        matching: find.textContaining('PLAS8NN005TU120 · 095L-32824'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a refused bag leaves the surface open with the sentence, and the next frame is still read',
+      (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: false);
+
+    wire
+      ..outputScanStatus = 409
+      ..outputScanMessage = 'This bag tem was already scanned on 2026-05-05';
+    await _read(tester, camera, _bagTem(15987101));
+    expect(_surfaceOpen(), isTrue);
+    expect(
+      find.descendant(
+        of: find.byKey(CameraTemSessionDialog.messageKey),
+        matching: find.textContaining('already scanned on 2026-05-05'),
+      ),
+      findsOneWidget,
+    );
+
+    // The same tem, read again after the pause: a refusal is not remembered.
+    wire.outputScanStatus = 201;
+    await _read(tester, camera, _bagTem(15987101));
+    expect(_writesTo(wire, _bagsPath), hasLength(2));
+    expect(find.byKey(CameraTemSessionDialog.messageKey), findsNothing);
+    expect(_counter('13 / 18 bags'), findsOneWidget);
+  });
+
+  testWidgets('frames inside the pause after an answer are ignored', (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: false);
+
+    camera.add(_bagTem(15987101));
+    await tester.pumpAndSettle();
+    // Not yet 800 ms: the next tem is not read.
+    camera.add(_bagTem(15987102));
+    await tester.pumpAndSettle();
+    expect(_writesTo(wire, _bagsPath), hasLength(1));
+
+    await tester.pump(CameraTemSessionDialog.pause);
+    camera.add(_bagTem(15987102));
+    await tester.pumpAndSettle();
+    expect(_writesTo(wire, _bagsPath), hasLength(2));
+    await tester.pump(CameraTemSessionDialog.pause);
+  });
+
+  testWidgets('the same tem arriving twice in one session is posted once', (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: false);
+
+    await _read(tester, camera, _bagTem(15987101));
+    await _read(tester, camera, _bagTem(15987101));
+
+    expect(_writesTo(wire, _bagsPath), hasLength(1));
+    expect(find.text('Already scanned'), findsOneWidget);
+    expect(_surfaceOpen(), isTrue);
+  });
+
+  testWidgets('Huy quet closes the surface, makes no request, and the accepted bags stay', (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: true);
+    await _read(tester, camera, _cartonTem);
+    final before = wire.productionWrites.length;
+
+    await tester.tap(find.byKey(CameraTemSessionDialog.cancelKey));
+    await tester.pumpAndSettle();
+
+    expect(_surfaceOpen(), isFalse);
+    expect(wire.productionWrites, hasLength(before));
+    expect(find.byKey(OutputDeclarationScreen.completedKey), findsNothing);
+    expect(find.byKey(OutputDeclarationScreen.loadedKey), findsOneWidget);
+  });
+
+  testWidgets('Quet tiep bao starts on bags: the first request names no carton, the next names the one '
+      'the server chose', (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: false);
+
+    expect(find.text('Scan bag label'), findsOneWidget);
+    await _read(tester, camera, _bagTem(15987101));
+    await _read(tester, camera, _bagTem(15987102));
+
+    final bags = _writesTo(wire, _bagsPath);
+    expect(_writesTo(wire, _cartonPath), isEmpty);
+    expect(bags, hasLength(2));
+    expect(bags[0].$3?.containsKey('cartonId'), isFalse);
+    expect(bags[1].$3?['cartonId'], 'c1');
+    expect(_counter('14 / 18 bags'), findsOneWidget);
+  });
+
+  group('the surface at the owner\'s tablet', () {
+    Future<void> sessionWithRefusal(WidgetTester tester, Size size, {double textScale = 1.0}) async {
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final wire = _wire();
+      final camera = _camera();
+      await _pump(tester, wire, size: size);
+      await _open(tester, carton: true);
+      await _read(tester, camera, _cartonTem);
+      wire
+        ..outputScanStatus = 409
+        ..outputScanMessage = 'This bag tem was already scanned on 2026-05-05';
+      await _read(tester, camera, _bagTem(15987101));
+    }
+
+    for (final (name, size) in [
+      ('800x1280', const Size(800, 1280)),
+      ('1280x800', const Size(1280, 800)),
+    ]) {
+      testWidgets('$name: one accepted carton and a refusal sentence, as pixels', (tester) async {
+        await sessionWithRefusal(tester, size);
+
+        expect(_counter('0 / 18 bags'), findsOneWidget);
+        expect(find.byKey(CameraTemSessionDialog.messageKey), findsOneWidget);
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('goldens/output_scan_session_$name.png'),
+        );
+      });
+
+      testWidgets('$name at text scale 1.3: nothing overflows and the bar never touches the preview',
+          (tester) async {
+        await sessionWithRefusal(tester, size, textScale: 1.3);
+
+        expect(tester.takeException(), isNull);
+        final bar = tester.getRect(find.byKey(CameraTemSessionDialog.barKey));
+        final preview = tester.getRect(find.byKey(CameraTemSessionDialog.previewKey));
+        expect(bar.overlaps(preview), isFalse);
+        // The bar is on screen whole, and so is the way out.
+        final screen = Offset.zero & size;
+        expect(screen.expandToInclude(bar), screen);
+        final cancel = tester.getRect(find.byKey(CameraTemSessionDialog.cancelKey));
+        expect(cancel.overlaps(preview), isFalse);
+        expect(bar.expandToInclude(cancel), bar);
+      });
+    }
+  });
+}

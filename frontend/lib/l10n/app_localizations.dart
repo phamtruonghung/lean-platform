@@ -15561,6 +15561,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That carton belongs to another Employee.'**
   String get outputErrorCartonOfAnotherEmployee;
+
+  /// The Output screen's one primary action: opens the scan session on the carton's own tem.
+  ///
+  /// In en, this message translates to:
+  /// **'Start scanning cartons'**
+  String get outputDeclarationStartCarton;
+
+  /// The Output screen's secondary action: opens the scan session on a bag's tem, into the oldest open carton.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep scanning bags'**
+  String get outputDeclarationContinueBags;
+
+  /// Banner after the scan session that filled a carton, naming it by product code and batch.
+  ///
+  /// In en, this message translates to:
+  /// **'Carton {carton} complete — every bag is scanned.'**
+  String outputDeclarationCartonCompleteNamed(String carton);
+
+  /// The scan session's one way out: closes the camera, changes nothing already accepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel scan'**
+  String get cameraSessionCancel;
+
+  /// The scan session's counter, as the server counted the carton.
+  ///
+  /// In en, this message translates to:
+  /// **'{scanned} / {expected} bags'**
+  String cameraSessionCounter(int scanned, int expected);
+
+  /// Scan session: a tem accepted earlier in this session was read again and is ignored.
+  ///
+  /// In en, this message translates to:
+  /// **'Already scanned'**
+  String get cameraSessionAlreadyScanned;
 }
 
 class _AppLocalizationsDelegate

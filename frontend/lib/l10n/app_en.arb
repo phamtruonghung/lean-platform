@@ -6219,5 +6219,17 @@
   "outputErrorNoOpenCartonForEmployee": "You have no open carton of this product and batch. Scan the carton's label first.",
   "@outputErrorNoOpenCartonForEmployee": {"description": "Refusal NO_OPEN_CARTON_FOR_EMPLOYEE."},
   "outputErrorCartonOfAnotherEmployee": "That carton belongs to another Employee.",
-  "@outputErrorCartonOfAnotherEmployee": {"description": "Refusal CARTON_OF_ANOTHER_EMPLOYEE."}
+  "@outputErrorCartonOfAnotherEmployee": {"description": "Refusal CARTON_OF_ANOTHER_EMPLOYEE."},
+  "outputDeclarationStartCarton": "Start scanning cartons",
+  "@outputDeclarationStartCarton": {"description": "The Output screen's one primary action: opens the scan session on the carton's own tem."},
+  "outputDeclarationContinueBags": "Keep scanning bags",
+  "@outputDeclarationContinueBags": {"description": "The Output screen's secondary action: opens the scan session on a bag's tem, into the oldest open carton."},
+  "outputDeclarationCartonCompleteNamed": "Carton {carton} complete — every bag is scanned.",
+  "@outputDeclarationCartonCompleteNamed": {"description": "Banner after the scan session that filled a carton, naming it by product code and batch.", "placeholders": {"carton": {"type": "String"}}},
+  "cameraSessionCancel": "Cancel scan",
+  "@cameraSessionCancel": {"description": "The scan session's one way out: closes the camera, changes nothing already accepted."},
+  "cameraSessionCounter": "{scanned} / {expected} bags",
+  "@cameraSessionCounter": {"description": "The scan session's counter, as the server counted the carton.", "placeholders": {"scanned": {"type": "int"}, "expected": {"type": "int"}}},
+  "cameraSessionAlreadyScanned": "Already scanned",
+  "@cameraSessionAlreadyScanned": {"description": "Scan session: a tem accepted earlier in this session was read again and is ignored."}
 }

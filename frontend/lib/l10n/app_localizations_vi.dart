@@ -9285,4 +9285,26 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get outputErrorCartonOfAnotherEmployee =>
       'Thùng này thuộc về nhân viên khác.';
+
+  @override
+  String get outputDeclarationStartCarton => 'Bắt đầu quét thùng';
+
+  @override
+  String get outputDeclarationContinueBags => 'Quét tiếp bao';
+
+  @override
+  String outputDeclarationCartonCompleteNamed(String carton) {
+    return 'Đã đủ bao — thùng $carton hoàn tất.';
+  }
+
+  @override
+  String get cameraSessionCancel => 'Hủy quét';
+
+  @override
+  String cameraSessionCounter(int scanned, int expected) {
+    return '$scanned / $expected bao';
+  }
+
+  @override
+  String get cameraSessionAlreadyScanned => 'Đã quét';
 }

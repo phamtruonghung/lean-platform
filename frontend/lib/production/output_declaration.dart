@@ -318,17 +318,32 @@ class OutputByPerson {
       );
 }
 
-/// What a scan answered: the carton the scan touched and whether that scan
-/// completed it. The write also answers the whole shift's declaration, which
-/// this Screen does not read — it asks for the person's own day again.
+/// What a scan answered: the carton the scan touched, as the server now holds
+/// it, and whether that scan completed it. The write also answers the whole
+/// shift's declaration, which this Screen does not read — it asks for the
+/// person's own day again.
+///
+/// A carton open (`POST …/outputs`) answers `carton` and no `cartonId`; a bag
+/// (`POST …/outputs/bags`) answers both. [cartonId] is therefore the answer's own
+/// when it has one and the carton's otherwise, so a caller never has to know
+/// which door it came through.
 class OutputScanAnswer {
-  const OutputScanAnswer({this.cartonId, this.cartonComplete = false});
+  const OutputScanAnswer({this.cartonId, this.cartonComplete = false, this.carton});
 
   final String? cartonId;
   final bool cartonComplete;
 
-  factory OutputScanAnswer.fromJson(Map<String, dynamic> json) => OutputScanAnswer(
-        cartonId: _string(json['cartonId']),
-        cartonComplete: json['cartonComplete'] == true,
-      );
+  /// The carton after the scan: its `scannedBags` and `expectedBags` are what a
+  /// counter shows, never client arithmetic.
+  final OutputCarton? carton;
+
+  factory OutputScanAnswer.fromJson(Map<String, dynamic> json) {
+    final raw = json['carton'];
+    final carton = raw is Map<String, dynamic> ? OutputCarton.fromJson(raw) : null;
+    return OutputScanAnswer(
+      cartonId: _string(json['cartonId']) ?? carton?.id,
+      cartonComplete: json['cartonComplete'] == true || (carton?.isComplete ?? false),
+      carton: carton,
+    );
+  }
 }
