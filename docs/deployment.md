@@ -23,3 +23,169 @@ LAN address, type the code or use the shop-floor reader. The dialog now names th
 case that actually holds, by asking `window.isSecureContext` and
 `navigator.mediaDevices` before it builds a scanner at all
 (`frontend/lib/platform/camera_availability.dart`).
+
+## The plant host runs two edges
+
+CT102 (`192.168.15.164`) serves the same application through two front doors, and
+the difference between them is deliberate:
+
+| Port | Who reaches it | TLS | `/api` goes to | everything else goes to |
+| --- | --- | --- | --- | --- |
+| `80` | Cloudflare Tunnel (the public hostname), CT103's server-to-server calls, the floor's Windows 7 / Chrome 97 machines | no | `backend:8000` | `frontend:8080` |
+| `443` | LAN devices that need a secure context — the tablets that scan with the camera | yes, issued by the plant root CA | `backend:8000` | `frontend:8080` |
+
+`:80` is the edge that was there first — the `platform-edge` container, which
+runs `dev/edge.nginx.conf` (that file's header says so, and the copy on CT102 is
+production). **It is never redirected to `:443` and never sends HSTS.** CT103
+calls `http://192.168.15.164/api/auth/login` server-to-server, and the floor's
+Windows 7 / Chrome 97 machines use the same plain address; a redirect on `:80`
+breaks both, and nothing about the camera is worth that. Give a device TLS by
+placing the plant root on the device and pointing it at `https://` — never by
+changing what `:80` does.
+
+`443` is `platform-edge-lan`, a second edge container in its own Compose project
+(publishing only `443:443`). It splits the same two paths and sets
+`X-Client-IP` and `X-Forwarded-For` to the calling address itself, one value in
+both, so `backend/src/platform/client-address.js` believes it: the peer is this
+container, inside `CLIENT_TRUSTED_PROXIES`, and the last `X-Forwarded-For` entry
+agrees with `X-Client-IP`. Everything arriving on `:443` is a direct LAN caller —
+the tunnel's ingress points at `:80` — so `$remote_addr` is the caller, and no
+`geo` classification is needed there.
+
+### The edge's files, and how they reach the host
+
+Two text files define `platform-edge-lan`, and both are versioned here:
+
+- `deploy/lan-tls/lan-tls.nginx.conf`
+- `deploy/lan-tls/lan-tls.compose.yml`
+
+`deploy/lan-tls/install.sh` is the only path they take to the host:
+
+```bash
+sudo deploy/lan-tls/install.sh          # copy, nginx -t, up -d, probe
+deploy/lan-tls/install.sh --dry-run     # print the plan, change nothing
+```
+
+It copies them into `/etc/platform-lan-tls/`, makes that directory `700` and
+creates `/etc/platform-lan-tls/tls/` (`700`) if it is missing, proves the
+configuration with `nginx -t` in a throwaway `nginx:1.27-alpine` container on the
+`platform` network with the same two mounts, brings the Compose project up, and
+finally probes the edge, failing unless it answers `200`.
+
+The probe asks for `https://192.168.15.164/` and pins that name to
+`127.0.0.1:443` with `--resolve`. The leaf carries
+`SAN=IP:192.168.15.164,DNS:lean-platform` and nothing else, and curl matches the
+requested host against that list, so a literal `https://127.0.0.1/` fails
+verification with exit 60 even when the edge is perfectly healthy.
+
+`/etc` and not `/opt/lean-platform` because `deploy/deploy.sh` replaces the
+application tree on every deploy, while the Compose file mounts its own
+directory — the files it mounts cannot live somewhere a deploy rewrites.
+
+**The installer never creates, copies or deletes a certificate or key.** It
+refuses to run when one of the three files below is missing, so a typo cannot
+bring up an edge with no certificate behind it.
+
+### Where the certificates live
+
+On CT102, in `/etc/platform-lan-tls/tls/` — directory `700`, key `600`:
+
+| File | What it is |
+| --- | --- |
+| `lan.crt` | the leaf: `CN=192.168.15.164`, `SAN=IP:192.168.15.164,DNS:lean-platform`, `EKU=serverAuth`, issued for 397 days |
+| `lan.key` | the leaf's private key |
+| `plant-root.crt` | the public root certificate — the only thing a tablet trusts |
+
+The material they are issued from, including the **root's private key**, lives on
+the Hermes host in `/root/.hermes/security/lan-tls/`:
+
+| File | What it is |
+| --- | --- |
+| `plant-root.key` | the root CA's private key, `0600` — never copied to CT102, never mounted into a container |
+| `plant-root.crt` | the root certificate, the same bytes installed on the tablets |
+| `lan.ext` | the X.509 extensions every leaf is issued with (SAN, key usage, EKU) |
+
+The root key is what makes every tablet's trust worth something: whoever holds it
+can issue a certificate for any name those tablets trust. CT102 receives a leaf
+and the public root, never the key.
+
+### Renewing the leaf
+
+The leaf is issued for 397 days. Renewal does not change the root, so **no tablet
+has to be touched** — the root that devices already trust signs the new leaf just
+as it signed the old one.
+
+On the Hermes host:
+
+```bash
+cd /root/.hermes/security/lan-tls
+
+# A new key and CSR. The subject stays CN=192.168.15.164; lan.ext carries the
+# SAN, key usage and EKU the leaf must keep. Those are what curl and the tablets
+# check, so do not retype them by hand.
+openssl req -new -newkey rsa:2048 -nodes -keyout lan.key -out lan.csr \
+  -subj "/CN=192.168.15.164"
+
+# Sign it with the root.
+openssl x509 -req -in lan.csr -CA plant-root.crt -CAkey plant-root.key \
+  -CAcreateserial -days 397 -sha256 -extfile lan.ext -out lan.crt
+```
+
+Copy the new leaf and key to the host, then restart the container. A restart is
+required: nginx reads its certificate once at startup, and `docker compose up -d`
+will not restart a container whose Compose file has not changed — so
+`install.sh` alone leaves the OLD certificate serving.
+
+```bash
+scp lan.crt lan.key root@192.168.15.164:/etc/platform-lan-tls/tls/
+ssh root@192.168.15.164 \
+  'chmod 600 /etc/platform-lan-tls/tls/lan.key && docker restart platform-edge-lan'
+```
+
+Confirm what the host is actually serving, from any machine that can reach it:
+
+```bash
+openssl s_client -connect 192.168.15.164:443 \
+  -CAfile /root/.hermes/security/lan-tls/plant-root.crt </dev/null 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -enddate
+```
+
+That must print `subject=CN = 192.168.15.164`, `issuer=CN = Relats Plant LAN
+Root` and the new end date. The root signs the leaf directly, so the edge serves
+no intermediate and `plant-root.crt` is the whole chain.
+
+### Onboarding a tablet
+
+A tablet needs exactly one thing: `plant-root.crt` installed as a **user CA
+certificate**. Then `https://192.168.15.164` opens without a warning, and because
+that page is a secure context the camera button works. (`http://192.168.15.164`
+stays available for everything else, but it can never scan, whatever is
+installed.)
+
+The root's SHA-256 fingerprint is the check — compare this against what the
+device shows, or against the certificate itself with
+`openssl x509 -in plant-root.crt -noout -fingerprint -sha256`:
+
+```
+SHA-256  9D:1B:62:4C:5D:55:1B:CA:A0:C4:41:A9:12:7F:D0:8B:5C:75:5F:72:D6:C5:D0:D6:18:87:62:20:92:9E:23:A4
+```
+
+1. Get `plant-root.crt` from `/root/.hermes/security/lan-tls/` onto the device —
+   USB, email, anything that moves a file.
+2. Install it, per platform:
+   - **Android** (the plant tablets): Settings → Security → Encryption &
+     credentials → Install a certificate → **CA certificate**, then pick
+     `plant-root.crt` and accept the warning. Android 11 and later accept a CA
+     certificate only through that entry (not "VPN and app user certificate"),
+     and some builds offer it only once a screen lock is set.
+   - **iOS / iPadOS**: install the profile, then enable full trust for "Relats
+     Plant LAN Root" under Settings → General → About → Certificate Trust
+     Settings. Skipping that second step is the usual reason the page still
+     warns.
+   - **Windows**: open the certificate → Install Certificate → Local Machine →
+     Place all certificates in "Trusted Root Certification Authorities".
+3. Browse `https://192.168.15.164`.
+
+A device that still warns has the root installed but not trusted, or is on the
+`http://` address. A second tablet needs the root and nothing else — not the
+leaf, not the key, and no re-onboarding when the leaf is renewed.

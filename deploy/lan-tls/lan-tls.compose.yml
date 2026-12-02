@@ -1,0 +1,27 @@
+# The LAN TLS edge on CT102 (see lan-tls.nginx.conf for why it exists).
+#
+# Its own compose project, named apart from both `lean-platform` (the
+# application, which deploys with `--remove-orphans`) and `platform-edge` (the
+# :80 edge), so a deploy or an `up -d` on either can never remove it.
+#
+#     cd /etc/platform-lan-tls
+#     COMPOSE_PROJECT_NAME=platform-edge-lan docker compose -f lan-tls.compose.yml up -d
+#
+# Certificates live beside this file in tls/ (0600 key, root-owned), outside
+# /opt/lean-platform, which every deploy replaces.
+services:
+  edge-lan:
+    image: nginx:1.27-alpine
+    container_name: platform-edge-lan
+    restart: unless-stopped
+    ports:
+      - "443:443"
+    volumes:
+      - ./lan-tls.nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./tls:/etc/nginx/tls:ro
+    networks:
+      - platform
+
+networks:
+  platform:
+    external: true
