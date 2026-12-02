@@ -27,7 +27,9 @@
  * `employee_id`, the person whose labour it is, beside the Account that typed
  * it (ADR-0071). The route resolves who; a write without one is refused here
  * too. The per-person reads (`listMine`, `summariseByEmployee`) count a day by
- * the shift instance's `production_date` — the Site-local production day.
+ * the shift instance's `production_date` — the Site-local production day. The
+ * day an Assignment is judged in force on is likewise the Employee's Site's day,
+ * not the database session's.
  *
  * **The serial is the double-count guard.** Every write carries both symbols
  * from its one scan, and the identity payload's serial is what is stored. The
@@ -611,14 +613,26 @@ async function resolveDay(section, date) {
 // The Section an Employee works at: the Assignment in force today, else the
 // default Org Unit, then up the tree to the nearest Section. Null when the
 // Employee names no Org Unit or none of its ancestors is a Section.
-async function findSectionOfEmployee(employeeId) {
+//
+// "Today" is the day at the Site of the Org Unit the Assignment points at
+// (`sites.timezone`), not the database session's: the pool runs in UTC, so
+// the session's date lags the plant's by up to seven hours each morning. `at`
+// is a test seam for the instant being asked about; null means now(). Two
+// Assignments at Sites in different timezones can both be in force at one
+// instant; the newest wins (`effective_from DESC, id DESC`).
+async function findSectionOfEmployee(employeeId, { at = null } = {}) {
   const { rows } = await getPool().query(
     `WITH RECURSIVE start AS (
        SELECT COALESCE(
-                (SELECT ea.org_unit_id FROM employee_assignments ea
+                (SELECT ea.org_unit_id
+                   FROM employee_assignments ea
+                   JOIN org_units aou ON aou.id = ea.org_unit_id
+                   JOIN sites s ON s.id = aou.site_id
                   WHERE ea.employee_id = e.id
-                    AND ea.effective_from <= CURRENT_DATE
-                    AND (ea.effective_to IS NULL OR ea.effective_to > CURRENT_DATE)
+                    AND ea.effective_from <= (COALESCE($2::timestamptz, now()) AT TIME ZONE s.timezone)::date
+                    AND (ea.effective_to IS NULL
+                         OR ea.effective_to > (COALESCE($2::timestamptz, now()) AT TIME ZONE s.timezone)::date)
+                  ORDER BY ea.effective_from DESC, ea.id DESC
                   LIMIT 1),
                 e.default_org_unit_id
               ) AS org_unit_id
@@ -632,7 +646,7 @@ async function findSectionOfEmployee(employeeId) {
         WHERE walk.unit_type <> 'section'
      )
      SELECT id FROM walk WHERE unit_type = 'section' ORDER BY depth LIMIT 1`,
-    [employeeId]
+    [employeeId, at]
   );
   return rows[0] ? findSection(rows[0].id) : null;
 }
