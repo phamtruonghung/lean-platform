@@ -31,7 +31,7 @@ $NODE dev/scan-bench/run.mjs --report                  # only regenerate RESULTS
 | `--images` | decode: substring filter on image ids (`fixture base`, `fixture rot5`, `fixture blur2`, `owner carton`, `owner bag`) | all |
 | `--widths` | decode: canvas widths | `640,1024,1280,1920` |
 | `--configs` | decode: `base`, `tryHarder:false`, `tryRotate:false`, `maxNumberOfSymbols:3`, `binarizer:LocalAverage` | all |
-| `--rows` | e2e rows: `a`, `a-warm`, `b`, `b2`, `c1`, `c2` | all |
+| `--rows` | e2e rows: `s`, `s-warm`, `f`, `b2` | all |
 
 | env | meaning | default |
 |---|---|---|
@@ -98,8 +98,8 @@ with the exact `OPTIONS` of `tem_scan.js`, and then each option flipped one at a
 ### 2. camera — what Chrome's fake device gives
 
 Headless Chrome with `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream` (no
-capture file). `getUserMedia` is called with `tem_scan.js`'s exact constraints, then with
-`width:{ideal:1920},height:{ideal:1080}` added, then with `width:{ideal:1280}` added. Recorded:
+capture file). `getUserMedia` is called with `tem_scan.js`'s shipped constraints (parsed from its source, not
+hardcoded), then with the pre-fix `facingMode`-only request, then with `facingMode` plus `width:{ideal:1280}`. Recorded:
 `video.videoWidth/Height` after `loadedmetadata`, `track.getSettings()`, `track.getCapabilities()`.
 
 This is Chrome's fake device. It shows how Chrome treats the constraints (what it picks
@@ -125,11 +125,15 @@ Rows:
 
 | row | what |
 |---|---|
-| a | `tem_scan.js` as-is against a fake camera playing a 1920x1080 y4m |
-| a (warm) | as a, module already loaded by an earlier `open()` in the same page |
-| b | as-is, y4m made at the resolution the **unconstrained request got in section 2** (640x480), 16:9 picture letterboxed in grey, no crop |
-| b2 | as-is, y4m at 1280x720 |
-| c1, c2 | **what-if (shim, `tem_scan.js` unmodified)**: the harness wraps `navigator.mediaDevices.getUserMedia` to add `width ideal 1920 / height ideal 1080` (c1) or `width ideal 1280` (c2) |
+| s | `tem_scan.js` as shipped, fake camera playing a y4m at the size the plain fake device grants the shipped request in section 2 (1920x1080 after the fix) |
+| s (warm) | as s, module already loaded by an earlier `open()` in the same page |
+| f | the pre-fix `facingMode`-only request, y4m at the size section 2 says it was granted (640x480), 16:9 picture letterboxed in grey, no crop |
+| b2 | y4m at 1280x720 |
+
+File-backed capture ignores constraints, so the request's effect reaches e2e only through the y4m
+size chosen from section 2. `results-before.json` is the slice-1 run (commit 6d09cb2, request
+`facingMode` only; its row ids were `a`, `a-warm`, `b`, `b2`, `c1`, `c2`, and `b` is its as-shipped row);
+`RESULTS.md` carries a Before/after summary and a `## Before (6d09cb2)` section from it.
 
 Chrome's fake capture from a file may deliver the file's resolution whatever the
 constraints say; the table therefore reports the `videoWidth x videoHeight` each row really
@@ -173,6 +177,16 @@ quiet zones). Why not `dmtxwrite`: on this host it aborts with "buffer overflow 
 for every input. `dmtx.mjs` was checked against the independent `dmtxread` for every symbol
 size it supports, and the generated fixtures decode in the bench (the base frame yields
 both DataMatrix payloads and the serial).
+
+## check.mjs — the pin
+
+`node dev/scan-bench/check.mjs` (under a second, exit 1 on failure, PASS/FAIL lines). Plain Chrome
+fake device, no capture file (it honours constraints): the real `tem_scan.js` must open with a video
+at least 1280 wide and draw into a 1280-wide canvas (observed by spying on
+`CanvasRenderingContext2D.prototype.getImageData`, not computed). Then a 640x480-only camera (a
+640x480 y4m, generated with `ffmpeg` into the temp dir) must still open (`{ok: true}`: the request is
+ideal-only) with a 640 video and canvas. It needs the same Chrome as the bench (`CHROME=`), node and
+`ffmpeg`. It fails against the pre-fix `tem_scan.js`.
 
 ## The halves rule (`halves.mjs`)
 

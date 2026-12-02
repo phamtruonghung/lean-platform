@@ -25,7 +25,9 @@ for (const s of only) if (!['decode', 'camera', 'e2e'].includes(s)) { console.er
 // --- the options under test, checked against the shipped file --------------------
 const OPTIONS = { formats: ['DataMatrix', 'Code128'], tryHarder: true, tryRotate: true, binarizer: 'GlobalHistogram', maxNumberOfSymbols: 8 };
 const MAX_WIDTH = 1280;
-const GUM = { audio: false, video: { facingMode: { ideal: 'environment' } } };
+// The getUserMedia constraints, parsed from tem_scan.js (not hardcoded) so the camera
+// and e2e sections always test what ships. Filled in by checkDrift().
+let SHIPPED_VIDEO = null;
 
 function checkDrift() {
   const src = readFileSync(path.join(webRoot, 'vendor/zxing-wasm/tem_scan.js'), 'utf8');
@@ -36,8 +38,14 @@ function checkDrift() {
   if (JSON.stringify(shipped) !== JSON.stringify(OPTIONS)) fail(`OPTIONS is ${JSON.stringify(shipped)}`);
   const w = /var MAX_WIDTH = (\d+);/.exec(src);
   if (!w || Number(w[1]) !== MAX_WIDTH) fail('MAX_WIDTH is ' + (w && w[1]));
-  const squash = (s) => s.replace(/\s+/g, '');
-  if (!squash(src).includes(squash(`getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } })`))) fail('getUserMedia constraints changed');
+  const g = /getUserMedia\(\{([\s\S]*?)\}\)\s*\.then/.exec(src);
+  if (!g) fail('cannot find the getUserMedia call');
+  let constraints;
+  try { constraints = new Function('return ({' + g[1] + '})')(); } catch (e) { fail('getUserMedia constraints do not parse: ' + e.message); }
+  const v = constraints.video;
+  if (constraints.audio !== false || !v || v.facingMode?.ideal !== 'environment') fail('getUserMedia constraints changed: ' + JSON.stringify(constraints));
+  if (/\b(exact|min|max)\b/.test(JSON.stringify(constraints))) fail('constraints must be ideal-only (a camera that cannot must still open)');
+  SHIPPED_VIDEO = v;
   for (const [k, v] of [['SCRIPT_SRC', 'vendor/zxing-wasm/zxing_reader.js'], ['WASM_SRC', 'vendor/zxing-wasm/zxing_reader.wasm']]) {
     if (!src.includes(`var ${k} = '${v}'`)) fail(k + ' changed');
   }
@@ -52,7 +60,8 @@ const results = existsSync(resultsPath) ? JSON.parse(readFileSync(resultsPath, '
 results.sections ||= {};
 const save = () => {
   writeFileSync(resultsPath, JSON.stringify(results, null, 1) + '\n');
-  writeFileSync(path.join(here, 'RESULTS.md'), renderResults(results, here));
+  const beforePath = path.join(here, 'results-before.json');
+  writeFileSync(path.join(here, 'RESULTS.md'), renderResults(results, here, existsSync(beforePath) ? JSON.parse(readFileSync(beforePath, 'utf8')) : null));
 };
 const stamp = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
@@ -105,11 +114,11 @@ async function runCamera(srv) {
   try {
     const page = await chrome.newPage(srv.origin + '/bench.html');
     await page.waitReady();
-    const f = GUM.video.facingMode;
+    const f = { ideal: 'environment' };
     const reqs = [
-      ['tem_scan.js as shipped: facingMode only', { facingMode: f }],
-      ['+ width ideal 1920, height ideal 1080', { facingMode: f, width: { ideal: 1920 }, height: { ideal: 1080 } }],
-      ['+ width ideal 1280', { facingMode: f, width: { ideal: 1280 } }],
+      ['tem_scan.js as shipped (parsed from its source)', SHIPPED_VIDEO],
+      ['before: facingMode only (the request before the resolution fix)', { facingMode: f }],
+      ['facingMode + width ideal 1280', { facingMode: f, width: { ideal: 1280 } }],
     ];
     const rows = [];
     for (const [label, video] of reqs) {
@@ -117,14 +126,14 @@ async function runCamera(srv) {
       rows.push({ label, ...r });
       log('camera', label, r.videoWidth + 'x' + r.videoHeight, r.error || '');
     }
-    const un = rows[0], max = un.capabilities?.width?.max, hmax = un.capabilities?.height?.max;
+    const sh = rows[0], un = rows[1], max = un.capabilities?.width?.max, hmax = un.capabilities?.height?.max;
     const capable = max !== undefined && max >= 1920;
-    let verdict = `Run result: the unconstrained request (the shipped constraints) got ${un.videoWidth}x${un.videoHeight}; the fake device's capabilities report width up to ${max ?? 'n/a'} and height up to ${hmax ?? 'n/a'}, ` +
-      `so it ${capable ? 'can' : 'cannot'} do >= 1920 wide. With ideal 1920x1080 added it delivered ${rows[1].videoWidth}x${rows[1].videoHeight}; with ideal width 1280 it delivered ${rows[2].videoWidth}x${rows[2].videoHeight}.`;
+    let verdict = `Run result: the device's capabilities report width up to ${max ?? 'n/a'} and height up to ${hmax ?? 'n/a'}, so it ${capable ? 'can' : 'cannot'} do >= 1920 wide. ` +
+      `The facingMode-only request (before the fix) got ${un.videoWidth}x${un.videoHeight}; the shipped request got ${sh.videoWidth}x${sh.videoHeight}; ideal width 1280 got ${rows[2].videoWidth}x${rows[2].videoHeight}.`;
     verdict += (capable && un.videoWidth <= 640)
-      ? ' That is Chrome\'s documented default (VGA when no size is asked for) even though the device could do more.'
+      ? ' The facingMode-only result is Chrome\'s documented default (VGA when no size is asked for) even though the device could do more.'
       : ' (This does not show the documented 640x480 default-with-more-available pattern; see the rows.)';
-    results.camera = { date: stamp(), rows, verdict };
+    results.camera = { date: stamp(), shipped: SHIPPED_VIDEO, rows, verdict };
     results.sections.camera = { date: stamp(), runs: 1 };
   } finally { await chrome.close(); }
 }
@@ -145,15 +154,17 @@ function makeY4m(file, w, h) {
 async function runE2e(srv) {
   const tmp = path.join(here, 'tmp'); mkdirSync(tmp, { recursive: true });
   const rowFilter = opt('rows', null);
-  const un = results.camera?.rows?.[0];
-  const rb = un?.videoWidth ? { w: un.videoWidth, h: un.videoHeight } : { w: 640, h: 480 };
+  // "As shipped" = the y4m at the resolution the plain fake device grants the shipped constraints
+  // (camera section, row 0). File-backed capture ignores constraints, so this is how the request's
+  // effect reaches the e2e rows. Row f is the same for the pre-fix facingMode-only request (row 1).
+  const grant = (row, dflt) => (row?.videoWidth ? { w: row.videoWidth, h: row.videoHeight } : dflt);
+  const rs = grant(results.camera?.rows?.[0], { w: 1920, h: 1080 });
+  const rf = grant(results.camera?.rows?.[1], { w: 640, h: 480 });
   const ROWS = [
-    { id: 'a', label: 'a: tem_scan.js as-is, fake camera 1920x1080 file', res: [1920, 1080] },
-    { id: 'a-warm', label: 'a (warm): as a, module already loaded', res: [1920, 1080], warm: true },
-    { id: 'b', label: `b: as-is, fake camera forced to the unconstrained default ${rb.w}x${rb.h}`, res: [rb.w, rb.h] },
-    { id: 'b2', label: 'b2: as-is, fake camera 1280x720 file', res: [1280, 720] },
-    { id: 'c1', label: 'c1: what-if (shim, tem_scan.js unmodified) ideal 1920x1080, 1920x1080 file', res: [1920, 1080], shim: { width: 1920, height: 1080 } },
-    { id: 'c2', label: 'c2: what-if (shim, tem_scan.js unmodified) ideal width 1280, 1920x1080 file', res: [1920, 1080], shim: { width: 1280 } },
+    { id: 's', label: `s: tem_scan.js as shipped, fake camera at the size the shipped request is granted (${rs.w}x${rs.h})`, res: [rs.w, rs.h] },
+    { id: 's-warm', label: `s (warm): as s, module already loaded`, res: [rs.w, rs.h], warm: true },
+    { id: 'f', label: `f: pre-fix facingMode-only request, fake camera at its granted size (${rf.w}x${rf.h})`, res: [rf.w, rf.h] },
+    { id: 'b2', label: 'b2: fake camera 1280x720 file', res: [1280, 720] },
   ];
   const e = (results.e2e ||= { rows: {} });
   for (const [order, row] of ROWS.entries()) {
