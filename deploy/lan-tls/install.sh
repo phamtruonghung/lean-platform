@@ -23,13 +23,20 @@
 # certificate behind it. Renewal is a documented procedure in
 # docs/deployment.md, not a flag here.
 #
-# Why /etc and not the application tree: deploy/deploy.sh replaces
-# /opt/lean-platform on every deploy. Anything kept under it can disappear
-# mid-flight, and the compose file mounts its own directory — so the files it
-# mounts cannot live somewhere a deploy rewrites.
+# Why /etc and not the application tree: the Release runs deploy.sh from a
+# runner workspace it re-creates, and /opt/lean-platform/deploy is only ever a
+# hand copy, so anything kept under it is only as current as the last person who
+# copied it. The compose file mounts its own directory, so the files it mounts
+# cannot live somewhere a rewrite can take them.
 #
-#     sudo deploy/lan-tls/install.sh
-#     deploy/lan-tls/install.sh --dry-run     # print the plan, change nothing
+# It runs on the plant host, from a copy of this directory that sits outside the
+# application tree, because the `nginx -t` container and the Compose project it
+# starts are host-local (docs/deployment.md has the two-step delivery):
+#
+#     ssh root@192.168.15.164 'mkdir -p /opt/lan-tls-src'           # from the repo root
+#     scp -rp deploy/lan-tls/. root@192.168.15.164:/opt/lan-tls-src/
+#     sudo /opt/lan-tls-src/install.sh                              # on CT102
+#     sudo /opt/lan-tls-src/install.sh --dry-run    # print the plan, change nothing
 
 set -euo pipefail
 
