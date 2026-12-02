@@ -15597,6 +15597,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Already scanned'**
   String get cameraSessionAlreadyScanned;
+
+  /// The action on a live carton card: opens the confirmation to cancel a carton scanned by mistake.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel carton'**
+  String get outputCartonCancel;
+
+  /// Title of the confirmation that cancels a carton.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this carton?'**
+  String get outputCartonCancelTitle;
+
+  /// Description under the cancel-carton confirmation's title.
+  ///
+  /// In en, this message translates to:
+  /// **'The carton and its bags stay on record as cancelled, drop out of the totals, and their labels can be scanned again.'**
+  String get outputCartonCancelBody;
+
+  /// Label of the required reason field in the cancel-carton confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get outputCartonCancelReason;
+
+  /// The way out of the cancel-carton confirmation: changes nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep carton'**
+  String get outputCartonCancelKeep;
+
+  /// Status chip: the carton was cancelled and is kept as history.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get outputCartonStatusCancelled;
+
+  /// The line on a cancelled carton: who cancelled it, when, and why.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled by {name} at {time} · {reason}'**
+  String outputCartonCancelledBy(String name, String time, String reason);
 }
 
 class _AppLocalizationsDelegate

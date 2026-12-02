@@ -3390,6 +3390,27 @@ class FakeWire {
           headers: jsonHeaders,
         );
       }
+      // Cancelling a carton (`POST …/outputs/cartons/:id/cancel`): the carton
+      // stays, marked, in the scripted declaration and in the person's own day,
+      // so the next read shows it as history. The totals are scripted, never
+      // counted here.
+      if (segments.length == 8 && segments[5] == 'cartons' && segments[7] == 'cancel') {
+        final cartonId = segments[6];
+        void mark(Object? list) {
+          if (list is! List<dynamic>) return;
+          for (final carton in list.cast<Map<String, dynamic>>()) {
+            if (carton['id'] != cartonId) continue;
+            carton['status'] = 'cancelled';
+            carton['cancelledAt'] = '2026-05-05T02:30:00.000Z';
+            carton['cancelledByDisplayName'] = 'Lê Văn Giám';
+            carton['cancelReason'] = body?['reason'];
+          }
+        }
+
+        mark(declaration['cartons']);
+        mark(outputsMine?['cartons']);
+        return http.Response(jsonEncode(declaration), 200, headers: jsonHeaders);
+      }
       // The carton count is the server's, and the fake keeps it the way the
       // server does: a bag raises `scannedBags` of its carton by one and the
       // carton is `complete` the moment that reaches `expectedBags`; a carton
@@ -12026,6 +12047,9 @@ Map<String, dynamic> outputCartonJson(
   String? openedByDisplayName,
   String openedAt = '2026-05-05T01:12:00.000Z',
   String? completedAt,
+  String? cancelledAt,
+  String? cancelledByDisplayName,
+  String? cancelReason,
   List<Map<String, dynamic>> bags = const <Map<String, dynamic>>[],
 }) =>
     {
@@ -12043,6 +12067,9 @@ Map<String, dynamic> outputCartonJson(
       'openedAt': openedAt,
       'completedAt': completedAt,
       'openedByDisplayName': openedByDisplayName,
+      'cancelledAt': cancelledAt,
+      'cancelledByDisplayName': cancelledByDisplayName,
+      'cancelReason': cancelReason,
       'bags': bags,
     };
 

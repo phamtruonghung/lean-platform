@@ -132,6 +132,20 @@ class OutputScanOutcome {
   bool get isAccepted => answer != null;
 }
 
+/// A carton scanned by mistake is cancelled with a reason (#648). [shiftInstanceId]
+/// is the carton's own shift when it is known, otherwise the one on screen.
+class OutputCartonCancelRequested extends OutputDeclarationEvent {
+  const OutputCartonCancelRequested({
+    required this.cartonId,
+    required this.reason,
+    this.shiftInstanceId,
+  });
+
+  final String cartonId;
+  final String reason;
+  final String? shiftInstanceId;
+}
+
 /// The "By person" tab was opened, or its day or shift changed.
 class OutputSummaryRequested extends OutputDeclarationEvent {
   const OutputSummaryRequested({this.shiftInstanceId, this.keepShift = false});
@@ -313,6 +327,7 @@ class OutputDeclarationBloc extends Bloc<OutputDeclarationEvent, OutputDeclarati
     on<OutputDateChanged>(_onDateChanged);
     on<OutputShiftChosen>(_onShiftChosen);
     on<OutputScanRequested>(_onScan);
+    on<OutputCartonCancelRequested>(_onCancelCarton);
     on<OutputSummaryRequested>(_onSummary);
     on<OutputCsvRequested>(_onCsv);
   }
@@ -563,6 +578,46 @@ class OutputDeclarationBloc extends Bloc<OutputDeclarationEvent, OutputDeclarati
     }
     if (_summaryWanted) add(OutputSummaryRequested(shiftInstanceId: current.summaryShiftInstanceId, keepShift: true));
     return OutputScanOutcome.accepted(answer);
+  }
+
+  /// Cancels one carton and reads the day again, so the cancelled carton shows
+  /// as history and the totals are the server's. A refusal (a carton already
+  /// cancelled, no edit Grant) is shown on the page the way a scan's is.
+  Future<void> _onCancelCarton(
+    OutputCartonCancelRequested event,
+    Emitter<OutputDeclarationState> emit,
+  ) async {
+    final current = state;
+    if (current is! OutputDeclarationLoaded || current.isMutating || current.needsEmployee) return;
+    final orgUnitId = current.orgUnitId;
+    final shiftInstanceId = event.shiftInstanceId ?? current.shiftInstanceId;
+    if (orgUnitId == null || shiftInstanceId == null) return;
+    final token = _auth.currentAccessToken;
+    if (token == null) {
+      emit(current.copyWith(refusal: signedOutMessage));
+      return;
+    }
+
+    emit(current.copyWith(isMutating: true, clearRefusal: true, clearCompleted: true));
+    try {
+      await _api.cancelOutputCarton(token, orgUnitId, shiftInstanceId, event.cartonId, event.reason);
+    } on ProductionApiException catch (error) {
+      emit(current.copyWith(isMutating: false, refusal: error.message, refusalCode: error.code));
+      return;
+    }
+    try {
+      final mine = await _api.fetchMyOutputs(
+        token,
+        date: current.date,
+        orgUnitId: current.pinnedOrgUnitId,
+        employeeId: current.accountLinked ? null : current.employee?.id,
+      );
+      emit(current.copyWith(mine: mine, isMutating: false, clearSummary: true));
+    } on ProductionApiException catch (error) {
+      // The cancellation landed; only the page behind could not be refreshed.
+      emit(current.copyWith(isMutating: false, refusal: error.message));
+    }
+    if (_summaryWanted) add(OutputSummaryRequested(shiftInstanceId: current.summaryShiftInstanceId, keepShift: true));
   }
 
   Future<void> _onSummary(OutputSummaryRequested event, Emitter<OutputDeclarationState> emit) async {

@@ -9307,4 +9307,27 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get cameraSessionAlreadyScanned => 'Đã quét';
+
+  @override
+  String get outputCartonCancel => 'Hủy thùng';
+
+  @override
+  String get outputCartonCancelTitle => 'Hủy thùng này?';
+
+  @override
+  String get outputCartonCancelBody => 'Thùng và các bao của nó vẫn được lưu lại với trạng thái đã hủy, không tính vào tổng, và có thể quét lại nhãn.';
+
+  @override
+  String get outputCartonCancelReason => 'Lý do';
+
+  @override
+  String get outputCartonCancelKeep => 'Giữ thùng';
+
+  @override
+  String get outputCartonStatusCancelled => 'Đã hủy';
+
+  @override
+  String outputCartonCancelledBy(String name, String time, String reason) {
+    return 'Đã hủy bởi $name lúc $time · $reason';
+  }
 }

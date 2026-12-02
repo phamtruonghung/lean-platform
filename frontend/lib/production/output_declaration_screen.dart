@@ -46,6 +46,7 @@ import '../theme.dart';
 import '../widgets/app_banner.dart';
 import '../widgets/app_camera_scan.dart';
 import '../widgets/app_date_field.dart';
+import '../widgets/app_dialog.dart';
 import '../widgets/app_detail_section.dart';
 import '../widgets/app_filter_row.dart';
 import '../widgets/app_page_frame.dart';
@@ -94,6 +95,13 @@ class OutputDeclarationScreen extends StatefulWidget {
   static ValueKey<String> cartonProgressKey(String id) =>
       ValueKey<String>('output-declaration-carton-$id-progress');
   static ValueKey<String> cartonStatusKey(String id) => ValueKey<String>('output-declaration-carton-$id-status');
+  static ValueKey<String> cartonCancelKey(String id) =>
+      ValueKey<String>('output-declaration-carton-$id-cancel');
+  static ValueKey<String> cartonCancelledKey(String id) =>
+      ValueKey<String>('output-declaration-carton-$id-cancelled');
+  static const ValueKey<String> cancelReasonKey = ValueKey<String>('output-declaration-cancel-reason');
+  static final ValueKey<String> cancelConfirmKey = AppDialog.actionKey('cancel-carton');
+  static final ValueKey<String> cancelKeepKey = AppDialog.actionKey('keep-carton');
   static ValueKey<String> bagKey(String id) => ValueKey<String>('output-declaration-bag-$id');
   static ValueKey<String> personRowKey(String employeeId) =>
       ValueKey<String>('output-declaration-person-$employeeId');
@@ -245,7 +253,7 @@ class _OutputDeclarationScreenState extends State<OutputDeclarationScreen>
               message: l10n.outputDeclarationNothingDeclaredBody,
             )
           else
-            for (final carton in mine.cartons) _CartonCard(carton: carton),
+            for (final carton in mine.cartons) _CartonCard(carton: carton, busy: state.isMutating),
         ],
       ),
     ];
@@ -596,9 +604,28 @@ class _SummaryTable extends StatelessWidget {
 
 /// One carton: what its tem said, how far it is filled, and the bags inside it.
 class _CartonCard extends StatelessWidget {
-  const _CartonCard({required this.carton});
+  const _CartonCard({required this.carton, this.busy = false});
 
   final OutputCarton carton;
+
+  /// A write is in flight: the cancel action waits for it.
+  final bool busy;
+
+  /// Asks for the reason, then hands the cancellation to the Bloc. This is a
+  /// confirmation of its own — it never opens the camera or the scan session.
+  Future<void> _cancel(BuildContext context) async {
+    final bloc = context.read<OutputDeclarationBloc>();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (_) => const _CancelCartonDialog(),
+    );
+    if (reason == null) return;
+    bloc.add(OutputCartonCancelRequested(
+      cartonId: carton.id,
+      reason: reason,
+      shiftInstanceId: carton.shiftInstanceId,
+    ));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -606,10 +633,14 @@ class _CartonCard extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = AppColors.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: palette.textMuted);
+    final cancelled = carton.isCancelled;
     return Card(
       key: OutputDeclarationScreen.cartonKey(carton.id),
       margin: const EdgeInsets.only(bottom: Spacing.sm),
-      child: Padding(
+      child: Opacity(
+        // A cancelled carton is history: kept in view, but quieter than live work.
+        opacity: cancelled ? 0.6 : 1,
+        child: Padding(
         padding: const EdgeInsets.all(Spacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -626,16 +657,23 @@ class _CartonCard extends StatelessWidget {
                 ),
                 StatusChip(
                   key: OutputDeclarationScreen.cartonStatusKey(carton.id),
-                  label: carton.isComplete
-                      ? l10n.outputDeclarationCartonStatusComplete
-                      : l10n.outputDeclarationCartonStatusOpen,
-                  tone: carton.isComplete ? StatusTone.success : StatusTone.info,
+                  label: cancelled
+                      ? l10n.outputCartonStatusCancelled
+                      : carton.isComplete
+                          ? l10n.outputDeclarationCartonStatusComplete
+                          : l10n.outputDeclarationCartonStatusOpen,
+                  tone: cancelled
+                      ? StatusTone.danger
+                      : carton.isComplete
+                          ? StatusTone.success
+                          : StatusTone.info,
                 ),
-                Text(
-                  l10n.outputDeclarationProgress(carton.scannedBags, carton.expectedBags),
-                  key: OutputDeclarationScreen.cartonProgressKey(carton.id),
-                  style: theme.textTheme.labelMedium,
-                ),
+                if (!cancelled)
+                  Text(
+                    l10n.outputDeclarationProgress(carton.scannedBags, carton.expectedBags),
+                    key: OutputDeclarationScreen.cartonProgressKey(carton.id),
+                    style: theme.textTheme.labelMedium,
+                  ),
               ],
             ),
             const SizedBox(height: Spacing.xs),
@@ -647,19 +685,34 @@ class _CartonCard extends StatelessWidget {
               ].join(' · '),
               style: muted,
             ),
-            if (carton.isComplete && carton.completedAt != null)
-              Text(l10n.outputDeclarationCompletedAt(formatClock(carton.completedAt)), style: muted),
-            const SizedBox(height: Spacing.sm),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(Spacing.xxs),
-              child: LinearProgressIndicator(
-                value: carton.progress,
-                minHeight: Spacing.xs,
-                color: palette.actionPrimary,
-                backgroundColor: palette.surfaceMuted,
+            if (cancelled)
+              Padding(
+                key: OutputDeclarationScreen.cartonCancelledKey(carton.id),
+                padding: const EdgeInsets.only(top: Spacing.xxs),
+                child: Text(
+                  l10n.outputCartonCancelledBy(
+                    carton.cancelledByDisplayName ?? '—',
+                    formatClock(carton.cancelledAt),
+                    carton.cancelReason ?? '—',
+                  ),
+                  style: muted,
+                ),
+              )
+            else ...[
+              if (carton.isComplete && carton.completedAt != null)
+                Text(l10n.outputDeclarationCompletedAt(formatClock(carton.completedAt)), style: muted),
+              const SizedBox(height: Spacing.sm),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(Spacing.xxs),
+                child: LinearProgressIndicator(
+                  value: carton.progress,
+                  minHeight: Spacing.xs,
+                  color: palette.actionPrimary,
+                  backgroundColor: palette.surfaceMuted,
+                ),
               ),
-            ),
-            if (carton.bags.isNotEmpty) ...[
+            ],
+            if (!cancelled && carton.bags.isNotEmpty) ...[
               const SizedBox(height: Spacing.sm),
               for (final bag in carton.bags)
                 Padding(
@@ -675,7 +728,85 @@ class _CartonCard extends StatelessWidget {
                   ),
                 ),
             ],
+            if (!cancelled) ...[
+              const SizedBox(height: Spacing.xs),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton.icon(
+                  key: OutputDeclarationScreen.cartonCancelKey(carton.id),
+                  onPressed: busy ? null : () => _cancel(context),
+                  icon: const Icon(Icons.cancel_outlined),
+                  label: Text(l10n.outputCartonCancel),
+                ),
+              ),
+            ],
           ],
+        ),
+      ),
+        ),
+    );
+  }
+}
+
+/// The confirmation that cancels a carton: one required reason, 3 to 200
+/// characters once trimmed, and a way out that changes nothing. It pops with the
+/// trimmed reason; the card hands that to the Bloc.
+class _CancelCartonDialog extends StatefulWidget {
+  const _CancelCartonDialog();
+
+  static const int minReason = 3;
+  static const int maxReason = 200;
+
+  @override
+  State<_CancelCartonDialog> createState() => _CancelCartonDialogState();
+}
+
+class _CancelCartonDialogState extends State<_CancelCartonDialog> {
+  final TextEditingController _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  String get _trimmed => _reason.text.trim();
+
+  bool get _valid =>
+      _trimmed.length >= _CancelCartonDialog.minReason && _trimmed.length <= _CancelCartonDialog.maxReason;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AppDialog(
+      title: l10n.outputCartonCancelTitle,
+      description: l10n.outputCartonCancelBody,
+      size: AppDialogSize.form,
+      actions: [
+        AppDialogAction(
+          id: 'keep-carton',
+          label: l10n.outputCartonCancelKeep,
+          kind: AppDialogActionKind.dismiss,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        AppDialogAction(
+          id: 'cancel-carton',
+          label: l10n.outputCartonCancel,
+          kind: AppDialogActionKind.destructive,
+          onPressed: _valid ? () => Navigator.of(context).pop(_trimmed) : null,
+        ),
+      ],
+      child: TextField(
+        key: OutputDeclarationScreen.cancelReasonKey,
+        controller: _reason,
+        autofocus: true,
+        minLines: 1,
+        maxLines: 3,
+        maxLength: _CancelCartonDialog.maxReason,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          labelText: l10n.outputCartonCancelReason,
+          border: const OutlineInputBorder(),
         ),
       ),
     );

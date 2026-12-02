@@ -263,6 +263,28 @@ class ProductionApi {
         },
       );
 
+  /// Cancels a carton scanned by mistake (`POST …/outputs/cartons/:id/cancel`):
+  /// it and its bags stay on record, marked, and drop out of the totals.
+  /// Answers the shift's whole declaration.
+  Future<OutputDeclaration> cancelOutputCarton(
+    String accessToken,
+    String orgUnitId,
+    String shiftInstanceId,
+    String cartonId,
+    String reason,
+  ) async {
+    final path = '$_base/sections/$orgUnitId/shift-instances/$shiftInstanceId/outputs/cartons/$cartonId/cancel';
+    final response = await _send(
+      () => _client.post(
+        Uri.parse(path),
+        headers: _headers(accessToken, json: true),
+        body: jsonEncode({'reason': reason}),
+      ),
+      path,
+    );
+    return _read(response, OutputDeclaration.fromJson);
+  }
+
   Future<OutputScanAnswer> _writeOutput(
     String path,
     String accessToken,
