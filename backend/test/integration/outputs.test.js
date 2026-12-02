@@ -620,10 +620,12 @@ test('mine returns the caller\'s cartons and totals, never a colleague\'s, and t
 
   const named = await get(operator.token, `/outputs/mine?date=${liveShift.production_date}&orgUnitId=${liveSection.id}`);
   assert.deepStrictEqual(named.body.totals, { cartons: 1, bags: 2, pcs: 200 });
+  assert.strictEqual(named.body.shift.shiftInstanceId, String(liveShift.id));
 
   const otherDay = await get(operator.token, `/outputs/mine?date=2000-01-01&orgUnitId=${liveSection.id}`);
   assert.deepStrictEqual(otherDay.body.totals, { cartons: 0, bags: 0, pcs: 0 });
   assert.deepStrictEqual(otherDay.body.shifts, []);
+  assert.equal(otherDay.body.shift, null);
 
   const bad = await get(operator.token, '/outputs/mine?date=2026-13-40');
   assert.strictEqual(bad.status, 400);

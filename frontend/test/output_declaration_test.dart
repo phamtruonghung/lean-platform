@@ -331,6 +331,18 @@ void main() {
     expect(wire.productionWrites.last.$2, '/api/production/sections/$_section/shift-instances/501/outputs');
   });
 
+  testWidgets('a day with no shift at all leaves both scan buttons disabled and writes nothing',
+      (tester) async {
+    final wire = _wire(mine: outputsMineJson(date: '2000-01-01'));
+    _cameraReads([_cartonTem, _cartonId]);
+    await _pump(tester, wire, _outputsAddress);
+
+    expect(find.byKey(OutputDeclarationScreen.shiftPickerKey), findsNothing);
+    expect(tester.widget<FilledButton>(find.byKey(OutputDeclarationScreen.scanCartonKey)).onPressed, isNull);
+    expect(tester.widget<OutlinedButton>(find.byKey(OutputDeclarationScreen.scanBagKey)).onPressed, isNull);
+    expect(wire.productionWrites, isEmpty);
+  });
+
   testWidgets('nothing scanned yet says so, instead of drawing an empty list', (tester) async {
     final wire = _wire(mine: outputsMineJson(shift: outputShiftJson(_shift)));
     await _pump(tester, wire, _outputsAddress);

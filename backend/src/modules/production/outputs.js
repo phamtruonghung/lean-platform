@@ -533,11 +533,16 @@ async function listShiftsOfDay(section, date) {
 
 // The day a read is about: the caller's date, else the running shift's own
 // production date (so the night shift of yesterday is today's), else the
-// Site's today.
+// Site's today. The running shift is named only when it belongs to the day
+// asked for: a past or future day has no running shift, so a scan is never
+// written to a shift the viewed day does not show.
 async function resolveDay(section, date) {
-  const running = await findRunningShift(section);
-  if (date) return { date, running };
-  return { date: running ? running.productionDate : await plantToday(section), running };
+  const found = await findRunningShift(section);
+  if (date) {
+    // productionDate is a YYYY-MM-DD string (to_char in SHIFT_COLUMNS), as is date.
+    return { date, running: found && found.productionDate === date ? found : null };
+  }
+  return { date: found ? found.productionDate : await plantToday(section), running: found };
 }
 
 // The Section an Employee works at: the Assignment in force today, else the
