@@ -167,6 +167,12 @@
  *     administrator) the caller's WRITE Grants reach, resolved once so the PM
  *     sweep does not ask canAct per candidate. Same reason as canAct: which
  *     Org Units a Grant reaches is People's own judgment; it returns a value.
+ *   - readReachOrgUnitIds — #657, ADR-0072: writeReachOrgUnitIds without the
+ *     write filter: every Org Unit any of the caller's Grants reaches (null for
+ *     an administrator), for a read that asks about a person's work Org Unit.
+ *   - grantedOrgUnitsWithin — #657, ADR-0072: the caller's own granted Org Units
+ *     at or inside one Org Unit, as [{ id, code, name }], so a restricted
+ *     reader of a Section can be told what they do see.
  *   - safetyAuthorityOrgUnitIds — #224, ADR-0037: which Org Units in one Site
  *     a Grant carrying Safety authority reaches. It crosses this boundary for
  *     the same reason canAct and canSeeSite do — which Org Units a Grant
@@ -279,7 +285,7 @@ const floorAssessmentRoutes = require('./floor-assessment-routes');
 const authRoutes = require('./auth-routes');
 const roleRoutes = require('./role-routes');
 const { authenticate, requireActive } = require('./middleware');
-const { canAct, canActWithinOrgUnit, canSeeSite, safetyAuthorityOrgUnitIds, writeReachOrgUnitIds, requirePermission } = require('./authorization');
+const { canAct, canActWithinOrgUnit, canSeeSite, safetyAuthorityOrgUnitIds, writeReachOrgUnitIds, readReachOrgUnitIds, grantedOrgUnitsWithin, requirePermission } = require('./authorization');
 const { findOrgUnit, findSite } = require('./plant');
 const { findEmployee } = require('./directory');
 const {
@@ -339,6 +345,8 @@ module.exports = {
   requirePermission,
   safetyAuthorityOrgUnitIds,
   writeReachOrgUnitIds,
+  readReachOrgUnitIds,
+  grantedOrgUnitsWithin,
   findOrgUnit,
   findSite,
   findEmployee,

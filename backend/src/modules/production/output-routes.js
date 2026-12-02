@@ -27,8 +27,8 @@
  *
  * Who may act: `PRD_OUTPUT_DISPLAY` opens a read and `PRD_OUTPUT_CHANGE` the two
  * writes, asked first as middleware, the same order every retrofitted Module
- * uses. Behind the code there are two rules about standing, because there are
- * two kinds of question (#646):
+ * uses. Behind the code there are three rules about standing, because there are
+ * three kinds of question (#646, #657):
  *
  *   - A person's OWN output — `GET /outputs/mine` and the two POSTs — by an
  *     Account linked to an Employee is scoped to where they work: a Grant at the
@@ -39,8 +39,17 @@
  *     gate on the writes, not the Platform-wide write authority (ADR-0071).
  *     An Account with NO Employee link may name any Employee, so it keeps the
  *     Section rule: `canAct` read for `mine`, `canAct` write for the writes.
- *   - Everything about the Section's record seen as a whole — the shift's list,
- *     which shows colleagues' cartons, and the summary with its CSV — stays
+ *   - A READ reaches down from the Grant (ADR-0072). A linked Account may name
+ *     another Employee on `GET /outputs/mine` when that person's work Org Unit
+ *     (the Assignment in force on the plant's day, else the default Org Unit)
+ *     is inside one of its Grants (`resolveReadEmployee`); no level or job role
+ *     widens it. The Section summary and its CSV keep their address and gate:
+ *     `canAct(Section, read)` answers every row and the `unattributed` total;
+ *     a Grant only INSIDE the Section answers the rows of the people it reaches,
+ *     `unattributed: null` (it names nobody, so it is the Section's number) and
+ *     `scope: { restricted: true, orgUnits }`; none inside is a 403. The writes
+ *     are unchanged: a linked Account only ever credits its own Employee.
+ *   - The shift's list, which shows colleagues' cartons, stays
  *     `canAct(Section, read)`: a Grant at the Section or above it (ADR-0061).
  *
  * Cancelling a carton is the supervisor's gate (an edit Grant at the Section), not
@@ -151,6 +160,29 @@ async function resolveEmployee(account, named) {
   return employee;
 }
 
+// Whose day a read is about (ADR-0072). Differs from resolveEmployee only for a
+// linked Account that names ANOTHER Employee: it may read that person when their
+// work Org Unit on the plant's day is inside one of its Grants, and is refused
+// the same way as any read outside its Org Units otherwise. An unlinked Account,
+// and a linked one naming nobody or itself, are resolveEmployee exactly. Writes
+// never come here: they credit the caller (ADR-0071).
+async function resolveReadEmployee(account, named) {
+  const linked = account.employeeId !== undefined && account.employeeId !== null;
+  const names = named !== undefined && named !== null && named !== '';
+  if (!linked || !names) return resolveEmployee(account, named);
+  const id = parseId(named);
+  if (id === null) throw httpError(400, 'employeeId must be a valid Employee id', 'EMPLOYEE_INVALID');
+  if (String(id) === String(account.employeeId)) return resolveEmployee(account, named);
+  const employee = await people.findEmployee(id);
+  if (!employee || !employee.isActive) {
+    throw httpError(400, 'That Employee does not exist or no longer works here', 'EMPLOYEE_INVALID');
+  }
+  const work = await outputs.workOrgUnitOf(employee.id);
+  if (!work) throw httpError(403, people.OUTSIDE_GRANTED_ORG_UNITS, OUTSIDE_GRANTED_ORG_UNITS_CODE);
+  await requireScope(account, work.id, { write: false });
+  return employee;
+}
+
 function parseDateOnly(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const [year, month, day] = value.split('-').map(Number);
@@ -233,7 +265,8 @@ router.get(
 //   ?date=YYYY-MM-DD    the Site-local day; default the running shift's day,
 //                       else the Site's today
 //   ?orgUnitId=         override the Section (default: the Employee's own)
-//   ?employeeId=        only for an Account with no Employee link
+//   ?employeeId=        an Account with no Employee link must name one; a linked
+//                       Account may name a person its Grants reach (ADR-0072)
 router.get(
   '/outputs/mine',
   people.authenticate,
@@ -242,7 +275,7 @@ router.get(
   async (req, res, next) => {
     try {
       const requestedDate = readDate(req.query);
-      const employee = await resolveEmployee(req.account, req.query.employeeId);
+      const employee = await resolveReadEmployee(req.account, req.query.employeeId);
       const section = await resolveReadSection(req.account, req.query.orgUnitId, employee);
       const { date, running } = await outputs.resolveDay(section, requestedDate);
       const shifts = await outputs.listShiftsOfDay(section, date);
@@ -270,7 +303,18 @@ router.get(
       const section = await outputs.findSection(orgUnitId);
       if (!section) throw notFound('Org Unit');
       outputs.requireSection(section);
-      await requireScope(req.account, section.id, { write: false });
+      // The whole Section's record for a Grant at or above it; otherwise the
+      // people inside the caller's Grants, or a refusal (ADR-0072).
+      let reach = null;
+      let scope = { restricted: false, orgUnits: [] };
+      if (!(await people.canAct({ account: req.account, orgUnitId: section.id, write: false }))) {
+        const orgUnits = await people.grantedOrgUnitsWithin({ account: req.account, orgUnitId: section.id });
+        if (orgUnits.length === 0) {
+          throw httpError(403, people.OUTSIDE_GRANTED_ORG_UNITS, OUTSIDE_GRANTED_ORG_UNITS_CODE);
+        }
+        reach = await people.readReachOrgUnitIds({ account: req.account });
+        scope = { restricted: true, orgUnits };
+      }
 
       let shift = null;
       if (req.query.shiftInstanceId !== undefined) {
@@ -290,7 +334,8 @@ router.get(
       const summary = await outputs.summariseByEmployee({
         section,
         date,
-        shiftInstanceId: shift ? shift.shiftInstanceId : null
+        shiftInstanceId: shift ? shift.shiftInstanceId : null,
+        reachableOrgUnitIds: reach
       });
 
       if (req.query.format === 'csv') {
@@ -304,7 +349,8 @@ router.get(
         date,
         section: { id: section.id, code: section.code, name: section.name },
         shift,
-        ...summary
+        ...summary,
+        scope
       });
     } catch (error) {
       handleError(error, res, next);

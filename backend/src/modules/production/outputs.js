@@ -610,6 +610,43 @@ async function resolveDay(section, date) {
   return { date: found ? found.productionDate : await plantToday(section), running: found };
 }
 
+// The one plant-date expression of this Module: the Org Unit an Employee works
+// at, as SQL. `alias` names an `employees` row in the surrounding query and
+// `atParam` the placeholder (`'$2'`) carrying the instant (null = now()). The
+// Assignment in force on the day at the Site of the Org Unit it points at wins
+// (newest first), else the Employee's default Org Unit.
+function inForceOrgUnitSql(alias, atParam) {
+  return `COALESCE(
+                (SELECT ea.org_unit_id
+                   FROM employee_assignments ea
+                   JOIN org_units aou ON aou.id = ea.org_unit_id
+                   JOIN sites s ON s.id = aou.site_id
+                  WHERE ea.employee_id = ${alias}.id
+                    AND ea.effective_from <= (COALESCE(${atParam}::timestamptz, now()) AT TIME ZONE s.timezone)::date
+                    AND (ea.effective_to IS NULL
+                         OR ea.effective_to > (COALESCE(${atParam}::timestamptz, now()) AT TIME ZONE s.timezone)::date)
+                  ORDER BY ea.effective_from DESC, ea.id DESC
+                  LIMIT 1),
+                ${alias}.default_org_unit_id
+              )`;
+}
+
+// The Org Unit an Employee works at on the plant's day ({ id, code, name,
+// siteId }, id as text), or null when they have neither an Assignment in force
+// nor a default. What a read's reach is asked about (ADR-0072).
+async function workOrgUnitOf(employeeId, { at = null } = {}) {
+  if (parseId(employeeId) === null) return null;
+  const { rows } = await getPool().query(
+    `SELECT ou.id::text AS id, ou.code, ou.name, ou.site_id::text AS site_id
+       FROM employees e
+       JOIN org_units ou ON ou.id = ${inForceOrgUnitSql('e', '$2')}
+      WHERE e.id = $1`,
+    [employeeId, at]
+  );
+  const row = rows[0];
+  return row ? { id: row.id, code: row.code, name: row.name, siteId: row.site_id } : null;
+}
+
 // The Section an Employee works at: the Assignment in force today, else the
 // default Org Unit, then up the tree to the nearest Section. Null when the
 // Employee names no Org Unit or none of its ancestors is a Section.
@@ -623,19 +660,7 @@ async function resolveDay(section, date) {
 async function findSectionOfEmployee(employeeId, { at = null } = {}) {
   const { rows } = await getPool().query(
     `WITH RECURSIVE start AS (
-       SELECT COALESCE(
-                (SELECT ea.org_unit_id
-                   FROM employee_assignments ea
-                   JOIN org_units aou ON aou.id = ea.org_unit_id
-                   JOIN sites s ON s.id = aou.site_id
-                  WHERE ea.employee_id = e.id
-                    AND ea.effective_from <= (COALESCE($2::timestamptz, now()) AT TIME ZONE s.timezone)::date
-                    AND (ea.effective_to IS NULL
-                         OR ea.effective_to > (COALESCE($2::timestamptz, now()) AT TIME ZONE s.timezone)::date)
-                  ORDER BY ea.effective_from DESC, ea.id DESC
-                  LIMIT 1),
-                e.default_org_unit_id
-              ) AS org_unit_id
+       SELECT ${inForceOrgUnitSql('e', '$2')} AS org_unit_id
          FROM employees e WHERE e.id = $1
      ), walk AS (
        SELECT ou.id, ou.parent_id, ou.unit_type, 0 AS depth
@@ -699,8 +724,11 @@ async function listMine({ section, employee, date, running, shifts }) {
 }
 
 // One row per credited Employee for the Section's day (or one shift), and the
-// rows nobody is credited for counted apart.
-async function summariseByEmployee({ section, date, shiftInstanceId }) {
+// rows nobody is credited for counted apart. With `reachableOrgUnitIds` (a Set
+// of text Org Unit ids) only Employees whose work Org Unit is in the set stay,
+// one with no work Org Unit goes, and `unattributed` is null: it names nobody, so
+// it is the Section's number, not a restricted reader's (ADR-0072).
+async function summariseByEmployee({ section, date, shiftInstanceId, reachableOrgUnitIds = null }) {
   const params = [section.id];
   const where = dayFilter(date, shiftInstanceId, params);
 
@@ -738,18 +766,30 @@ async function summariseByEmployee({ section, date, shiftInstanceId }) {
     target.pcs = Number(row.pcs);
   }
 
+  const restricted = reachableOrgUnitIds instanceof Set;
   if (byEmployee.size > 0) {
     const { rows: names } = await getPool().query(
-      'SELECT id, display_name FROM employees WHERE id = ANY($1::bigint[])',
+      `SELECT e.id, e.display_name, ${inForceOrgUnitSql('e', 'NULL')}::text AS work_org_unit_id
+         FROM employees e WHERE e.id = ANY($1::bigint[])`,
       [[...byEmployee.keys()]]
     );
-    for (const row of names) byEmployee.get(String(row.id)).employeeName = row.display_name;
+    for (const row of names) {
+      const target = byEmployee.get(String(row.id));
+      target.employeeName = row.display_name;
+      target.workOrgUnitId = row.work_org_unit_id;
+    }
   }
+  if (restricted) {
+    for (const [key, row] of byEmployee) {
+      if (!row.workOrgUnitId || !reachableOrgUnitIds.has(row.workOrgUnitId)) byEmployee.delete(key);
+    }
+  }
+  for (const row of byEmployee.values()) delete row.workOrgUnitId;
 
   const rows = [...byEmployee.values()].sort(
     (a, b) => (a.employeeName ?? '').localeCompare(b.employeeName ?? '', 'vi') || Number(a.employeeId) - Number(b.employeeId)
   );
-  return { date, rows, unattributed };
+  return { date, rows, unattributed: restricted ? null : unattributed };
 }
 
 // RFC 4180 quoting, plus a leading apostrophe on a cell a spreadsheet would
@@ -773,6 +813,7 @@ module.exports = {
   listShiftsOfDay,
   resolveDay,
   findSectionOfEmployee,
+  workOrgUnitOf,
   listMine,
   summariseByEmployee,
   summaryCsv,

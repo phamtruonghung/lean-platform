@@ -64,6 +64,8 @@ test('the People Module entry point exposes exactly twenty names', () => {
       'kpiRegistry',
       'safetyAuthorityOrgUnitIds',
       'writeReachOrgUnitIds',
+      'readReachOrgUnitIds',
+      'grantedOrgUnitsWithin',
       'floorRouter',
       'requireActive',
       // ADR-0061's role half, exported for the retrofit's own callers.
