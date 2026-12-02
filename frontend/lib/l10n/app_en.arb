@@ -6231,5 +6231,19 @@
   "cameraSessionCounter": "{scanned} / {expected} bags",
   "@cameraSessionCounter": {"description": "The scan session's counter, as the server counted the carton.", "placeholders": {"scanned": {"type": "int"}, "expected": {"type": "int"}}},
   "cameraSessionAlreadyScanned": "Already scanned",
-  "@cameraSessionAlreadyScanned": {"description": "Scan session: a tem accepted earlier in this session was read again and is ignored."}
+  "@cameraSessionAlreadyScanned": {"description": "Scan session: a tem accepted earlier in this session was read again and is ignored."},
+  "outputCartonCancel": "Cancel carton",
+  "@outputCartonCancel": {"description": "The action on a live carton card: opens the confirmation to cancel a carton scanned by mistake."},
+  "outputCartonCancelTitle": "Cancel this carton?",
+  "@outputCartonCancelTitle": {"description": "Title of the confirmation that cancels a carton."},
+  "outputCartonCancelBody": "The carton and its bags stay on record as cancelled, drop out of the totals, and their labels can be scanned again.",
+  "@outputCartonCancelBody": {"description": "Description under the cancel-carton confirmation's title."},
+  "outputCartonCancelReason": "Reason",
+  "@outputCartonCancelReason": {"description": "Label of the required reason field in the cancel-carton confirmation."},
+  "outputCartonCancelKeep": "Keep carton",
+  "@outputCartonCancelKeep": {"description": "The way out of the cancel-carton confirmation: changes nothing."},
+  "outputCartonStatusCancelled": "Cancelled",
+  "@outputCartonStatusCancelled": {"description": "Status chip: the carton was cancelled and is kept as history."},
+  "outputCartonCancelledBy": "Cancelled by {name} at {time} · {reason}",
+  "@outputCartonCancelledBy": {"description": "The line on a cancelled carton: who cancelled it, when, and why.", "placeholders": {"name": {"type": "String"}, "time": {"type": "String"}, "reason": {"type": "String"}}}
 }

@@ -9349,4 +9349,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cameraSessionAlreadyScanned => 'Already scanned';
+
+  @override
+  String get outputCartonCancel => 'Cancel carton';
+
+  @override
+  String get outputCartonCancelTitle => 'Cancel this carton?';
+
+  @override
+  String get outputCartonCancelBody => 'The carton and its bags stay on record as cancelled, drop out of the totals, and their labels can be scanned again.';
+
+  @override
+  String get outputCartonCancelReason => 'Reason';
+
+  @override
+  String get outputCartonCancelKeep => 'Keep carton';
+
+  @override
+  String get outputCartonStatusCancelled => 'Cancelled';
+
+  @override
+  String outputCartonCancelledBy(String name, String time, String reason) {
+    return 'Cancelled by $name at $time · $reason';
+  }
 }

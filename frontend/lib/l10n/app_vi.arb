@@ -4675,5 +4675,12 @@
   "outputDeclarationCartonCompleteNamed": "Đã đủ bao — thùng {carton} hoàn tất.",
   "cameraSessionCancel": "Hủy quét",
   "cameraSessionCounter": "{scanned} / {expected} bao",
-  "cameraSessionAlreadyScanned": "Đã quét"
+  "cameraSessionAlreadyScanned": "Đã quét",
+  "outputCartonCancel": "Hủy thùng",
+  "outputCartonCancelTitle": "Hủy thùng này?",
+  "outputCartonCancelBody": "Thùng và các bao của nó vẫn được lưu lại với trạng thái đã hủy, không tính vào tổng, và có thể quét lại nhãn.",
+  "outputCartonCancelReason": "Lý do",
+  "outputCartonCancelKeep": "Giữ thùng",
+  "outputCartonStatusCancelled": "Đã hủy",
+  "outputCartonCancelledBy": "Đã hủy bởi {name} lúc {time} · {reason}"
 }

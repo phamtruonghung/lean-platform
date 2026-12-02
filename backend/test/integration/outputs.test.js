@@ -871,3 +871,125 @@ test('canActWithinOrgUnit: a Grant at, above or inside the Org Unit passes; a si
   // canAct itself keeps its direction: the Area Grant does not reach the Section.
   assert.strictEqual(await people.canAct({ account: { id: atArea.id, role: 'operator' }, orgUnitId: scopeSection.id }), false);
 });
+
+// ---------------------------------------------------------------------------
+// Cancelling a carton scanned by mistake (issue #648): a state, not a delete.
+// ---------------------------------------------------------------------------
+
+function cancelPath(cartonId) {
+  return `${outputsPath()}/cartons/${cartonId}/cancel`;
+}
+
+function cancelCarton(token, cartonId, reason) {
+  return post(token, cancelPath(cartonId), { reason });
+}
+
+test('cancelling an open carton keeps it and its bags, marked, and drops them from the summary', async () => {
+  const before = (await get(operator.token, outputsPath())).body.summary;
+  const bagId = idPayload();
+  const cartonTem = temPayload({ batch: '095L-CANCEL-OPEN', quantity: 300 });
+  const cartonId = idPayload();
+  const opened = await openCarton(operator.token, scan({ tem: cartonTem, id: cartonId }));
+  assert.strictEqual(opened.status, 201, JSON.stringify(opened.body));
+  const carton = opened.body.carton;
+  const bagTem = temPayload({ batch: '095L-CANCEL-OPEN', quantity: 100 });
+  const bag = await scanBag(operator.token, { ...scan({ tem: bagTem, id: bagId }), cartonId: carton.id });
+  assert.strictEqual(bag.status, 201, JSON.stringify(bag.body));
+
+  const cancelled = await cancelCarton(operator.token, carton.id, '  wrong box  ');
+  assert.strictEqual(cancelled.status, 200, JSON.stringify(cancelled.body));
+  const kept = cancelled.body.cartons.find((candidate) => String(candidate.id) === String(carton.id));
+  assert.ok(kept, 'a cancelled carton stays in the shift list');
+  assert.strictEqual(kept.status, 'cancelled');
+  assert.ok(kept.cancelledAt);
+  assert.strictEqual(kept.cancelledByDisplayName, 'Output Test Account');
+  assert.strictEqual(kept.cancelReason, 'wrong box');
+  assert.strictEqual(kept.bags.length, 1);
+  assert.ok(kept.bags[0].cancelledAt, 'the bags are cancelled with the carton');
+  assert.strictEqual(kept.bags[0].cancelReason, 'wrong box');
+  assert.deepStrictEqual(cancelled.body.summary, before, 'cancelled output is not counted');
+
+  const { rows } = await pool.query(
+    'SELECT cancelled_by_account_id FROM production_output_cartons WHERE id = $1',
+    [carton.id]
+  );
+  assert.strictEqual(String(rows[0].cancelled_by_account_id), String(operator.id));
+
+  // The labels are released: the same bag goes into a NEW carton, and the
+  // cancelled carton's own tem opens a new carton again.
+  const reopened = await openCarton(operator.token, scan({ tem: cartonTem, id: cartonId }));
+  assert.strictEqual(reopened.status, 201, JSON.stringify(reopened.body));
+  assert.notStrictEqual(String(reopened.body.carton.id), String(carton.id));
+  assert.strictEqual(reopened.body.carton.status, 'open');
+  const again = await scanBag(operator.token, { ...scan({ tem: bagTem, id: bagId }), cartonId: reopened.body.carton.id });
+  assert.strictEqual(again.status, 201, JSON.stringify(again.body));
+  assert.strictEqual(again.body.carton.scannedBags, 1);
+});
+
+test('a complete carton can be cancelled too, and keeps when it completed', async () => {
+  const carton = await openCartonForTest('095L-CANCEL-DONE', 100);
+  const filled = await scanBag(operator.token, {
+    ...scan({ tem: temPayload({ batch: '095L-CANCEL-DONE', quantity: 100 }), id: idPayload() }),
+    cartonId: carton.id
+  });
+  assert.strictEqual(filled.body.cartonComplete, true);
+
+  const cancelled = await cancelCarton(operator.token, carton.id, 'scanned twice by mistake');
+  assert.strictEqual(cancelled.status, 200, JSON.stringify(cancelled.body));
+  const kept = cancelled.body.cartons.find((candidate) => String(candidate.id) === String(carton.id));
+  assert.strictEqual(kept.status, 'cancelled');
+  assert.ok(kept.completedAt, 'history keeps when it was full');
+});
+
+test('cancelling twice is a 409 naming who cancelled it', async () => {
+  const carton = await openCartonForTest('095L-CANCEL-TWICE', 200);
+  assert.strictEqual((await cancelCarton(operator.token, carton.id, 'first')).status, 200);
+  const second = await cancelCarton(colleague.token, carton.id, 'second');
+  assert.strictEqual(second.status, 409);
+  assert.strictEqual(second.body.code, 'CARTON_ALREADY_CANCELLED');
+  assert.match(second.body.message, /Output Test Account/);
+});
+
+test('a reason shorter than three characters is a 400 naming the field', async () => {
+  const carton = await openCartonForTest('095L-CANCEL-REASON', 200);
+  for (const reason of ['ab', '  a ', '', undefined, 42, 'x'.repeat(201)]) {
+    const refused = await cancelCarton(operator.token, carton.id, reason);
+    assert.strictEqual(refused.status, 400, String(reason));
+    assert.strictEqual(refused.body.code, 'REASON_INVALID');
+    assert.match(refused.body.message, /reason/);
+  }
+  const read = await get(operator.token, outputsPath());
+  assert.strictEqual(read.body.cartons.find((c) => String(c.id) === String(carton.id)).status, 'open');
+});
+
+test('an Account without an edit Grant at the Section cannot cancel, and an unknown carton is a 404', async () => {
+  const carton = await openCartonForTest('095L-CANCEL-SCOPE', 200);
+  const readOnly = await cancelCarton(reader.token, carton.id, 'not allowed');
+  assert.strictEqual(readOnly.status, 403);
+  assert.strictEqual(readOnly.body.code, 'OUTSIDE_GRANTED_ORG_UNITS');
+  const elsewhere = await cancelCarton(outsider.token, carton.id, 'not allowed');
+  assert.strictEqual(elsewhere.status, 403);
+
+  const missing = await cancelCarton(operator.token, '999999999', 'no such carton');
+  assert.strictEqual(missing.status, 404);
+  const malformed = await cancelCarton(operator.token, 'abc', 'no such carton');
+  assert.strictEqual(malformed.status, 400);
+});
+
+test('a bag cannot be scanned into a cancelled carton by its id', async () => {
+  const carton = await openCartonForTest('095L-CANCEL-BAG', 200);
+  assert.strictEqual((await cancelCarton(operator.token, carton.id, 'opened by mistake')).status, 200);
+  const refused = await scanBag(operator.token, {
+    ...scan({ tem: temPayload({ batch: '095L-CANCEL-BAG', quantity: 100 }), id: idPayload() }),
+    cartonId: carton.id
+  });
+  assert.strictEqual(refused.status, 409);
+  assert.strictEqual(refused.body.code, 'CARTON_CANCELLED');
+
+  // Without an id the bag finds no open carton either.
+  const unnamed = await scanBag(operator.token, {
+    ...scan({ tem: temPayload({ batch: '095L-CANCEL-BAG', quantity: 100 }), id: idPayload() })
+  });
+  assert.strictEqual(unnamed.status, 409);
+  assert.strictEqual(unnamed.body.code, 'NO_OPEN_CARTON_FOR_EMPLOYEE');
+});

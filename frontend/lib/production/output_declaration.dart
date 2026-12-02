@@ -92,6 +92,10 @@ class OutputCarton {
     this.openedByDisplayName,
     this.employeeId,
     this.employeeName,
+    this.shiftInstanceId,
+    this.cancelledAt,
+    this.cancelledByDisplayName,
+    this.cancelReason,
   });
 
   final String id;
@@ -122,7 +126,18 @@ class OutputCarton {
   final String? employeeId;
   final String? employeeName;
 
+  /// The shift the carton was scanned into: a day lists cartons of several, and
+  /// cancelling one is addressed to its own shift.
+  final String? shiftInstanceId;
+
+  /// Set once the carton was cancelled (#648): it stays on record as history.
+  final String? cancelledAt;
+  final String? cancelledByDisplayName;
+  final String? cancelReason;
+
   bool get isComplete => status == 'complete';
+
+  bool get isCancelled => status == 'cancelled';
 
   /// How much of the carton is filled, for a progress bar. A carton whose
   /// expected count is zero cannot reach here — the server refuses to open one —
@@ -151,6 +166,26 @@ class OutputCarton {
         openedByDisplayName: _string(json['openedByDisplayName']),
         employeeId: _string(json['employeeId']),
         employeeName: _string(json['employeeName']),
+        shiftInstanceId: _string(json['shiftInstanceId']),
+        cancelledAt: _string(json['cancelledAt']),
+        cancelledByDisplayName: _string(json['cancelledByDisplayName']),
+        cancelReason: _string(json['cancelReason']),
+      );
+}
+
+/// A shift's whole declaration as a write answers it (`cancel`): every carton of
+/// the shift, cancelled ones included. The totals beside it are the server's and
+/// are not read here.
+class OutputDeclaration {
+  const OutputDeclaration({required this.cartons});
+
+  final List<OutputCarton> cartons;
+
+  factory OutputDeclaration.fromJson(Map<String, dynamic> json) => OutputDeclaration(
+        cartons: [
+          for (final carton in (json['cartons'] as List<dynamic>? ?? const <dynamic>[]))
+            OutputCarton.fromJson(carton as Map<String, dynamic>),
+        ],
       );
 }
 

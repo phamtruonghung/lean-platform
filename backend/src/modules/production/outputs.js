@@ -79,12 +79,14 @@ const CARTON_COLUMNS = `
   c.bag_size, c.expected_bags, c.scanned_bags, c.status,
   c.warehouse_code, c.label_id, c.opened_at, c.completed_at,
   c.opened_by_account_id, opener.display_name AS opened_by_display_name,
-  c.employee_id, credited.display_name AS employee_name
+  c.employee_id, credited.display_name AS employee_name,
+  c.cancelled_at, canceller.display_name AS cancelled_by_display_name, c.cancel_reason
 `;
 
 const CARTON_FROM = `
   production_output_cartons c
   LEFT JOIN app_users opener ON opener.id = c.opened_by_account_id
+  LEFT JOIN app_users canceller ON canceller.id = c.cancelled_by_account_id
   LEFT JOIN employees credited ON credited.id = c.employee_id
 `;
 
@@ -92,12 +94,14 @@ const BAG_COLUMNS = `
   b.id, b.carton_id, b.product_code, b.batch, b.quantity, b.uom_code,
   b.label_id, b.scanned_at, b.scanned_by_account_id,
   scanner.display_name AS scanned_by_display_name,
-  b.employee_id, credited.display_name AS employee_name
+  b.employee_id, credited.display_name AS employee_name,
+  b.cancelled_at, canceller.display_name AS cancelled_by_display_name, b.cancel_reason
 `;
 
 const BAG_FROM = `
   production_output_bags b
   LEFT JOIN app_users scanner ON scanner.id = b.scanned_by_account_id
+  LEFT JOIN app_users canceller ON canceller.id = b.cancelled_by_account_id
   LEFT JOIN employees credited ON credited.id = b.employee_id
 `;
 
@@ -140,6 +144,9 @@ function toCarton(row) {
     openedByDisplayName: row.opened_by_display_name ?? null,
     employeeId: row.employee_id ?? null,
     employeeName: row.employee_name ?? null,
+    cancelledAt: row.cancelled_at ?? null,
+    cancelledByDisplayName: row.cancelled_by_display_name ?? null,
+    cancelReason: row.cancel_reason ?? null,
     bags: []
   };
 }
@@ -157,7 +164,10 @@ function toBag(row) {
     scannedByAccountId: row.scanned_by_account_id,
     scannedByDisplayName: row.scanned_by_display_name ?? null,
     employeeId: row.employee_id ?? null,
-    employeeName: row.employee_name ?? null
+    employeeName: row.employee_name ?? null,
+    cancelledAt: row.cancelled_at ?? null,
+    cancelledByDisplayName: row.cancelled_by_display_name ?? null,
+    cancelReason: row.cancel_reason ?? null
   };
 }
 
@@ -243,7 +253,10 @@ async function listOutputs(shift) {
   return { shift, cartons, summary: summarise(cartons) };
 }
 
-function summarise(cartons) {
+// Cancelled cartons stay in the list as history but are not output: every total
+// here counts the live ones only.
+function summarise(allCartons) {
+  const cartons = allCartons.filter((carton) => carton.status !== 'cancelled');
   return {
     cartons: cartons.length,
     completeCartons: cartons.filter((carton) => carton.status === 'complete').length,
@@ -261,13 +274,13 @@ async function findScannedLabel(labelId) {
             to_char(si.production_date, 'YYYY-MM-DD') AS production_date
        FROM production_output_cartons c
        JOIN shift_instances si ON si.id = c.shift_instance_id
-      WHERE c.label_id = $1
+      WHERE c.label_id = $1 AND c.cancelled_at IS NULL
       UNION ALL
      SELECT 'bag' AS kind, b.scanned_at AS at, b.product_code, b.batch,
             to_char(si.production_date, 'YYYY-MM-DD') AS production_date
        FROM production_output_bags b
        JOIN shift_instances si ON si.id = b.shift_instance_id
-      WHERE b.label_id = $1`,
+      WHERE b.label_id = $1 AND b.cancelled_at IS NULL`,
     [labelId]
   );
   return rows[0] ?? null;
@@ -345,7 +358,9 @@ async function openCarton({ shift, account, employeeId, tem, labelId, bagSize })
   }
 
   const outputs = await listOutputs(shift);
-  const carton = outputs.cartons.find((candidate) => candidate.labelId === labelId) ?? null;
+  const carton = outputs.cartons.find(
+    (candidate) => candidate.labelId === labelId && candidate.status !== 'cancelled'
+  ) ?? null;
   return { ...outputs, carton };
 }
 
@@ -361,6 +376,9 @@ async function resolveCarton({ shift, tem, cartonId, employeeId }) {
     );
     const carton = rows[0] ? toCarton(rows[0]) : null;
     if (!carton) throw httpError(404, 'Carton not found in this shift', 'CARTON_NOT_FOUND');
+    if (carton.status === 'cancelled') {
+      throw httpError(409, 'This carton was cancelled; scan a new carton tem to open another', 'CARTON_CANCELLED');
+    }
     // A bag fills its own person's carton (ADR-0071): a named carton is
     // verified, never trusted, and a colleague's box — or one stored before
     // output was credited to anybody — is refused.
@@ -394,6 +412,7 @@ async function resolveCarton({ shift, tem, cartonId, employeeId }) {
         AND c.product_code = $2
         AND c.batch = $3
         AND c.status = 'open'
+        AND c.cancelled_at IS NULL
         AND c.employee_id = $4
       ORDER BY c.opened_at, c.id
       LIMIT 1`,
@@ -489,6 +508,50 @@ async function scanBag({ shift, account, employeeId, tem, labelId, cartonId }) {
     cartonId: carton.id,
     cartonComplete: scanned !== null && scanned.status === 'complete'
   };
+}
+
+// Cancels a carton scanned by mistake and every bag in it, keeping the rows as
+// history. The carton is locked first, so two cancellations (or a cancellation
+// and the scan that fills it) cannot interleave.
+async function cancelCarton({ shift, account, cartonId, reason }) {
+  if (parseId(cartonId) === null) throw httpError(400, 'cartonId must be a valid carton id', 'CARTON_INVALID');
+
+  await withActor(account.id, async (client) => {
+    const { rows } = await client.query(
+      `SELECT c.id, c.status, c.cancelled_at, canceller.display_name AS cancelled_by_display_name
+         FROM production_output_cartons c
+         LEFT JOIN app_users canceller ON canceller.id = c.cancelled_by_account_id
+        WHERE c.id = $1 AND c.shift_instance_id = $2
+          FOR UPDATE OF c`,
+      [cartonId, shift.shiftInstanceId]
+    );
+    const carton = rows[0];
+    if (!carton) throw httpError(404, 'Carton not found in this shift', 'CARTON_NOT_FOUND');
+    if (carton.status === 'cancelled') {
+      const who = carton.cancelled_by_display_name ?? 'another account';
+      throw httpError(
+        409,
+        `This carton was already cancelled by ${who} at ${new Date(carton.cancelled_at).toISOString()}`,
+        'CARTON_ALREADY_CANCELLED'
+      );
+    }
+
+    await client.query(
+      `UPDATE production_output_cartons
+          SET status = 'cancelled', cancelled_at = now(),
+              cancelled_by_account_id = $2, cancel_reason = $3
+        WHERE id = $1`,
+      [cartonId, account.id, reason]
+    );
+    await client.query(
+      `UPDATE production_output_bags
+          SET cancelled_at = now(), cancelled_by_account_id = $2, cancel_reason = $3
+        WHERE carton_id = $1`,
+      [cartonId, account.id, reason]
+    );
+  });
+
+  return listOutputs(shift);
 }
 
 // ---------------------------------------------------------------------------
@@ -605,7 +668,8 @@ async function listMine({ section, employee, date, running, shifts }) {
     `SELECT count(*) AS bags, COALESCE(SUM(b.quantity), 0) AS pcs
        FROM production_output_bags b
        JOIN shift_instances si ON si.id = b.shift_instance_id
-      WHERE si.org_unit_id = $1 AND b.employee_id = $2 AND si.production_date = $3::date`,
+      WHERE si.org_unit_id = $1 AND b.employee_id = $2 AND si.production_date = $3::date
+        AND b.cancelled_at IS NULL`,
     params
   );
 
@@ -616,7 +680,7 @@ async function listMine({ section, employee, date, running, shifts }) {
     shift: running,
     shifts,
     cartons,
-    totals: { cartons: cartons.length, bags: Number(bagTotals.bags), pcs: Number(bagTotals.pcs) }
+    totals: { cartons: cartons.filter((carton) => carton.status !== 'cancelled').length, bags: Number(bagTotals.bags), pcs: Number(bagTotals.pcs) }
   };
 }
 
@@ -630,7 +694,7 @@ async function summariseByEmployee({ section, date, shiftInstanceId }) {
     `SELECT c.employee_id, count(*) AS cartons
        FROM production_output_cartons c
        JOIN shift_instances si ON si.id = c.shift_instance_id
-      WHERE si.org_unit_id = $1 AND ${where}
+      WHERE si.org_unit_id = $1 AND ${where} AND c.cancelled_at IS NULL
       GROUP BY c.employee_id`,
     params
   );
@@ -638,7 +702,7 @@ async function summariseByEmployee({ section, date, shiftInstanceId }) {
     `SELECT b.employee_id, count(*) AS bags, COALESCE(SUM(b.quantity), 0) AS pcs
        FROM production_output_bags b
        JOIN shift_instances si ON si.id = b.shift_instance_id
-      WHERE si.org_unit_id = $1 AND ${where}
+      WHERE si.org_unit_id = $1 AND ${where} AND b.cancelled_at IS NULL
       GROUP BY b.employee_id`,
     params
   );
@@ -709,5 +773,6 @@ module.exports = {
   listOutputs,
   openCarton,
   scanBag,
+  cancelCarton,
   findScannedLabel
 };

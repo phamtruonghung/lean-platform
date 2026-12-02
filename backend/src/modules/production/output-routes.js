@@ -57,6 +57,10 @@ const router = express.Router();
 const mayDisplayOutputs = people.requirePermission('PRD_OUTPUT_DISPLAY');
 const mayChangeOutputs = people.requirePermission('PRD_OUTPUT_CHANGE');
 
+// A cancellation's reason: long enough to say something, short enough to read.
+const REASON_MIN = 3;
+const REASON_MAX = 200;
+
 const OUTSIDE_GRANTED_ORG_UNITS_CODE = 'OUTSIDE_GRANTED_ORG_UNITS';
 
 async function requireScope(account, orgUnitId, { write }) {
@@ -351,6 +355,38 @@ router.post(
         cartonId: body.cartonId
       });
       res.status(201).json(answer);
+    } catch (error) {
+      handleError(error, res, next);
+    }
+  }
+);
+
+// Cancels a carton scanned by mistake, keeping it and its bags as history. The
+// supervisor's gate, not the operator's own-output one: an edit Grant at the
+// Section, because the person cancelling is usually not the person who scanned.
+router.post(
+  '/sections/:orgUnitId/shift-instances/:shiftInstanceId/outputs/cartons/:cartonId/cancel',
+  people.authenticate,
+  people.requireActive,
+  mayChangeOutputs,
+  async (req, res, next) => {
+    try {
+      const { section, shift } = await resolveAddress(req.params);
+      const cartonId = parseId(req.params.cartonId);
+      if (cartonId === null) throw httpError(400, 'cartonId must be a valid carton id', 'CARTON_INVALID');
+      await requireScope(req.account, section.id, { write: true });
+
+      const reason = typeof (req.body ?? {}).reason === 'string' ? req.body.reason.trim() : '';
+      if (reason.length < REASON_MIN || reason.length > REASON_MAX) {
+        throw httpError(
+          400,
+          `reason is required: ${REASON_MIN} to ${REASON_MAX} characters`,
+          'REASON_INVALID'
+        );
+      }
+
+      const answer = await outputs.cancelCarton({ shift, account: req.account, cartonId, reason });
+      res.status(200).json(answer);
     } catch (error) {
       handleError(error, res, next);
     }
