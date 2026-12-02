@@ -64,6 +64,25 @@ colleague. Folding them into one column would have answered neither question.
    opens it and the Section's read Grant gates it (ADR-0061). There is **no new
    permission code**; the owner narrows the supervisor tab on the Roles Screen if
    the floor should not see each other's numbers.
+7. **A person's own output is scoped to where they work (#646).** The first
+   release asked `canAct(Section, read|write)` of every route, and on production
+   that refused the floor: all 150 operator Grants are an **Area** inside the
+   Section with `can_write = false`, and only the 15 Section Grants (supervisors,
+   `can_write = true`) sit at the Section. `canAct` asks whether the place being
+   acted at is inside a granted place, so a Grant at the Area never reaches the
+   Section above it; 11 accounts passed the Section-2 read gate and 9 the write
+   gate. A person's own output (`GET /outputs/mine` and the two writes) is now
+   gated by `people.canActWithinOrgUnit`: a Grant at the Section, above it, or at
+   any Org Unit inside it, whatever its `can_write`. This wider scope applies
+   only to an Account linked to an Employee, whose credit is then always that
+   Employee; an unlinked Account may name any Employee, so it keeps
+   `canAct` read for `mine` and `canAct` write for the writes. The writes keep
+   `PRD_OUTPUT_CHANGE` as their gate. The summary (and its CSV) and the shift's list, which
+   shows colleagues' cartons, stay `canAct(Section, read)`: they are the
+   Section's record, not a person's own. Flipping `can_write` on the 150 Grants
+   was rejected: it is the Platform-wide write authority, so every Module's
+   `canAct(..., write)` at those Areas would open with it. No new permission
+   code, no migration.
 
 ## Consequences
 
@@ -76,5 +95,9 @@ colleague. Folding them into one column would have answered neither question.
   stay out of the payroll file on purpose.
 - The existing board entry (`/production/sections/:orgUnitId/outputs/:shiftInstanceId`)
   keeps working; it is now the second path, not the only one.
+- A linked operator reaches their own output with a read-only Area Grant, but not the
+  summary or the shift list: those still need a Grant at the Section or above.
+  `canAct` is unchanged; `canActWithinOrgUnit` is for a linked Account's own output
+  (an unlinked one stays under `canAct`) and is not a weaker `canAct` to reach for when it refuses.
 - Out of scope, as in ADR-0070: voiding or correcting a carton, tying a declaration
   to a `production_run`, and what a piece is worth (payroll's question).

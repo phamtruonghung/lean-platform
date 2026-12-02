@@ -744,3 +744,130 @@ test('the migration backfills a stored row from its Account\'s Employee, and onl
   // A bag is credited to whoever scanned it, not to its carton's opener.
   assert.strictEqual(backfilled.bags[0].employeeId, String(colleagueEmployee.id));
 });
+
+// ---------------------------------------------------------------------------
+// A person's own output is scoped to where they work (#646).
+// ---------------------------------------------------------------------------
+
+async function insertScopeFixture() {
+  const department = await insertOrgUnit(null, 'department', 'Scope Department');
+  const scopeSection = await insertOrgUnit(department.id, 'section', 'Scope Section');
+  const scopeArea = await insertOrgUnit(scopeSection.id, 'area', 'Scope Area');
+  const siblingSection = await insertOrgUnit(department.id, 'section', 'Scope Sibling');
+  const scopeShift = await insertShiftInstance(scopeSection.id, insertedShiftDefinitionIds[0]);
+  return { department, scopeSection, scopeArea, siblingSection, scopeShift };
+}
+
+test('an operator whose only Grant is a read-only Area, as account 900320 holds, declares his own output', async () => {
+  const { scopeSection, scopeArea, scopeShift } = await insertScopeFixture();
+  const employee = await insertEmployee({ firstName: 'Area', lastName: 'Operator', orgUnitId: scopeArea.id });
+  const areaOperator = await insertAccount({
+    grants: [{ orgUnitId: scopeArea.id, write: false }],
+    employeeId: employee.id
+  });
+  const path = outputsPath(scopeSection.id, scopeShift.id);
+
+  // His own day, with the Section named and with it worked out from the Employee.
+  const named = await get(areaOperator.token, `/outputs/mine?orgUnitId=${scopeSection.id}`);
+  assert.strictEqual(named.status, 200, JSON.stringify(named.body));
+  const resolved = await get(areaOperator.token, '/outputs/mine');
+  assert.strictEqual(resolved.status, 200, JSON.stringify(resolved.body));
+  assert.strictEqual(resolved.body.section.id, String(scopeSection.id));
+
+  // Open a carton and scan a bag; both are credited to him.
+  const batch = `095L-AREA${serial()}`;
+  const opened = await post(areaOperator.token, path, scan({ tem: temPayload({ batch, quantity: 200 }), id: idPayload() }));
+  assert.strictEqual(opened.status, 201, JSON.stringify(opened.body));
+  assert.strictEqual(opened.body.carton.employeeId, String(employee.id));
+  const bag = await post(areaOperator.token, `${path}/bags`, scan({ tem: temPayload({ batch, quantity: 100 }), id: idPayload() }));
+  assert.strictEqual(bag.status, 201, JSON.stringify(bag.body));
+
+  const { rows: cartons } = await pool.query(
+    'SELECT employee_id FROM production_output_cartons WHERE shift_instance_id = $1', [scopeShift.id]
+  );
+  assert.deepStrictEqual(cartons.map((row) => String(row.employee_id)), [String(employee.id)]);
+  const { rows: bags } = await pool.query(
+    `SELECT employee_id FROM production_output_bags WHERE shift_instance_id = $1`, [scopeShift.id]
+  );
+  assert.strictEqual(bags.length, 1);
+  assert.strictEqual(String(bags[0].employee_id), String(employee.id));
+
+  const mine = await get(areaOperator.token, `/outputs/mine?orgUnitId=${scopeSection.id}&date=${PRODUCTION_DATE}`);
+  assert.deepStrictEqual(mine.body.totals, { cartons: 1, bags: 1, pcs: 100 });
+
+  // Where he does not work, he is still refused.
+  const elsewhereMine = await get(areaOperator.token, `/outputs/mine?orgUnitId=${otherSection.id}`);
+  assert.strictEqual(elsewhereMine.status, 403);
+  assert.strictEqual(elsewhereMine.body.code, 'OUTSIDE_GRANTED_ORG_UNITS');
+  for (const suffix of ['', '/bags']) {
+    const refused = await post(
+      areaOperator.token,
+      `${outputsPath(otherSection.id, otherSectionShift.id)}${suffix}`,
+      scan({ tem: temPayload(), id: idPayload() })
+    );
+    assert.strictEqual(refused.status, 403);
+    assert.strictEqual(refused.body.code, 'OUTSIDE_GRANTED_ORG_UNITS');
+  }
+
+  // The Section's own record is unchanged: the summary and the shift list stay
+  // behind a Grant at the Section, which only a supervisor holds.
+  const summary = await get(areaOperator.token, `/outputs/summary?orgUnitId=${scopeSection.id}&date=${PRODUCTION_DATE}`);
+  assert.strictEqual(summary.status, 403);
+  assert.strictEqual(summary.body.code, 'OUTSIDE_GRANTED_ORG_UNITS');
+  const list = await get(areaOperator.token, path);
+  assert.strictEqual(list.status, 403);
+  assert.strictEqual(list.body.code, 'OUTSIDE_GRANTED_ORG_UNITS');
+
+  const supervisor = await insertAccount({ grants: [{ orgUnitId: scopeSection.id }] });
+  const supervised = await get(supervisor.token, `/outputs/summary?orgUnitId=${scopeSection.id}&date=${PRODUCTION_DATE}`);
+  assert.strictEqual(supervised.status, 200, JSON.stringify(supervised.body));
+  assert.strictEqual(supervised.body.rows.length, 1);
+});
+
+test('an unlinked Account with only a read-only Area Grant cannot declare or read for a named Employee', async () => {
+  const { scopeSection, scopeArea, scopeShift } = await insertScopeFixture();
+  const victim = await insertEmployee({ firstName: 'Named', lastName: 'Colleague', orgUnitId: scopeArea.id });
+  const unlinked = await insertAccount({ grants: [{ orgUnitId: scopeArea.id, write: false }] });
+  const path = outputsPath(scopeSection.id, scopeShift.id);
+  const refused = (result) => {
+    assert.strictEqual(result.status, 403, JSON.stringify(result.body));
+    assert.strictEqual(result.body.code, 'OUTSIDE_GRANTED_ORG_UNITS');
+  };
+
+  refused(await get(unlinked.token, `/outputs/mine?orgUnitId=${scopeSection.id}&employeeId=${victim.id}`));
+  const body = { employeeId: String(victim.id), ...scan({ tem: temPayload(), id: idPayload() }) };
+  refused(await post(unlinked.token, path, body));
+  refused(await post(unlinked.token, `${path}/bags`, body));
+
+  const { rows: [counts] } = await pool.query(
+    `SELECT (SELECT count(*) FROM production_output_cartons WHERE shift_instance_id = $1)::int AS cartons,
+            (SELECT count(*) FROM production_output_bags WHERE shift_instance_id = $1)::int AS bags`,
+    [scopeShift.id]
+  );
+  assert.deepStrictEqual(counts, { cartons: 0, bags: 0 });
+});
+
+test('canActWithinOrgUnit: a Grant at, above or inside the Org Unit passes; a sibling, none and an administrator', async () => {
+  const people = require('../../src/modules/people');
+  const { department, scopeSection, scopeArea, siblingSection } = await insertScopeFixture();
+  const atArea = await insertAccount({ grants: [{ orgUnitId: scopeArea.id, write: false }] });
+  const atSection = await insertAccount({ grants: [{ orgUnitId: scopeSection.id, write: false }] });
+  const atDepartment = await insertAccount({ grants: [{ orgUnitId: department.id, write: false }] });
+  const atSibling = await insertAccount({ grants: [{ orgUnitId: siblingSection.id }] });
+  const nowhere = await insertAccount();
+  const ask = (account, orgUnitId = scopeSection.id) =>
+    people.canActWithinOrgUnit({ account: { id: account.id, role: 'operator' }, orgUnitId });
+
+  assert.strictEqual(await ask(atArea), true, 'a Grant inside the Org Unit');
+  assert.strictEqual(await ask(atSection), true, 'a Grant at the Org Unit');
+  assert.strictEqual(await ask(atDepartment), true, 'a Grant above the Org Unit');
+  assert.strictEqual(await ask(atSibling), false, 'a Grant at a sibling Section');
+  assert.strictEqual(await ask(nowhere), false, 'no Grant');
+  assert.strictEqual(await ask(atArea, null), false, 'no Org Unit');
+  assert.strictEqual(
+    await people.canActWithinOrgUnit({ account: { id: nowhere.id, role: 'admin' }, orgUnitId: scopeSection.id }),
+    true
+  );
+  // canAct itself keeps its direction: the Area Grant does not reach the Section.
+  assert.strictEqual(await people.canAct({ account: { id: atArea.id, role: 'operator' }, orgUnitId: scopeSection.id }), false);
+});
