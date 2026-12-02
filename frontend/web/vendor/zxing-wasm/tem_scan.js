@@ -14,8 +14,12 @@
  * upstream, unmodified). The `GlobalHistogram` binarizer is not a preference:
  * with zxing-cpp's default `LocalAverage` the bag tem (IMG_7392) decodes nothing
  * at 640–2560 px in any rotation, while `GlobalHistogram` reads both of its
- * symbols. Frames are drawn at 1024 px, the width at which the carton tem yields
- * both symbols in one pass.
+ * symbols. A frame is drawn at `min(MAX_WIDTH, video.videoWidth)` px, i.e. 1280
+ * from any camera that gives 1280 or more. 1280 is what reads the bag tem's
+ * identity half; 1024 does not (owner bag at 1024 px: identity 0 %), and the
+ * carton tem alone would do at 1024. Without a size request Chrome hands over
+ * 640x480, at which neither owner photo yields the identity half, so `open()`
+ * asks for 1920x1080. See `dev/scan-bench/` (RESULTS.md) for the measurements.
  *
  * `window.leanTemScan` is the whole surface the Dart side uses
  * (`lib/platform/tem_camera_web.dart`):
@@ -114,8 +118,17 @@
       host.appendChild(video);
       canvas = document.createElement('canvas');
       context = canvas.getContext('2d', { willReadFrequently: true });
+      // Every constraint is `ideal`, never `exact`/`min`: a camera that cannot do
+      // 1920x1080 must still open, at the nearest size it has.
       navigator.mediaDevices
-        .getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } })
+        .getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          }
+        })
         .then(function (acquired) {
           stream = acquired;
           video.srcObject = acquired;

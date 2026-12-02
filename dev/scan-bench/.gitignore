@@ -1,0 +1,3 @@
+# Temp working dirs and anything generated at run time (y4m, scratch fixtures).
+tmp/
+*.y4m
