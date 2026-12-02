@@ -98,11 +98,11 @@ async function insertAccount({ grants = [], employeeId = null } = {}) {
   return { id: account.id, token: await authHeader(subject) };
 }
 
-async function insertOrgUnit(parentId, unitType, name) {
+async function insertOrgUnit(parentId, unitType, name, siteId = site.id) {
   const { rows: [orgUnit] } = await pool.query(
     `INSERT INTO org_units (site_id, parent_id, code, name, unit_type)
      VALUES ($1, $2, $3, $4, $5) RETURNING id, code, name`,
-    [site.id, parentId, `OUTOU${process.pid}${(counter += 1)}`, name, unitType]
+    [siteId, parentId, `OUTOU${process.pid}${(counter += 1)}`, name, unitType]
   );
   insertedOrgUnitIds.push(orgUnit.id);
   return orgUnit;
@@ -232,6 +232,7 @@ test.after(async () => {
   await pool.query('DELETE FROM shift_definitions WHERE id = ANY($1)', [insertedShiftDefinitionIds]);
   await pool.query('DELETE FROM app_user_org_units WHERE app_user_id = ANY($1)', [insertedAccountIds]);
   await pool.query('DELETE FROM app_users WHERE id = ANY($1)', [insertedAccountIds]);
+  await pool.query('DELETE FROM employee_assignments WHERE employee_id = ANY($1)', [insertedEmployeeIds]);
   await pool.query('DELETE FROM employees WHERE id = ANY($1)', [insertedEmployeeIds]);
   await pool.query('DELETE FROM org_units WHERE id = ANY($1)', [insertedOrgUnitIds]);
   await pool.query('DELETE FROM sites WHERE id = ANY($1)', [insertedSiteIds]);
@@ -1025,4 +1026,54 @@ test('a bag cannot be scanned into a cancelled carton by its id', async () => {
   });
   assert.strictEqual(unnamed.status, 409);
   assert.strictEqual(unnamed.body.code, 'NO_OPEN_CARTON_FOR_EMPLOYEE');
+});
+
+async function insertAssignment(employeeId, orgUnitId, effectiveFrom, effectiveTo = null) {
+  await pool.query(
+    `INSERT INTO employee_assignments (employee_id, org_unit_id, effective_from, effective_to)
+     VALUES ($1, $2, $3, $4)`,
+    [employeeId, orgUnitId, effectiveFrom, effectiveTo]
+  );
+}
+
+test('findSectionOfEmployee judges an Assignment on the plant\'s day, not UTC (#656)', async () => {
+  const outputs = require('../../src/modules/production/outputs');
+  const department = await insertOrgUnit(null, 'department', 'Assignment day department');
+  const ownSection = await insertOrgUnit(department.id, 'section', 'Assignment day section');
+  const employee = await insertEmployee({ firstName: 'Plant', lastName: 'Day' });
+  await insertAssignment(employee.id, department.id, '2026-12-01', '2026-12-03');
+  await insertAssignment(employee.id, ownSection.id, '2026-12-03');
+
+  // 22:33Z on 02/12 is 05:33 on 03/12 at the Site: Assignment B has started.
+  const afterMidnight = await outputs.findSectionOfEmployee(employee.id, { at: new Date('2026-12-02T22:33:00Z') });
+  assert.strictEqual(afterMidnight && afterMidnight.id, ownSection.id);
+
+  // 22:33Z on 01/12 is 05:33 on 02/12: only A is in force, and a Department is no Section.
+  const before = await outputs.findSectionOfEmployee(employee.id, { at: new Date('2026-12-01T22:33:00Z') });
+  assert.strictEqual(before, null);
+});
+
+test('findSectionOfEmployee: the newer of two Assignments both in force wins, deterministically (#656)', async () => {
+  const outputs = require('../../src/modules/production/outputs');
+  const { rows: [honolulu] } = await pool.query(
+    `INSERT INTO sites (code, name, timezone) VALUES ($1, 'Output Test Site Honolulu', 'Pacific/Honolulu') RETURNING id`,
+    [`OUTH${process.pid}`]
+  );
+  insertedSiteIds.push(honolulu.id);
+  const islandSection = await insertOrgUnit(null, 'section', 'Honolulu section', honolulu.id);
+  const plantSection = await insertOrgUnit(null, 'section', 'Plant section');
+  const employee = await insertEmployee({ firstName: 'Both', lastName: 'InForce' });
+  await insertAssignment(employee.id, islandSection.id, '2026-11-01', '2026-12-03');
+  await insertAssignment(employee.id, plantSection.id, '2026-12-03');
+  // 22:33Z on 02/12 is still 02/12 in Honolulu (A in force) and already 03/12 at the plant (B in force).
+  for (let call = 0; call < 5; call += 1) {
+    const found = await outputs.findSectionOfEmployee(employee.id, { at: new Date('2026-12-02T22:33:00Z') });
+    assert.strictEqual(found && found.id, plantSection.id);
+  }
+});
+
+test('findSectionOfEmployee is null, not an error, for an Employee with no Org Unit at all (#656)', async () => {
+  const outputs = require('../../src/modules/production/outputs');
+  const employee = await insertEmployee({ firstName: 'No', lastName: 'Unit' });
+  assert.strictEqual(await outputs.findSectionOfEmployee(employee.id, { at: new Date('2026-12-02T22:33:00Z') }), null);
 });
