@@ -66,7 +66,8 @@ project and the `platform` network it joins exist only there.
 
 ```bash
 # Step 1 — on any machine with the repository checked out, from the repo root.
-scp -rp deploy/lan-tls root@192.168.15.164:/opt/lan-tls-src
+ssh root@192.168.15.164 'mkdir -p /opt/lan-tls-src'
+scp -rp deploy/lan-tls/. root@192.168.15.164:/opt/lan-tls-src/
 
 # Step 2 — on CT102, as root, from any directory: the script finds its own two
 # files beside itself. Keep the sudo on both lines — /etc/platform-lan-tls is
@@ -83,7 +84,11 @@ left in that directory are a hand copy from an earlier scheme — the
 `compose.yml` there no longer matches the one in this repository — so a deploy
 does not refresh them and anything placed beside them is only as current as the
 last person who copied it. Step 1 is what updates `/opt/lan-tls-src` after the
-two files change here; re-run it, then step 2.
+two files change here; re-run it, then step 2. Both lines are safe to re-run:
+`deploy/lan-tls/.` copies the directory's *contents* into `/opt/lan-tls-src`,
+not the directory itself, so a second run overwrites the three files in place
+instead of nesting a second `lan-tls/` one level down, and `mkdir -p` is what
+makes the first run work on a host that was never staged.
 
 It copies them into `/etc/platform-lan-tls/`, makes that directory `700` and
 creates `/etc/platform-lan-tls/tls/` (`700`) if it is missing, proves the

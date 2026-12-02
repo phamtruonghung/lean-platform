@@ -33,7 +33,8 @@
 # application tree, because the `nginx -t` container and the Compose project it
 # starts are host-local (docs/deployment.md has the two-step delivery):
 #
-#     scp -rp deploy/lan-tls root@192.168.15.164:/opt/lan-tls-src   # from the repo root
+#     ssh root@192.168.15.164 'mkdir -p /opt/lan-tls-src'           # from the repo root
+#     scp -rp deploy/lan-tls/. root@192.168.15.164:/opt/lan-tls-src/
 #     sudo /opt/lan-tls-src/install.sh                              # on CT102
 #     sudo /opt/lan-tls-src/install.sh --dry-run    # print the plan, change nothing
 
