@@ -59,12 +59,31 @@ Two text files define `platform-edge-lan`, and both are versioned here:
 - `deploy/lan-tls/lan-tls.nginx.conf`
 - `deploy/lan-tls/lan-tls.compose.yml`
 
-`deploy/lan-tls/install.sh` is the only path they take to the host:
+`deploy/lan-tls/install.sh` is the only path they take to the host, and the step
+that installs them runs **on CT102 itself** — not on a workstation, not on the
+Hermes host. It drives `docker` and the `nginx -t` container, and the Compose
+project and the `platform` network it joins exist only there.
 
 ```bash
-sudo deploy/lan-tls/install.sh          # copy, nginx -t, up -d, probe
-deploy/lan-tls/install.sh --dry-run     # print the plan, change nothing
+# Step 1 — on any machine with the repository checked out, from the repo root.
+scp -rp deploy/lan-tls root@192.168.15.164:/opt/lan-tls-src
+
+# Step 2 — on CT102, as root, from any directory: the script finds its own two
+# files beside itself. Keep the sudo on both lines — /etc/platform-lan-tls is
+# `700` and root-owned, so only root can see what is already installed.
+sudo /opt/lan-tls-src/install.sh            # copy, nginx -t, up -d, probe
+sudo /opt/lan-tls-src/install.sh --dry-run  # print the plan, change nothing
 ```
+
+`/opt/lan-tls-src` and not a path under `/opt/lean-platform`: the Release's
+deploy job runs `deploy/deploy.sh` from its own checkout under
+`/opt/actions-runner/_work/`, which the runner wipes between runs, and it copies
+nothing into `/opt/lean-platform/deploy/`. The `compose.yml` and `deploy.sh`
+left in that directory are a hand copy from an earlier scheme — the
+`compose.yml` there no longer matches the one in this repository — so a deploy
+does not refresh them and anything placed beside them is only as current as the
+last person who copied it. Step 1 is what updates `/opt/lan-tls-src` after the
+two files change here; re-run it, then step 2.
 
 It copies them into `/etc/platform-lan-tls/`, makes that directory `700` and
 creates `/etc/platform-lan-tls/tls/` (`700`) if it is missing, proves the
@@ -78,13 +97,18 @@ The probe asks for `https://192.168.15.164/` and pins that name to
 requested host against that list, so a literal `https://127.0.0.1/` fails
 verification with exit 60 even when the edge is perfectly healthy.
 
-`/etc` and not `/opt/lean-platform` because `deploy/deploy.sh` replaces the
-application tree on every deploy, while the Compose file mounts its own
-directory — the files it mounts cannot live somewhere a deploy rewrites.
+`/etc` and not `/opt/lean-platform` because the application tree is not kept on
+the host between deploys — the Release runs `deploy/deploy.sh` from a runner
+workspace it re-creates, and `/opt/lean-platform/deploy/` is only ever a hand
+copy — while the Compose file mounts its own directory, so the files it mounts
+cannot live somewhere a rewrite can take them.
 
 **The installer never creates, copies or deletes a certificate or key.** It
 refuses to run when one of the three files below is missing, so a typo cannot
-bring up an edge with no certificate behind it.
+bring up an edge with no certificate behind it. No copy of `deploy/lan-tls/` —
+in the repository, on a workstation, at `/opt/lan-tls-src` — carries a
+certificate either: the certificates exist only in `/etc/platform-lan-tls/tls/`
+(next section), put there by hand from the root key.
 
 ### Where the certificates live
 
