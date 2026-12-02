@@ -169,6 +169,7 @@ từng phiếu.
 | **07.2** | [Bảng của một Bộ phận](07-san-xuat.md#bảng-của-một-bộ-phận) | 6 | 1 |
 | **07.3** | [Viết và gửi bàn giao](07-san-xuat.md#viết-và-gửi-bàn-giao) | 8 | 1 |
 | **07.4** | [Xác nhận bàn giao](07-san-xuat.md#xác-nhận-bàn-giao) | 4 | 1 |
+| **07.5** | [Sản lượng](07-san-xuat.md#sản-lượng) | 4 | 0 |
 
 **08 · Phân tích**
 
@@ -390,6 +391,7 @@ cột "Ghi" là mã quyền của các thao tác ghi trên màn hình đó (ghi 
 | An toàn | Loại thương tích | `/safety/injury-types` | `SAF_INJURY_TYPES_MAINTAIN` | `SAF_INJURY_TYPES_MAINTAIN` | [06](06-an-toan.md#hai-danh-mục-chẩn-đoán) |
 | An toàn | Bộ phận cơ thể | `/safety/body-parts` | `SAF_BODY_PARTS_MAINTAIN` | `SAF_BODY_PARTS_MAINTAIN` | [06](06-an-toan.md#hai-danh-mục-chẩn-đoán) |
 | Sản xuất | Bàn giao ca | `/production/sections` | `PRD_HANDOVER_DISPLAY` | `PRD_HANDOVER_WRITE` · `PRD_HANDOVER_ACKNOWLEDGE` | [07](07-san-xuat.md#chọn-bộ-phận) |
+| Sản xuất | Sản lượng | `/production/outputs` | `PRD_OUTPUT_DISPLAY` | `PRD_OUTPUT_CHANGE` | [07](07-san-xuat.md#sản-lượng) |
 | Phân tích | Bảng phân cấp | `/tier-board` | `INS_TIER_BOARD_DISPLAY` | — | [08](08-phan-tich.md#bảng-phân-cấp) |
 | Phân tích | Độ phủ kỹ năng | `/skill-coverage` | `INS_SKILL_COVERAGE_DISPLAY` | — | [08](08-phan-tich.md#độ-phủ-kỹ-năng) |
 | Phân tích | Danh mục KPI | `/kpi` | `INS_KPI_CATALOGUE_DISPLAY` | `INS_KPI_CATALOGUE_CHANGE` | [08](08-phan-tich.md#danh-mục-kpi) |

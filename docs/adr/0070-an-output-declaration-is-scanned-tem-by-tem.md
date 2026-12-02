@@ -132,3 +132,15 @@ its fields symbol plus either its identity symbol or the printed `S15986227`).
 - The first scan of a session fetches ~1.2 MB (the reader script and its
   WebAssembly) from the app itself — once, in parallel with opening the camera,
   and only for someone who declares output.
+
+## Amended by ADR-0071
+
+Two rules of this ADR are amended; the rest — one scan is one tem, the two tables,
+the serial's global uniqueness, the printed bag count, the two permission codes —
+stands. **Decision 6**: a bag belongs to the oldest open carton of its mã and lô
+*credited to the same Employee*, not to the shift's oldest of that pair; none is
+`NO_OPEN_CARTON_FOR_EMPLOYEE`. **Decision 9**: the Screen is no longer reached only
+from a Section's shift row; it is also a main-menu Destination, "Sản lượng"
+(`/production/outputs`), and the shift row's entry stays. Every carton and bag now
+also carries the Employee whose labour it is, beside the Account that scanned it —
+see ADR-0071.

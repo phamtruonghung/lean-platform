@@ -1,8 +1,9 @@
 # 07 · Sản xuất
 
-Nhóm **Sản xuất** có đúng một việc, nhưng nó là việc quan trọng nhất trong ngày trên
-sàn: **bàn giao ca**. Ca trước nói cho ca sau biết điều gì khác so với bình thường,
-và ca sau **xác nhận** là đã nghe.
+Nhóm **Sản xuất** có hai việc. Việc quan trọng nhất trong ngày trên sàn là **bàn giao
+ca**: ca trước nói cho ca sau biết điều gì khác so với bình thường, và ca sau **xác nhận**
+là đã nghe. Việc thứ hai là **Sản lượng**: mỗi người quét nhãn thùng và nhãn bao của mình
+để Nền tảng ghi nhận công sức lao động của chính người đó.
 
 **Một câu phải nói trước.** Nền tảng giữ **đúng một bản bàn giao cho mỗi Bộ phận, mỗi
 lượt ca** — không phải mỗi người một bản. Nếu hai người cùng mở, họ đang sửa **cùng
@@ -125,6 +126,40 @@ nữa.
 ![Ảnh 07.4 — Hộp thoại Xác nhận bàn giao](images/screens/07-1-xac-nhan-ban-giao.png)
 
 ***Ảnh 07.4.** Câu đầu nói bạn đang nhận Bộ phận và ca nào; mỗi điểm thay đổi một lượt theo dõi, và **Ghi chú về bàn giao** là chỗ nói thêm.*
+
+---
+
+## Sản lượng
+
+**Mở ở đâu.** Menu chính, nhóm **Sản xuất**, mục **Sản lượng** (bên cạnh **Bàn giao ca**).
+Bạn không cần biết "lượt ca" hay Bộ phận là gì: màn hình tự mở ở **hôm nay**, **Bộ phận của
+bạn** và **ca đang chạy**. Chỉ khi không có ca nào đang chạy thì mới hiện ô chọn ca.
+
+**Sản lượng ghi cho người làm ra nó.** Mỗi thùng và mỗi bao được ghi cho một **Nhân viên**.
+Nếu Tài khoản của bạn đã gắn với hồ sơ Nhân viên của bạn, Nền tảng tự ghi cho bạn. Nếu
+Tài khoản chưa gắn, màn hình sẽ **hỏi bạn là ai**: bạn chọn tên mình trong danh sách Nhân viên
+của Bộ phận rồi mới quét được. Tài khoản đã quét vẫn được lưu lại để đối chiếu — "ai bấm"
+và "sản lượng của ai" là hai thông tin khác nhau.
+
+| Bước | Việc bạn làm | Vì sao |
+| --- | --- | --- |
+| **1.** Bấm **Quét nhãn thùng** và hướng camera vào nhãn của thùng | Thùng mới mở, ghi cho bạn, số bao cần có tính từ số lượng in trên nhãn | Thùng 1 800 cái, mỗi bao 100 cái, là 18 bao |
+| **2.** Bấm **Quét nhãn bao** cho từng bao bỏ vào thùng | Mỗi bao được cộng vào thùng **của bạn**, cùng mã và lô | Một bao chỉ vào thùng của chính người quét |
+| **3.** Xem **Thùng của tôi** | Mỗi thùng hiện tiến độ bao, ví dụ **12/18**; đủ bao thì thùng tự hoàn tất | Biết còn thiếu bao nào |
+| **4.** Xem **Tổng của tôi** | Số **cái**, số **bao**, số **thùng** của bạn trong ngày | Chỉ tính phần bạn làm, không tính của đồng nghiệp |
+
+**Khi bị từ chối.** Quét nhãn bao mà bạn **chưa mở thùng của mình** cho mã và lô đó thì
+nhận thông báo "bạn chưa có thùng đang mở": hãy quét nhãn thùng trước. Nền tảng không bao giờ
+tự bỏ bao của bạn vào thùng của người khác. Một nhãn đã quét rồi thì bị từ chối và cho biết đã
+quét lúc nào.
+
+**Tab "Tổng theo người" (giám sát).** Tab thứ hai trên cùng màn hình: mỗi Nhân viên một dòng
+— số **cái**, **bao**, **thùng** — cho ngày (hoặc ca) đang chọn. Nút **Xuất CSV** tải đúng
+những số đó để gửi bộ phận lương. Những dòng cũ chưa xác định được người làm (lưu trước khi
+có tính năng này) **không** nằm trong các dòng theo người mà được báo riêng là "chưa gắn người".
+Ai xem được tab này do mã quyền và Đơn vị tổ chức quyết định, như phần còn lại của Sản xuất.
+
+Đường vào cũ — nút khai báo sản lượng (**Declare output**) trên dòng ca ở bảng Bộ phận — vẫn dùng được.
 
 ---
 
