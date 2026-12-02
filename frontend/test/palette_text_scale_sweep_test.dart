@@ -308,6 +308,20 @@ FakeWire _wire() => FakeWire(
       handovers: {_submittedHandover['id'] as String: _submittedHandover},
       // The output declaration (issue #637): one carton two bags into its
       // eighteen, so the sweep judges a populated page.
+      // Output (issue #644) reads the signed-in person's own day, so the Account
+      // is linked to an Employee and the page is the populated one, not the picker.
+      selfEmployeeId: '7',
+      outputsMine: outputsMineJson(
+        shift: outputShiftJson('500'),
+        cartons: [
+          outputCartonJson(
+            'c1',
+            scannedBags: 2,
+            bags: [outputBagJson('b1', cartonId: 'c1'), outputBagJson('b2', cartonId: 'c1')],
+          ),
+        ],
+        totals: {'cartons': 1, 'bags': 2, 'pcs': 200},
+      ),
       outputDeclarations: {
         '500': outputDeclarationJson(
           orgUnitId: '30',
@@ -418,7 +432,7 @@ final List<_Screen> _screens = [
   const _Screen('ShiftHandoverScreen', 'lib/production/shift_handover_screen.dart',
       route: '/production/sections/30/handover/500?date=2026-05-05'),
   const _Screen('OutputDeclarationScreen', 'lib/production/output_declaration_screen.dart',
-      route: '/production/sections/30/outputs/500?date=2026-05-05'),
+      route: '/production/outputs?orgUnitId=30&shiftInstanceId=500&date=2026-05-05'),
   const _Screen('KpiCatalogueScreen', 'lib/kpi/kpi_catalogue_screen.dart', route: '/kpi'),
   const _Screen('KpiReviewScreen', 'lib/kpi/kpi_review_screen.dart', route: '/kpi/review'),
   const _Screen('KpiTargetsScreen', 'lib/kpi/kpi_targets_screen.dart', route: '/kpi/1/targets'),

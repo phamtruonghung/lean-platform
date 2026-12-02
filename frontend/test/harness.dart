@@ -2985,6 +2985,11 @@ class FakeWire {
     this.acknowledgedLatencyMinutes = 95,
     // The Production Module's output declaration.
     Map<String, Map<String, dynamic>>? outputDeclarations,
+    // The per-person reads (issue #644): the signed-in person's day, and the
+    // Section's day per person with its CSV.
+    this.outputsMine,
+    this.outputsSummary,
+    this.outputsCsv = 'employeeId,employeeName,cartons,bags,pcs\r\n',
     this.outputScanStatus = 201,
     this.outputScanMessage = 'This carton tem was already scanned on 2026-05-05',
     this.outputScanCode = 'LABEL_ALREADY_SCANNED',
@@ -3267,6 +3272,18 @@ class FakeWire {
   /// the count is the server's, and the test scripts the answer it wants.
   final Map<String, Map<String, dynamic>> outputDeclarations;
 
+  /// `GET /api/production/outputs/mine` — the person's day, as [outputsMineJson]
+  /// builds it. Reassigned by a test to change what the next read answers (a
+  /// scan does not count bags itself). An Account with no Employee link and no
+  /// `employeeId` in the query is refused 400 `EMPLOYEE_REQUIRED`, as the server
+  /// does.
+  Map<String, dynamic>? outputsMine;
+
+  /// `GET /api/production/outputs/summary` — as [outputsSummaryJson] builds it;
+  /// `format=csv` answers [outputsCsv] instead.
+  Map<String, dynamic>? outputsSummary;
+  String outputsCsv;
+
   /// A write's status and body when it is not a 201. 201 answers the scripted
   /// declaration with the carton the scan touched.
   int outputScanStatus;
@@ -3321,6 +3338,33 @@ class FakeWire {
     // `http.Response(body)` would encode a Vietnamese name as Latin-1 and the
     // client would refuse the body, which is not a failure the app has.
     const jsonHeaders = {'content-type': 'application/json; charset=utf-8'};
+    if (segments.length == 2 && segments[0] == 'outputs' && method == 'GET') {
+      productionReads.add(request.url);
+      if (segments[1] == 'mine') {
+        if (selfEmployeeId == null && request.url.queryParameters['employeeId'] == null) {
+          return http.Response(
+            jsonEncode({'message': 'This Account is not linked to an Employee', 'code': 'EMPLOYEE_REQUIRED'}),
+            400,
+            headers: jsonHeaders,
+          );
+        }
+        final mine = outputsMine;
+        if (mine == null) return http.Response(jsonEncode({'message': 'Not scripted'}), 404);
+        return http.Response(jsonEncode(mine), 200, headers: jsonHeaders);
+      }
+      if (segments[1] == 'summary') {
+        if (request.url.queryParameters['format'] == 'csv') {
+          return http.Response.bytes(
+            [0xEF, 0xBB, 0xBF, ...utf8.encode(outputsCsv)],
+            200,
+            headers: {'content-type': 'text/csv; charset=utf-8'},
+          );
+        }
+        final summary = outputsSummary;
+        if (summary == null) return http.Response(jsonEncode({'message': 'Not scripted'}), 404);
+        return http.Response(jsonEncode(summary), 200, headers: jsonHeaders);
+      }
+    }
     if (segments.length >= 5 &&
         segments[0] == 'sections' &&
         segments[2] == 'shift-instances' &&
@@ -11853,6 +11897,75 @@ Map<String, dynamic> outputDeclarationJson({
     },
   };
 }
+
+/// One shift instance as the per-person reads name it.
+Map<String, dynamic> outputShiftJson(
+  String shiftInstanceId, {
+  String orgUnitId = '30',
+  String productionDate = '2026-05-05',
+  String shiftName = 'Ca 1',
+  String startsAt = '2026-05-05T06:00:00Z',
+  String endsAt = '2026-05-05T14:00:00Z',
+  String status = 'active',
+}) =>
+    {
+      'orgUnitId': orgUnitId,
+      'shiftInstanceId': shiftInstanceId,
+      'siteId': '1',
+      'productionDate': productionDate,
+      'startsAt': startsAt,
+      'endsAt': endsAt,
+      'status': status,
+      'shiftName': shiftName,
+    };
+
+/// `GET /api/production/outputs/mine`, as `output-routes.js` sends it: the
+/// person's cartons and totals, the shift running now (null when none is) and
+/// the day's shifts.
+Map<String, dynamic> outputsMineJson({
+  String date = '2026-05-05',
+  String orgUnitId = '30',
+  String employeeId = '7',
+  String employeeName = 'Nguyễn Văn An',
+  Map<String, dynamic>? shift,
+  List<Map<String, dynamic>>? shifts,
+  List<Map<String, dynamic>> cartons = const <Map<String, dynamic>>[],
+  Map<String, num>? totals,
+}) =>
+    {
+      'date': date,
+      'section': {'id': orgUnitId, 'code': 'SC', 'name': 'Self-Closing'},
+      'employee': {'id': employeeId, 'displayName': employeeName},
+      'shift': shift,
+      'shifts': shifts ?? [?shift],
+      'cartons': cartons,
+      'totals': totals ?? {'cartons': cartons.length, 'bags': 0, 'pcs': 0},
+    };
+
+/// `GET /api/production/outputs/summary`, as `output-routes.js` sends it.
+Map<String, dynamic> outputsSummaryJson({
+  String date = '2026-05-05',
+  String orgUnitId = '30',
+  List<Map<String, dynamic>> rows = const <Map<String, dynamic>>[],
+  Map<String, num> unattributed = const {'cartons': 0, 'bags': 0, 'pcs': 0},
+}) =>
+    {
+      'date': date,
+      'section': {'id': orgUnitId, 'code': 'SC', 'name': 'Self-Closing'},
+      'shift': null,
+      'rows': rows,
+      'unattributed': unattributed,
+    };
+
+/// One Employee's row of the per-person summary.
+Map<String, dynamic> outputsSummaryRowJson(
+  String employeeId,
+  String employeeName, {
+  int cartons = 0,
+  int bags = 0,
+  num pcs = 0,
+}) =>
+    {'employeeId': employeeId, 'employeeName': employeeName, 'cartons': cartons, 'bags': bags, 'pcs': pcs};
 
 /// One carton of an output declaration, as `outputs.js`'s `toCarton` sends it.
 Map<String, dynamic> outputCartonJson(

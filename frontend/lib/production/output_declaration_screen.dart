@@ -1,5 +1,5 @@
-/// One Section's output declaration for one shift instance, at
-/// `/production/sections/:orgUnitId/shift-instances/:shiftInstanceId/outputs`.
+/// Output, at `/production/outputs`: what the signed-in person produced today,
+/// and what their Section produced per person.
 ///
 /// **What the person does here.** Two scans: the carton's tem opens a carton,
 /// and each bag's tem fills one bag of it. Every scan is one tem — the camera
@@ -8,30 +8,43 @@
 /// much the tem holds while only the identity payload says which tem it is, and
 /// the serial is what stops the same physical bag being counted twice.
 ///
-/// **Nothing here counts.** `expectedBags`, `scannedBags`, a carton's `status`
-/// and every timestamp are the server's, rendered as sent: the quantity printed
-/// on a carton decides how many bags it holds, and that division happens once, on
-/// the side that stores the answer (`outputs.js`). What the Screen does with
-/// them is show progress and let the two scan buttons send what the camera read.
+/// **Nothing to know first.** The Screen opens on today, the person's own
+/// Section and the shift running now — all three worked out by the server
+/// (`GET /outputs/mine`). A shift picker appears only when no shift is running.
+/// An Account with no Employee link is asked who it is, once, because the output
+/// is credited to a person (ADR-0071).
 ///
-/// **A refused scan keeps the declaration on screen.** A duplicate tem, a bag of
-/// another batch, a carton already full: each is refused with the record's own
-/// sentence, shown above the cartons rather than replacing them — the box the
+/// **Nothing here counts.** `expectedBags`, `scannedBags`, a carton's `status`,
+/// the day's totals and every timestamp are the server's, rendered as sent. What
+/// the Screen does with them is show progress and let the two scan buttons send
+/// what the camera read.
+///
+/// **A refused scan keeps the day on screen.** A duplicate tem, a bag of another
+/// batch, a carton already full, a colleague's carton: each is refused with a
+/// sentence shown above the cartons rather than replacing them — the box the
 /// person is holding is still the one they are working on.
+///
+/// The second tab is the supervisor's: the Section's day per person, and the
+/// same table as a CSV for payroll.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/app_localizations.dart';
+import '../people/people.dart' show Employee;
 import '../status_tone.dart';
 import '../theme.dart';
 import '../widgets/app_banner.dart';
 import '../widgets/app_camera_scan.dart';
+import '../widgets/app_date_field.dart';
 import '../widgets/app_detail_section.dart';
+import '../widgets/app_filter_row.dart';
 import '../widgets/app_page_frame.dart';
 import '../widgets/app_page_header.dart';
+import '../widgets/app_search_field.dart';
 import '../widgets/app_stat_tile.dart';
+import '../widgets/app_table.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/failure_state.dart';
 import '../widgets/skeleton_list.dart';
@@ -40,15 +53,8 @@ import 'handover_format.dart';
 import 'output_declaration.dart';
 import 'output_declaration_bloc.dart';
 
-class OutputDeclarationScreen extends StatelessWidget {
-  const OutputDeclarationScreen({
-    super.key,
-    required this.orgUnitId,
-    required this.shiftInstanceId,
-  });
-
-  final String orgUnitId;
-  final String shiftInstanceId;
+class OutputDeclarationScreen extends StatefulWidget {
+  const OutputDeclarationScreen({super.key});
 
   static const double maxWidth = 1100;
 
@@ -61,12 +67,53 @@ class OutputDeclarationScreen extends StatelessWidget {
   static const ValueKey<String> scanBagKey = ValueKey<String>('output-declaration-scan-bag');
   static const ValueKey<String> emptyKey = ValueKey<String>('output-declaration-empty');
   static const ValueKey<String> summaryKey = ValueKey<String>('output-declaration-summary');
+  static const ValueKey<String> totalPiecesKey = ValueKey<String>('output-declaration-total-pieces');
+  static const ValueKey<String> totalBagsKey = ValueKey<String>('output-declaration-total-bags');
+  static const ValueKey<String> totalCartonsKey = ValueKey<String>('output-declaration-total-cartons');
+  static const ValueKey<String> tabMineKey = ValueKey<String>('output-declaration-tab-mine');
+  static const ValueKey<String> tabByPersonKey = ValueKey<String>('output-declaration-tab-by-person');
+  static const ValueKey<String> shiftPickerKey = ValueKey<String>('output-declaration-shift-picker');
+  static const ValueKey<String> changePersonKey = ValueKey<String>('output-declaration-change-person');
+  static const ValueKey<String> creditedToKey = ValueKey<String>('output-declaration-credited-to');
+  static const ValueKey<String> byPersonKey = ValueKey<String>('output-declaration-by-person');
+  static const ValueKey<String> byPersonEmptyKey = ValueKey<String>('output-declaration-by-person-empty');
+  static const ValueKey<String> byPersonFailedKey = ValueKey<String>('output-declaration-by-person-failed');
+  static const ValueKey<String> unattributedKey = ValueKey<String>('output-declaration-unattributed');
+  static const ValueKey<String> exportCsvKey = ValueKey<String>('output-declaration-export-csv');
+  static const ValueKey<String> exportedKey = ValueKey<String>('output-declaration-exported');
 
   static ValueKey<String> cartonKey(String id) => ValueKey<String>('output-declaration-carton-$id');
   static ValueKey<String> cartonProgressKey(String id) =>
       ValueKey<String>('output-declaration-carton-$id-progress');
   static ValueKey<String> cartonStatusKey(String id) => ValueKey<String>('output-declaration-carton-$id-status');
   static ValueKey<String> bagKey(String id) => ValueKey<String>('output-declaration-bag-$id');
+  static ValueKey<String> personRowKey(String employeeId) =>
+      ValueKey<String>('output-declaration-person-$employeeId');
+
+  @override
+  State<OutputDeclarationScreen> createState() => _OutputDeclarationScreenState();
+}
+
+class _OutputDeclarationScreenState extends State<OutputDeclarationScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 2, vsync: this)..addListener(_onTab);
+
+  void _onTab() {
+    if (_tabs.indexIsChanging) return;
+    setState(() {});
+    if (_tabs.index == 1) {
+      final state = context.read<OutputDeclarationBloc>().state;
+      if (state is OutputDeclarationLoaded && state.summary == null && !state.summaryLoading) {
+        context.read<OutputDeclarationBloc>().add(const OutputSummaryRequested());
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,13 +121,11 @@ class OutputDeclarationScreen extends StatelessWidget {
       builder: (context, state) => switch (state) {
         OutputDeclarationLoading() => const Center(child: SkeletonList()),
         OutputDeclarationUnavailable(message: final message) => PlatformFailureState(
-            key: failedKey,
+            key: OutputDeclarationScreen.failedKey,
             title: AppLocalizations.of(context).outputDeclarationUnavailable,
             message: message,
-            retryKey: retryKey,
-            onRetry: () => context.read<OutputDeclarationBloc>().add(
-                  OutputDeclarationStarted(orgUnitId: orgUnitId, shiftInstanceId: shiftInstanceId),
-                ),
+            retryKey: OutputDeclarationScreen.retryKey,
+            onRetry: () => context.read<OutputDeclarationBloc>().add(const OutputDeclarationReloaded()),
           ),
         OutputDeclarationLoaded loaded => _loaded(context, loaded),
       },
@@ -89,94 +134,395 @@ class OutputDeclarationScreen extends StatelessWidget {
 
   Widget _loaded(BuildContext context, OutputDeclarationLoaded state) {
     final l10n = AppLocalizations.of(context);
-    final declaration = state.declaration;
-    final shift = declaration.shift;
+    final mine = state.mine;
+    final description = [
+      if (state.summaryDate != null) state.summaryDate!,
+      if (mine?.section != null) mine!.section!.name,
+    ].join(' · ');
     return KeyedSubtree(
-      key: loadedKey,
+      key: OutputDeclarationScreen.loadedKey,
       child: Center(
         child: AppPageFrame(
-          maxWidth: maxWidth,
+          maxWidth: OutputDeclarationScreen.maxWidth,
           child: ListView(
             padding: const EdgeInsets.all(Spacing.lg),
             children: [
-              AppPageHeader(
-                title: l10n.outputDeclarationTitle,
-                description: [
-                  if (shift.productionDate.isNotEmpty) shift.productionDate,
-                  '${formatClock(shift.startsAt)}–${formatClock(shift.endsAt)}',
-                ].join(' · '),
+              AppPageHeader(title: l10n.outputDeclarationTitle, description: description.isEmpty ? null : description),
+              const SizedBox(height: Spacing.md),
+              _Who(state: state),
+              const SizedBox(height: Spacing.md),
+              AppDateField(
+                name: 'output-day',
+                label: l10n.outputDay,
+                value: state.summaryDate,
+                onChanged: (date) => context.read<OutputDeclarationBloc>().add(OutputDateChanged(date)),
               ),
-              const SizedBox(height: Spacing.lg),
-              _ScanButtons(state: state),
-              if (state.refusal != null) ...[
-                const SizedBox(height: Spacing.md),
-                AppBanner(
-                  key: refusalKey,
-                  tone: StatusTone.danger,
-                  message: state.refusal!,
-                ),
-              ],
-              if (state.completedCartonId != null) ...[
-                const SizedBox(height: Spacing.md),
-                AppBanner(
-                  key: completedKey,
-                  tone: StatusTone.success,
-                  message: l10n.outputDeclarationCartonComplete,
-                ),
-              ],
-              const SizedBox(height: Spacing.lg),
-              _Summary(state: state),
-              const SizedBox(height: Spacing.lg),
-              AppDetailSection(
-                title: l10n.outputDeclarationCartons,
-                children: [
-                  if (declaration.cartons.isEmpty)
-                    PlatformEmptyState.noneExist(
-                      key: emptyKey,
-                      title: l10n.outputDeclarationNothingDeclared,
-                      message: l10n.outputDeclarationNothingDeclaredBody,
-                    )
-                  else
-                    for (final carton in declaration.cartons) _CartonCard(carton: carton),
+              const SizedBox(height: Spacing.md),
+              TabBar(
+                controller: _tabs,
+                tabs: [
+                  Tab(key: OutputDeclarationScreen.tabMineKey, text: l10n.outputTabMine),
+                  Tab(key: OutputDeclarationScreen.tabByPersonKey, text: l10n.outputTabByPerson),
                 ],
               ),
+              const SizedBox(height: Spacing.lg),
+              if (_tabs.index == 0) ..._mineTab(context, state) else ..._byPersonTab(context, state),
             ],
           ),
         ),
       ),
     );
   }
+
+  List<Widget> _mineTab(BuildContext context, OutputDeclarationLoaded state) {
+    final l10n = AppLocalizations.of(context);
+    final mine = state.mine;
+    if (mine == null) return const [];
+    final totals = mine.totals;
+    return [
+      _ShiftLine(state: state),
+      const SizedBox(height: Spacing.md),
+      _ScanButtons(state: state),
+      if (state.refusal != null) ...[
+        const SizedBox(height: Spacing.md),
+        AppBanner(
+          key: OutputDeclarationScreen.refusalKey,
+          tone: StatusTone.danger,
+          message: _refusalText(l10n, state),
+        ),
+      ],
+      if (state.completedCartonId != null) ...[
+        const SizedBox(height: Spacing.md),
+        AppBanner(
+          key: OutputDeclarationScreen.completedKey,
+          tone: StatusTone.success,
+          message: l10n.outputDeclarationCartonComplete,
+        ),
+      ],
+      const SizedBox(height: Spacing.lg),
+      Text(l10n.outputMyTotals, style: Theme.of(context).textTheme.titleSmall),
+      const SizedBox(height: Spacing.sm),
+      Wrap(
+        key: OutputDeclarationScreen.summaryKey,
+        spacing: Spacing.sm,
+        runSpacing: Spacing.sm,
+        children: [
+          AppStatTile(
+            key: OutputDeclarationScreen.totalPiecesKey,
+            label: l10n.outputDeclarationPieces,
+            figure: _quantity(totals.pcs),
+          ),
+          AppStatTile(
+            key: OutputDeclarationScreen.totalBagsKey,
+            label: l10n.outputDeclarationBags,
+            figure: '${totals.bags}',
+          ),
+          AppStatTile(
+            key: OutputDeclarationScreen.totalCartonsKey,
+            label: l10n.outputDeclarationCartons,
+            figure: '${totals.cartons}',
+          ),
+        ],
+      ),
+      const SizedBox(height: Spacing.lg),
+      AppDetailSection(
+        title: l10n.outputMyCartons,
+        children: [
+          if (mine.cartons.isEmpty)
+            PlatformEmptyState.noneExist(
+              key: OutputDeclarationScreen.emptyKey,
+              title: l10n.outputDeclarationNothingDeclared,
+              message: l10n.outputDeclarationNothingDeclaredBody,
+            )
+          else
+            for (final carton in mine.cartons) _CartonCard(carton: carton),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _byPersonTab(BuildContext context, OutputDeclarationLoaded state) {
+    final l10n = AppLocalizations.of(context);
+    final shifts = state.mine?.shifts ?? const <OutputShift>[];
+    final summary = state.summary;
+    if (state.orgUnitId == null || state.summaryDate == null) {
+      return [
+        PlatformEmptyState.noneExist(
+          key: OutputDeclarationScreen.byPersonEmptyKey,
+          title: l10n.outputTabByPerson,
+          message: l10n.outputSummaryNoSection,
+        ),
+      ];
+    }
+    return [
+      AppFilterRow(
+        children: [
+          if (shifts.isNotEmpty)
+            SizedBox(
+              width: 280,
+              child: DropdownButtonFormField<String?>(
+                key: ValueKey<String>('output-summary-shift-${state.summaryShiftInstanceId ?? ''}'),
+                initialValue: state.summaryShiftInstanceId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: l10n.outputShift,
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+                items: [
+                  DropdownMenuItem<String?>(value: null, child: Text(l10n.outputAllShifts)),
+                  for (final shift in shifts)
+                    DropdownMenuItem<String?>(
+                      value: shift.shiftInstanceId,
+                      child: Text(_shiftLabel(l10n, shift), overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (id) => context
+                    .read<OutputDeclarationBloc>()
+                    .add(OutputSummaryRequested(shiftInstanceId: id)),
+              ),
+            ),
+          OutlinedButton.icon(
+            key: OutputDeclarationScreen.exportCsvKey,
+            onPressed: state.csvBusy || summary == null
+                ? null
+                : () => context.read<OutputDeclarationBloc>().add(const OutputCsvRequested()),
+            icon: const Icon(Icons.download_outlined),
+            label: Text(l10n.outputExportCsv),
+          ),
+        ],
+      ),
+      if (state.csvFilename != null) ...[
+        const SizedBox(height: Spacing.md),
+        AppBanner(
+          key: OutputDeclarationScreen.exportedKey,
+          tone: StatusTone.success,
+          message: l10n.outputExported(state.csvFilename!),
+        ),
+      ],
+      if (state.csvError != null) ...[
+        const SizedBox(height: Spacing.md),
+        AppBanner(tone: StatusTone.danger, message: state.csvError!),
+      ],
+      const SizedBox(height: Spacing.lg),
+      if (state.summaryError != null)
+        PlatformFailureState(
+          key: OutputDeclarationScreen.byPersonFailedKey,
+          title: l10n.outputSummaryUnavailable,
+          message: state.summaryError!,
+          onRetry: () => context
+              .read<OutputDeclarationBloc>()
+              .add(const OutputSummaryRequested(keepShift: true)),
+        )
+      else if (summary == null)
+        const Center(child: SkeletonList())
+      else ...[
+        if (summary.rows.isEmpty)
+          PlatformEmptyState.noneExist(
+            key: OutputDeclarationScreen.byPersonEmptyKey,
+            title: l10n.outputTabByPerson,
+            message: l10n.outputSummaryEmpty,
+          )
+        else
+          _SummaryTable(summary: summary),
+        if (summary.unattributed.cartons > 0 || summary.unattributed.bags > 0 || summary.unattributed.pcs > 0) ...[
+          const SizedBox(height: Spacing.lg),
+          AppBanner(
+            key: OutputDeclarationScreen.unattributedKey,
+            tone: StatusTone.warning,
+            title: l10n.outputUnattributedTitle,
+            message: l10n.outputUnattributedBody(
+              summary.unattributed.cartons,
+              summary.unattributed.bags,
+              _quantity(summary.unattributed.pcs),
+            ),
+          ),
+        ],
+      ],
+    ];
+  }
 }
 
-/// The two acts, and what they mean.
-class _ScanButtons extends StatelessWidget {
-  const _ScanButtons({required this.state});
+/// A refusal in the reader's language when the Screen knows the code, and in the
+/// server's own words when it does not.
+String _refusalText(AppLocalizations l10n, OutputDeclarationLoaded state) =>
+    switch (state.refusalCode) {
+      'EMPLOYEE_REQUIRED' => l10n.outputErrorEmployeeRequired,
+      'EMPLOYEE_INVALID' => l10n.outputErrorEmployeeInvalid,
+      'NO_OPEN_CARTON_FOR_EMPLOYEE' => l10n.outputErrorNoOpenCartonForEmployee,
+      'CARTON_OF_ANOTHER_EMPLOYEE' => l10n.outputErrorCartonOfAnotherEmployee,
+      _ => state.refusal!,
+    };
+
+String _shiftLabel(AppLocalizations l10n, OutputShift shift) => l10n.outputShiftLine(
+      shift.shiftName ?? shift.productionDate,
+      '${formatClock(shift.startsAt)}–${formatClock(shift.endsAt)}',
+    );
+
+/// A quantity as a whole number when it is one (`1800`, not `1800.0`), and as
+/// the label wrote it otherwise.
+String _quantity(num? value) {
+  if (value == null) return '—';
+  return value == value.roundToDouble() ? value.toStringAsFixed(0) : '$value';
+}
+
+/// Whose output this is: nothing for a linked Account, the person picker for one
+/// with no Employee link.
+class _Who extends StatelessWidget {
+  const _Who({required this.state});
+
+  final OutputDeclarationLoaded state;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.accountLinked) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final bloc = context.read<OutputDeclarationBloc>();
+    final employee = state.employee;
+    if (employee != null) {
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              l10n.outputCreditedTo(employee.displayName),
+              key: OutputDeclarationScreen.creditedToKey,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          TextButton(
+            key: OutputDeclarationScreen.changePersonKey,
+            onPressed: () => bloc.add(const OutputEmployeeCleared()),
+            child: Text(l10n.outputChangePerson),
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.outputPickEmployeeBody),
+        const SizedBox(height: Spacing.sm),
+        AppSearchField<Employee>(
+          name: 'output-employee',
+          label: l10n.outputPickEmployeeTitle,
+          value: null,
+          onChanged: (_) {},
+          onSelected: (picked) => bloc.add(
+            OutputEmployeePicked(OutputEmployee(id: picked.id, displayName: picked.displayName)),
+          ),
+          fetchSuggestions: bloc.searchEmployees,
+          suggestionBuilder: (context, employee) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.sm),
+            child: Text('${employee.displayName} · ${employee.employeeNo}', overflow: TextOverflow.ellipsis),
+          ),
+          idOf: (employee) => employee.id,
+          displayStringFor: (employee) => employee.displayName,
+        ),
+      ],
+    );
+  }
+}
+
+/// The shift a scan is written to — or, when none is running, the picker.
+class _ShiftLine extends StatelessWidget {
+  const _ShiftLine({required this.state});
 
   final OutputDeclarationLoaded state;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final busy = state.isMutating;
-    return Wrap(
-      spacing: Spacing.sm,
-      runSpacing: Spacing.xs,
+    final mine = state.mine!;
+    final running = mine.shift;
+    if (state.pinnedShiftInstanceId != null || running != null) {
+      final id = state.pinnedShiftInstanceId ?? running!.shiftInstanceId;
+      OutputShift? shift = running?.shiftInstanceId == id ? running : null;
+      for (final candidate in mine.shifts) {
+        if (candidate.shiftInstanceId == id) shift = candidate;
+      }
+      if (shift == null) return const SizedBox.shrink();
+      return Text(
+        '${l10n.outputShift}: ${_shiftLabel(l10n, shift)}',
+        style: Theme.of(context).textTheme.bodyMedium,
+      );
+    }
+    if (mine.shifts.isEmpty) return Text(l10n.outputNoShifts);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FilledButton.icon(
-          key: OutputDeclarationScreen.scanCartonKey,
-          onPressed: busy ? null : () => _scanCarton(context),
-          icon: const Icon(Icons.inventory_2_outlined),
-          label: Text(l10n.outputDeclarationScanCarton),
-        ),
-        OutlinedButton.icon(
-          key: OutputDeclarationScreen.scanBagKey,
-          onPressed: busy ? null : () => _scanBag(context),
-          icon: const Icon(Icons.qr_code_scanner),
-          label: Text(l10n.outputDeclarationScanBag),
+        Text(l10n.outputNoShiftRunning),
+        const SizedBox(height: Spacing.sm),
+        DropdownButtonFormField<String>(
+          key: OutputDeclarationScreen.shiftPickerKey,
+          initialValue: state.chosenShiftInstanceId,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: l10n.outputShift, border: const OutlineInputBorder()),
+          items: [
+            for (final shift in mine.shifts)
+              DropdownMenuItem<String>(
+                value: shift.shiftInstanceId,
+                child: Text(_shiftLabel(l10n, shift), overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: (id) {
+            if (id != null) context.read<OutputDeclarationBloc>().add(OutputShiftChosen(id));
+          },
         ),
       ],
     );
   }
+}
+
+/// The two acts, as one big button each: a thumb's width, not a toolbar's.
+class _ScanButtons extends StatelessWidget {
+  const _ScanButtons({required this.state});
+
+  final OutputDeclarationLoaded state;
+
+  static const double buttonHeight = 72;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    // Nowhere to write until a Section and a shift are known.
+    final ready = !state.isMutating && state.orgUnitId != null && state.shiftInstanceId != null;
+    final shape = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size.fromHeight(buttonHeight)),
+      textStyle: WidgetStatePropertyAll(Theme.of(context).textTheme.titleMedium),
+    );
+    return Wrap(
+      spacing: Spacing.sm,
+      runSpacing: Spacing.sm,
+      children: [
+        for (final button in [
+          FilledButton.icon(
+            key: OutputDeclarationScreen.scanCartonKey,
+            style: shape,
+            onPressed: ready ? () => _scanCarton(context) : null,
+            icon: const Icon(Icons.inventory_2_outlined, size: 28),
+            label: Text(l10n.outputDeclarationScanCarton),
+          ),
+          OutlinedButton.icon(
+            key: OutputDeclarationScreen.scanBagKey,
+            style: shape,
+            onPressed: ready ? () => _scanBag(context) : null,
+            icon: const Icon(Icons.qr_code_scanner, size: 28),
+            label: Text(l10n.outputDeclarationScanBag),
+          ),
+        ])
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 240),
+            child: SizedBox(
+              width: _half(MediaQuery.sizeOf(context).width),
+              child: button,
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Two buttons side by side on a wide page, one under the other on a phone.
+  static double _half(double width) => width >= 720 ? 340 : width - Spacing.lg * 2;
 
   Future<void> _scanCarton(BuildContext context) async {
     final codes = await AppCameraScan.readPair(context);
@@ -188,41 +534,42 @@ class _ScanButtons extends StatelessWidget {
     final codes = await AppCameraScan.readPair(context);
     if (codes == null || codes.isEmpty || !context.mounted) return;
     // The carton is not named: the server matches the bag's mã and lô to the
-    // oldest open carton of the shift, which is the same rule the floor follows.
+    // oldest open carton of this person's, the same rule the floor follows.
     context.read<OutputDeclarationBloc>().add(BagScanSubmitted(codes: codes));
   }
 }
 
-/// The totals across the shift's declaration, as the server summed them.
-class _Summary extends StatelessWidget {
-  const _Summary({required this.state});
+/// The supervisor's table: one row per Employee, as the server summed them.
+class _SummaryTable extends StatelessWidget {
+  const _SummaryTable({required this.summary});
 
-  final OutputDeclarationLoaded state;
+  final OutputByPerson summary;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final summary = state.declaration.summary;
-    return Wrap(
-      key: OutputDeclarationScreen.summaryKey,
-      spacing: Spacing.sm,
-      runSpacing: Spacing.sm,
+    final columns = [
+      AppTableColumn(l10n.outputSummaryEmployee, flex: 3),
+      AppTableColumn(l10n.outputDeclarationCartons, width: 96, align: AppColumnAlign.end),
+      AppTableColumn(l10n.outputDeclarationBags, width: 96, align: AppColumnAlign.end),
+      AppTableColumn(l10n.outputDeclarationPieces, width: 120, align: AppColumnAlign.end),
+    ];
+    return Column(
+      key: OutputDeclarationScreen.byPersonKey,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppStatTile(
-          label: l10n.outputDeclarationCartons,
-          figure: '${summary.completeCartons} / ${summary.cartons}',
-          caption: l10n.outputDeclarationCompleteCartons,
-        ),
-        AppStatTile(
-          label: l10n.outputDeclarationBags,
-          figure: '${summary.scannedBags} / ${summary.expectedBags}',
-          caption: l10n.outputDeclarationBagsScanned,
-        ),
-        AppStatTile(
-          label: l10n.outputDeclarationDeclaredQuantity,
-          figure: summary.declaredQuantity.toStringAsFixed(0),
-          caption: l10n.outputDeclarationPieces,
-        ),
+        AppTableHeader(columns: columns),
+        for (final row in summary.rows)
+          AppTableRow(
+            key: OutputDeclarationScreen.personRowKey(row.employeeId),
+            columns: columns,
+            cells: [
+              Text(row.employeeName, overflow: TextOverflow.ellipsis),
+              Text('${row.totals.cartons}', style: AppTableRow.numberStyle(context)),
+              Text('${row.totals.bags}', style: AppTableRow.numberStyle(context)),
+              Text(_quantity(row.totals.pcs), style: AppTableRow.numberStyle(context)),
+            ],
+          ),
       ],
     );
   }
@@ -277,8 +624,6 @@ class _CartonCard extends StatelessWidget {
               [
                 '${_quantity(carton.declaredQuantity)} ${carton.uom}',
                 if (carton.warehouseCode != null) l10n.outputDeclarationWarehouse(carton.warehouseCode!),
-                if (carton.openedByDisplayName != null)
-                  l10n.outputDeclarationOpenedBy(carton.openedByDisplayName!),
                 l10n.outputDeclarationOpenedAt(formatClock(carton.openedAt)),
               ].join(' · '),
               style: muted,
@@ -315,12 +660,5 @@ class _CartonCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  /// A quantity as a whole number when it is one (`1800`, not `1800.0`), and as
-  /// the label wrote it otherwise.
-  static String _quantity(num? value) {
-    if (value == null) return '—';
-    return value == value.roundToDouble() ? value.toStringAsFixed(0) : '$value';
   }
 }

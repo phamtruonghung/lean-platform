@@ -698,6 +698,17 @@ const List<Destination> platformDestinations = [
     path: Routes.production,
     group: DestinationGroupNames.production,
   ),
+  // Output (issue #644): what a person produced, credited to them. Its own
+  // entry beside the handover because it is a different record — labour, not a
+  // shift boundary — and an operator should find it without knowing what a
+  // shift instance is. `/production/outputs` does not sit under
+  // `/production/sections`, so each entry lights only its own addresses.
+  Destination(
+    label: 'Output',
+    icon: Icons.inventory_2_outlined,
+    path: Routes.outputs,
+    group: DestinationGroupNames.production,
+  ),
   // Approvals and Accounts administer the Platform itself — who may sign in,
   // and what they may reach — rather than the plant's workforce, so they sit
   // under Administration rather than People (#100, ADR-0020).
@@ -784,6 +795,7 @@ const Map<String, String> destinationPermissions = {
   Routes.injuryTypes: 'SAF_INJURY_TYPES_MAINTAIN',
   Routes.bodyParts: 'SAF_BODY_PARTS_MAINTAIN',
   Routes.production: 'PRD_HANDOVER_DISPLAY',
+  Routes.outputs: 'PRD_OUTPUT_DISPLAY',
   Routes.approvals: 'ADM_APPROVALS_DISPLAY',
   Routes.accounts: 'ADM_ACCOUNTS_DISPLAY',
   Routes.roles: rolesPermission,

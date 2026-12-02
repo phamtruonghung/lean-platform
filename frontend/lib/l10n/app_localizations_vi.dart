@@ -9101,11 +9101,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get titleOutputDeclaration => 'Khai báo sản lượng';
 
   @override
-  String get outputDeclarationTitle => 'Khai báo sản lượng';
+  String get outputDeclarationTitle => 'Sản lượng';
 
   @override
-  String get outputDeclarationUnavailable =>
-      'Không đọc được khai báo của ca này';
+  String get outputDeclarationUnavailable => 'Không đọc được sản lượng của bạn';
 
   @override
   String get outputDeclarationScanCarton => 'Quét nhãn thùng';
@@ -9132,7 +9131,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get outputDeclarationPieces => 'Chiếc';
 
   @override
-  String get outputDeclarationNothingDeclared => 'Chưa khai báo thùng nào';
+  String get outputDeclarationNothingDeclared => 'Chưa quét thùng nào';
 
   @override
   String get outputDeclarationNothingDeclaredBody =>
@@ -9189,4 +9188,101 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get cameraPairOneOfTwo =>
       'Đã đọc 1 trong 2 mã — giữ yên để đọc mã còn lại.';
+
+  @override
+  String get navOutput => 'Sản lượng';
+
+  @override
+  String get outputTabMine => 'Của tôi';
+
+  @override
+  String get outputTabByPerson => 'Tổng theo người';
+
+  @override
+  String get outputDay => 'Ngày';
+
+  @override
+  String get outputShift => 'Ca';
+
+  @override
+  String outputShiftLine(String name, String span) {
+    return '$name · $span';
+  }
+
+  @override
+  String get outputNoShiftRunning =>
+      'Hiện không có ca nào đang chạy. Hãy chọn ca bạn đang làm.';
+
+  @override
+  String get outputNoShifts => 'Ngày này Công đoạn này không có ca nào.';
+
+  @override
+  String get outputPickEmployeeTitle => 'Bạn là ai?';
+
+  @override
+  String get outputPickEmployeeBody =>
+      'Tài khoản này chưa gắn với nhân viên nào. Hãy chọn chính bạn để sản lượng được ghi cho bạn.';
+
+  @override
+  String outputCreditedTo(String name) {
+    return 'Sản lượng được ghi cho $name';
+  }
+
+  @override
+  String get outputChangePerson => 'Đổi người';
+
+  @override
+  String get outputMyCartons => 'Thùng của tôi';
+
+  @override
+  String get outputMyTotals => 'Trong ngày của tôi';
+
+  @override
+  String get outputSummaryEmployee => 'Nhân viên';
+
+  @override
+  String get outputAllShifts => 'Cả ngày';
+
+  @override
+  String get outputSummaryEmpty =>
+      'Ngày này chưa có sản lượng nào được khai báo.';
+
+  @override
+  String get outputSummaryNoSection =>
+      'Hãy chọn bạn là ai trước: Công đoạn được xác định theo nhân viên.';
+
+  @override
+  String get outputSummaryUnavailable => 'Không đọc được bảng tổng';
+
+  @override
+  String get outputUnattributedTitle => 'Chưa ghi cho ai';
+
+  @override
+  String outputUnattributedBody(int cartons, int bags, String pieces) {
+    return 'Lưu trước khi sản lượng được ghi cho từng người: $cartons thùng, $bags bao, $pieces chiếc.';
+  }
+
+  @override
+  String get outputExportCsv => 'Xuất CSV';
+
+  @override
+  String outputExported(String filename) {
+    return 'Đã lưu $filename';
+  }
+
+  @override
+  String get outputErrorEmployeeRequired =>
+      'Hãy chọn sản lượng này ghi cho ai trước khi quét.';
+
+  @override
+  String get outputErrorEmployeeInvalid =>
+      'Nhân viên này không tồn tại hoặc đã nghỉ việc.';
+
+  @override
+  String get outputErrorNoOpenCartonForEmployee =>
+      'Bạn chưa có thùng nào đang mở của mã và lô này. Hãy quét nhãn thùng trước.';
+
+  @override
+  String get outputErrorCartonOfAnotherEmployee =>
+      'Thùng này thuộc về nhân viên khác.';
 }
