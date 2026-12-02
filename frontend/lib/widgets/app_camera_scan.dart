@@ -184,6 +184,14 @@ class AppCameraScanButton extends StatelessWidget {
 /// `S<serial>` when the small symbol did not resolve (ADR-0070).
 ///
 /// `Close` is the one way out that changes nothing, and it is always on screen.
+///
+/// **This dialog asks the page before it asks the camera, too.** On plain
+/// `http` the browser removes `navigator.mediaDevices` entirely, and both
+/// cameras below report that as `unsupported` — the same code they use for a
+/// browser too old to have media capture at all. `initState` reads
+/// `cameraAvailability` first, so an insecure page is told which address does
+/// work instead of being shown a preview that can never open, and the
+/// `unsupported` fallback names the cause that actually holds.
 class CameraPairScanDialog extends StatefulWidget {
   const CameraPairScanDialog({super.key, this.frames});
 
@@ -210,9 +218,11 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
 
   StreamSubscription<List<String>>? _frames;
 
-  /// Why the camera could not be used — `permission`, `unsupported` or
-  /// `failed`, the three answers [CameraScanDialog] gives.
-  String? _refusal;
+  /// Why the camera could not be used — the same three answers
+  /// [CameraScanDialog] gives, and read from the page itself before any camera
+  /// is constructed. Once it is set the dialog shows `_describe`'s words in its
+  /// own frame and keeps no preview at all.
+  _CameraRefusal? _refusal;
 
   /// The distinct payloads read so far, in the order the camera read them.
   final List<String> _codes = <String>[];
@@ -227,6 +237,16 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
     final frames = widget.frames;
     if (frames != null) {
       _frames = frames.listen(_collect);
+      return;
+    }
+    // The page is asked before the camera is — the same pre-check
+    // [CameraScanDialog] makes, for the same reason: both cameras below answer
+    // an insecure page with the same `unsupported` code they use for an old
+    // browser. A refusal here builds no camera at all, so there is no permission
+    // prompt and no black preview on a page that can never open one.
+    final refusal = _probeRefusal(cameraAvailability);
+    if (refusal != null) {
+      _refusal = refusal;
       return;
     }
     if (temCameraSupported) {
@@ -250,7 +270,7 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
     final camera = await openTemCamera(
       onRead: _collect,
       onFailure: (code) {
-        if (mounted && !_returned) setState(() => _refusal = code);
+        if (mounted && !_returned) setState(() => _refusal = _refusalFrom(code));
       },
     );
     if (!mounted) {
@@ -303,11 +323,55 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = _catalogue(context);
+    final refusal = _refusal;
     final pair = LabelPair.read(_codes);
+    // A refused page gets the words for the cause, in the dialog's own frame —
+    // no preview box at all, so nothing on screen looks like a camera that is
+    // about to open. Same shape as [CameraScanDialog].
+    final (title, description) = refusal == null
+        ? (
+            l10n?.cameraPairTitle ?? 'Scan a tem',
+            l10n?.cameraPairPointAtTem ?? 'Hold the phone over the tem until both codes are read.',
+          )
+        : _describe(refusal, l10n);
+    final Widget? body = refusal != null
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                key: CameraPairScanDialog.previewKey,
+                height: 240,
+                child: Semantics(
+                  label: l10n?.cameraPairTitle ?? 'Scan a tem',
+                  child: _preview(l10n),
+                ),
+              ),
+              const SizedBox(height: Spacing.sm),
+              Text(
+                pair.fields == null
+                    ? (l10n?.cameraPairNothingRead ?? 'No code read yet.')
+                    : (l10n?.cameraPairOneOfTwo ??
+                        'One of the two codes read — hold still for the other.'),
+                key: CameraPairScanDialog.progressKey,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              for (final code in _codes)
+                Padding(
+                  padding: const EdgeInsets.only(top: Spacing.xxs),
+                  child: Text(
+                    code,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                ),
+            ],
+          );
     return AppDialog(
-      title: l10n?.cameraPairTitle ?? 'Scan a tem',
-      description: l10n?.cameraPairPointAtTem ??
-          'Hold the phone over the tem until both codes are read.',
+      title: title,
+      description: description,
       size: AppDialogSize.picker,
       actions: [
         AppDialogAction(
@@ -317,45 +381,11 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            key: CameraPairScanDialog.previewKey,
-            height: 240,
-            child: Semantics(
-              label: l10n?.cameraPairTitle ?? 'Scan a tem',
-              child: _preview(l10n),
-            ),
-          ),
-          const SizedBox(height: Spacing.sm),
-          Text(
-            pair.fields == null
-                ? (l10n?.cameraPairNothingRead ?? 'No code read yet.')
-                : (l10n?.cameraPairOneOfTwo ??
-                    'One of the two codes read — hold still for the other.'),
-            key: CameraPairScanDialog.progressKey,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          for (final code in _codes)
-            Padding(
-              padding: const EdgeInsets.only(top: Spacing.xxs),
-              child: Text(
-                code,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-              ),
-            ),
-        ],
-      ),
+      child: body,
     );
   }
 
   Widget _preview(AppLocalizations? l10n) {
-    final refusal = _refusal;
-    if (refusal != null) return _refused(l10n, refusal);
     final camera = _camera;
     if (camera != null) return camera.view;
     final controller = _controller;
@@ -367,40 +397,35 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
           for (final barcode in capture.barcodes)
             if (barcode.rawValue != null) barcode.rawValue!,
         ]),
-        errorBuilder: (context, error) => _refused(l10n, _refusalCode(error)),
+        errorBuilder: (context, error) => _refused(l10n, _refusalForError(error)),
       );
     }
     // A test's frames, or the camera still opening: nothing to show yet.
     return const SizedBox.expand();
   }
 
-  static String _refusalCode(MobileScannerException error) => switch (error.errorCode) {
-        MobileScannerErrorCode.permissionDenied => 'permission',
-        MobileScannerErrorCode.unsupported => 'unsupported',
-        _ => 'failed',
+  /// The refusal a package error means. `unsupported` is the coarse one — the
+  /// package cannot tell an insecure page from an old browser — so the probe
+  /// decides which sentence is true, exactly as [CameraScanDialog] does.
+  static _CameraRefusal _refusalForError(MobileScannerException error) => switch (error.errorCode) {
+        MobileScannerErrorCode.permissionDenied => _CameraRefusal.refused,
+        MobileScannerErrorCode.unsupported =>
+          _probeRefusal(cameraAvailability) ?? _CameraRefusal.oldBrowser,
+        _ => _CameraRefusal.refused,
       };
 
-  /// What a person sees instead of a preview when the camera cannot be used.
-  /// The same three answers [CameraScanDialog] gives, for the same reasons.
-  Widget _refused(AppLocalizations? l10n, String code) {
-    final (title, message) = switch (code) {
-      'unsupported' => (
-          l10n?.cameraScanUnsupportedTitle ?? 'This browser cannot read a code with the camera',
-          l10n?.cameraScanUnsupportedBrowserBody ??
-              'This browser is too old to give a page the camera. Type the code '
-                  'instead, or use the shop-floor reader.',
-        ),
-      'permission' => (
-          l10n?.cameraScanRefusedTitle ?? 'The camera could not be opened',
-          l10n?.cameraScanRefusedBody ??
-              'Allow this site to use the camera in the browser, then try again.',
-        ),
-      _ => (
-          l10n?.cameraScanRefusedTitle ?? 'The camera could not be opened',
-          l10n?.cameraScanRefusedBody ??
-              'Allow this site to use the camera in the browser, then try again.',
-        ),
-    };
+  /// The same answer for the web camera's own failure code
+  /// (`tem_camera.dart`): `permission`, `unsupported` or `failed`.
+  static _CameraRefusal _refusalFrom(String code) => switch (code) {
+        'unsupported' => _probeRefusal(cameraAvailability) ?? _CameraRefusal.oldBrowser,
+        _ => _CameraRefusal.refused,
+      };
+
+  /// What a person sees inside a preview that has already started when the
+  /// package reports a failure — the dialog-level refusal (the pre-check, and
+  /// the web camera's own answer) is rendered by [build] instead.
+  Widget _refused(AppLocalizations? l10n, _CameraRefusal refusal) {
+    final (title, message) = _describe(refusal, l10n);
     final theme = Theme.of(context);
     return Semantics(
       key: CameraScanDialog.failureKey,
