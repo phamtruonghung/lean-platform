@@ -13,13 +13,21 @@
  *
  * **Which carton a bag belongs to.** A bag tem carries the same mã and lô as
  * the carton it came out of and nothing more, so a scan is matched to the
- * oldest open carton of the shift with that mã and lô. The caller may name the
+ * oldest open carton of the shift with that mã and lô *credited to the same
+ * Employee* (ADR-0071) — never a colleague's box; none is
+ * `NO_OPEN_CARTON_FOR_EMPLOYEE`. The caller may name the
  * carton instead — the Screen knows which box it is showing — and then the
  * match is verified rather than searched for. Two cartons of the same mã and
  * lô open at once is therefore legal and resolved by age; what is not legal is
  * a bag of another batch, a tem holding more than a bag holds (that is a
  * carton's own tem, not a bag of this one), or a twenty-first bag in a
  * twenty-bag carton.
+ *
+ * **Output is credited to an Employee.** Every carton and bag stores
+ * `employee_id`, the person whose labour it is, beside the Account that typed
+ * it (ADR-0071). The route resolves who; a write without one is refused here
+ * too. The per-person reads (`listMine`, `summariseByEmployee`) count a day by
+ * the shift instance's `production_date` — the Site-local production day.
  *
  * **The serial is the double-count guard.** Every write carries both symbols
  * from its one scan, and the identity payload's serial is what is stored. The
@@ -57,7 +65,12 @@ const UNIQUE_VIOLATION = '23505';
 const SHIFT_COLUMNS = `
   si.id AS shift_instance_id, si.site_id, si.org_unit_id,
   to_char(si.production_date, 'YYYY-MM-DD') AS production_date,
-  si.starts_at, si.ends_at, si.status
+  si.starts_at, si.ends_at, si.status, sd.name AS shift_name
+`;
+
+const SHIFT_FROM = `
+  shift_instances si
+  JOIN shift_definitions sd ON sd.id = si.shift_definition_id
 `;
 
 const CARTON_COLUMNS = `
@@ -65,23 +78,27 @@ const CARTON_COLUMNS = `
   c.product_code, c.batch, c.declared_quantity, c.uom_code,
   c.bag_size, c.expected_bags, c.scanned_bags, c.status,
   c.warehouse_code, c.label_id, c.opened_at, c.completed_at,
-  c.opened_by_account_id, opener.display_name AS opened_by_display_name
+  c.opened_by_account_id, opener.display_name AS opened_by_display_name,
+  c.employee_id, credited.display_name AS employee_name
 `;
 
 const CARTON_FROM = `
   production_output_cartons c
   LEFT JOIN app_users opener ON opener.id = c.opened_by_account_id
+  LEFT JOIN employees credited ON credited.id = c.employee_id
 `;
 
 const BAG_COLUMNS = `
   b.id, b.carton_id, b.product_code, b.batch, b.quantity, b.uom_code,
   b.label_id, b.scanned_at, b.scanned_by_account_id,
-  scanner.display_name AS scanned_by_display_name
+  scanner.display_name AS scanned_by_display_name,
+  b.employee_id, credited.display_name AS employee_name
 `;
 
 const BAG_FROM = `
   production_output_bags b
   LEFT JOIN app_users scanner ON scanner.id = b.scanned_by_account_id
+  LEFT JOIN employees credited ON credited.id = b.employee_id
 `;
 
 function toNumber(value) {
@@ -96,7 +113,8 @@ function toShift(row) {
     productionDate: row.production_date,
     startsAt: row.starts_at,
     endsAt: row.ends_at,
-    status: row.status
+    status: row.status,
+    shiftName: row.shift_name
   };
 }
 
@@ -120,6 +138,8 @@ function toCarton(row) {
     completedAt: row.completed_at,
     openedByAccountId: row.opened_by_account_id,
     openedByDisplayName: row.opened_by_display_name ?? null,
+    employeeId: row.employee_id ?? null,
+    employeeName: row.employee_name ?? null,
     bags: []
   };
 }
@@ -135,7 +155,9 @@ function toBag(row) {
     labelId: row.label_id,
     scannedAt: row.scanned_at,
     scannedByAccountId: row.scanned_by_account_id,
-    scannedByDisplayName: row.scanned_by_display_name ?? null
+    scannedByDisplayName: row.scanned_by_display_name ?? null,
+    employeeId: row.employee_id ?? null,
+    employeeName: row.employee_name ?? null
   };
 }
 
@@ -153,7 +175,7 @@ async function findSection(id) {
 async function findShiftInstance(id) {
   if (parseId(id) === null) return null;
   const { rows } = await getPool().query(
-    `SELECT ${SHIFT_COLUMNS} FROM shift_instances si WHERE si.id = $1`,
+    `SELECT ${SHIFT_COLUMNS} FROM ${SHIFT_FROM} WHERE si.id = $1`,
     [id]
   );
   return rows[0] ? toShift(rows[0]) : null;
@@ -264,9 +286,19 @@ function isUniqueViolation(error) {
   return error && error.code === UNIQUE_VIOLATION;
 }
 
+// Every write is credited to an Employee (ADR-0071). The route resolves who;
+// this is the floor under it, so a caller that forgets cannot store a row that
+// answers "whose output is this" with nothing.
+function requireEmployee(employeeId) {
+  if (parseId(employeeId) === null) {
+    throw httpError(400, 'Output is credited to an Employee; none was given', 'EMPLOYEE_REQUIRED');
+  }
+}
+
 // Opens a carton from its scan: the fields payload says what is in the box, the
 // identity payload says which box it is.
-async function openCarton({ shift, account, tem, labelId, bagSize }) {
+async function openCarton({ shift, account, employeeId, tem, labelId, bagSize }) {
+  requireEmployee(employeeId);
   const declared = requireQuantity(tem.quantity, 'The carton quantity');
   const size = bagSize === undefined || bagSize === null
     ? DEFAULT_BAG_SIZE
@@ -282,8 +314,8 @@ async function openCarton({ shift, account, tem, labelId, bagSize }) {
            site_id, org_unit_id, shift_instance_id,
            product_code, batch, declared_quantity, uom_code,
            bag_size, expected_bags, warehouse_code,
-           label_id, label_raw, opened_by_account_id
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+           label_id, label_raw, opened_by_account_id, employee_id
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
          RETURNING id`,
         [
           shift.siteId,
@@ -298,7 +330,8 @@ async function openCarton({ shift, account, tem, labelId, bagSize }) {
           tem.warehouse ?? null,
           labelId,
           tem.raw,
-          account.id
+          account.id,
+          employeeId
         ]
       );
       return row.id;
@@ -318,7 +351,7 @@ async function openCarton({ shift, account, tem, labelId, bagSize }) {
 
 // The open carton a bag belongs to: the one the caller named, when it named
 // one, otherwise the oldest open carton of this mã and lô in the shift.
-async function resolveCarton({ shift, tem, cartonId }) {
+async function resolveCarton({ shift, tem, cartonId, employeeId }) {
   if (cartonId !== undefined && cartonId !== null && cartonId !== '') {
     if (parseId(cartonId) === null) throw httpError(400, 'cartonId must be a valid carton id', 'CARTON_INVALID');
     const { rows } = await getPool().query(
@@ -328,6 +361,16 @@ async function resolveCarton({ shift, tem, cartonId }) {
     );
     const carton = rows[0] ? toCarton(rows[0]) : null;
     if (!carton) throw httpError(404, 'Carton not found in this shift', 'CARTON_NOT_FOUND');
+    // A bag fills its own person's carton (ADR-0071): a named carton is
+    // verified, never trusted, and a colleague's box — or one stored before
+    // output was credited to anybody — is refused.
+    if (String(carton.employeeId) !== String(employeeId)) {
+      throw httpError(
+        409,
+        'This carton is credited to another Employee; a bag fills the scanner\'s own carton',
+        'CARTON_OF_ANOTHER_EMPLOYEE'
+      );
+    }
     if (carton.status === 'complete') {
       throw httpError(
         409,
@@ -351,15 +394,16 @@ async function resolveCarton({ shift, tem, cartonId }) {
         AND c.product_code = $2
         AND c.batch = $3
         AND c.status = 'open'
+        AND c.employee_id = $4
       ORDER BY c.opened_at, c.id
       LIMIT 1`,
-    [shift.shiftInstanceId, tem.productCode, tem.batch]
+    [shift.shiftInstanceId, tem.productCode, tem.batch, employeeId]
   );
   if (!rows[0]) {
     throw httpError(
       409,
-      `No open carton in this shift holds ${tem.productCode} batch ${tem.batch}. Scan the carton tem first.`,
-      'NO_OPEN_CARTON'
+      `You have no open carton in this shift holding ${tem.productCode} batch ${tem.batch}. Scan your carton tem first.`,
+      'NO_OPEN_CARTON_FOR_EMPLOYEE'
     );
   }
   return toCarton(rows[0]);
@@ -367,7 +411,8 @@ async function resolveCarton({ shift, tem, cartonId }) {
 
 // Scans one bag into the carton it belongs to, and completes that carton on the
 // scan that fills it.
-async function scanBag({ shift, account, tem, labelId, cartonId }) {
+async function scanBag({ shift, account, employeeId, tem, labelId, cartonId }) {
+  requireEmployee(employeeId);
   const quantity = requireQuantity(tem.quantity, 'The bag quantity');
 
   // The duplicate is asked first: a tem already stored must be refused as
@@ -377,7 +422,7 @@ async function scanBag({ shift, account, tem, labelId, cartonId }) {
   const found = await findScannedLabel(labelId);
   if (found) throw alreadyScanned(tem, labelId, found);
 
-  const carton = await resolveCarton({ shift, tem, cartonId });
+  const carton = await resolveCarton({ shift, tem, cartonId, employeeId });
 
   if (quantity > carton.bagSize) {
     throw httpError(
@@ -393,8 +438,8 @@ async function scanBag({ shift, account, tem, labelId, cartonId }) {
       await client.query(
         `INSERT INTO production_output_bags (
            carton_id, shift_instance_id, product_code, batch, quantity,
-           uom_code, label_id, label_raw, scanned_by_account_id
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+           uom_code, label_id, label_raw, scanned_by_account_id, employee_id
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
         [
           carton.id,
           shift.shiftInstanceId,
@@ -404,7 +449,8 @@ async function scanBag({ shift, account, tem, labelId, cartonId }) {
           tem.unit ?? DEFAULT_UOM,
           labelId,
           tem.raw,
-          account.id
+          account.id,
+          employeeId
         ]
       );
 
@@ -445,7 +491,208 @@ async function scanBag({ shift, account, tem, labelId, cartonId }) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// The per-person reads (ADR-0071): "mine" and the supervisor's summary.
+// ---------------------------------------------------------------------------
+
+// The Site-local calendar day: `plant_date` converts in the Site's own time
+// zone, the same function the Section board's day uses.
+async function plantToday(section) {
+  const { rows } = await getPool().query(
+    `SELECT to_char(plant_date($1, now()), 'YYYY-MM-DD') AS today`,
+    [section.id]
+  );
+  return rows[0].today;
+}
+
+// The shift instance covering this moment at the Section, whatever its
+// production date: a night shift that started yesterday is still the running
+// one after midnight.
+async function findRunningShift(section) {
+  const { rows } = await getPool().query(
+    `SELECT ${SHIFT_COLUMNS} FROM ${SHIFT_FROM}
+      WHERE si.org_unit_id = $1
+        AND si.starts_at <= now() AND now() < si.ends_at
+        AND si.status <> 'cancelled'
+      ORDER BY si.starts_at DESC, si.id DESC
+      LIMIT 1`,
+    [section.id]
+  );
+  return rows[0] ? toShift(rows[0]) : null;
+}
+
+async function listShiftsOfDay(section, date) {
+  const { rows } = await getPool().query(
+    `SELECT ${SHIFT_COLUMNS} FROM ${SHIFT_FROM}
+      WHERE si.org_unit_id = $1 AND si.production_date = $2::date
+      ORDER BY si.starts_at, si.id`,
+    [section.id, date]
+  );
+  return rows.map(toShift);
+}
+
+// The day a read is about: the caller's date, else the running shift's own
+// production date (so the night shift of yesterday is today's), else the
+// Site's today.
+async function resolveDay(section, date) {
+  const running = await findRunningShift(section);
+  if (date) return { date, running };
+  return { date: running ? running.productionDate : await plantToday(section), running };
+}
+
+// The Section an Employee works at: the Assignment in force today, else the
+// default Org Unit, then up the tree to the nearest Section. Null when the
+// Employee names no Org Unit or none of its ancestors is a Section.
+async function findSectionOfEmployee(employeeId) {
+  const { rows } = await getPool().query(
+    `WITH RECURSIVE start AS (
+       SELECT COALESCE(
+                (SELECT ea.org_unit_id FROM employee_assignments ea
+                  WHERE ea.employee_id = e.id
+                    AND ea.effective_from <= CURRENT_DATE
+                    AND (ea.effective_to IS NULL OR ea.effective_to > CURRENT_DATE)
+                  LIMIT 1),
+                e.default_org_unit_id
+              ) AS org_unit_id
+         FROM employees e WHERE e.id = $1
+     ), walk AS (
+       SELECT ou.id, ou.parent_id, ou.unit_type, 0 AS depth
+         FROM org_units ou JOIN start ON ou.id = start.org_unit_id
+       UNION ALL
+       SELECT p.id, p.parent_id, p.unit_type, walk.depth + 1
+         FROM org_units p JOIN walk ON p.id = walk.parent_id
+        WHERE walk.unit_type <> 'section'
+     )
+     SELECT id FROM walk WHERE unit_type = 'section' ORDER BY depth LIMIT 1`,
+    [employeeId]
+  );
+  return rows[0] ? findSection(rows[0].id) : null;
+}
+
+function dayFilter(date, shiftInstanceId, params) {
+  if (shiftInstanceId) {
+    params.push(shiftInstanceId);
+    return `si.id = $${params.length}`;
+  }
+  params.push(date);
+  return `si.production_date = $${params.length}::date`;
+}
+
+// One person's day at a Section: their cartons, and the totals counted from
+// their own cartons and bags only.
+async function listMine({ section, employee, date, running, shifts }) {
+  const params = [section.id, employee.id, date];
+  const { rows: cartonRows } = await getPool().query(
+    `SELECT ${CARTON_COLUMNS}
+       FROM ${CARTON_FROM}
+       JOIN shift_instances si ON si.id = c.shift_instance_id
+      WHERE si.org_unit_id = $1 AND c.employee_id = $2 AND si.production_date = $3::date
+      ORDER BY c.opened_at, c.id`,
+    params
+  );
+  const cartons = cartonRows.map((row) => {
+    const carton = toCarton(row);
+    delete carton.bags;
+    return carton;
+  });
+
+  const { rows: [bagTotals] } = await getPool().query(
+    `SELECT count(*) AS bags, COALESCE(SUM(b.quantity), 0) AS pcs
+       FROM production_output_bags b
+       JOIN shift_instances si ON si.id = b.shift_instance_id
+      WHERE si.org_unit_id = $1 AND b.employee_id = $2 AND si.production_date = $3::date`,
+    params
+  );
+
+  return {
+    date,
+    section: { id: section.id, code: section.code, name: section.name },
+    employee: { id: employee.id, displayName: employee.displayName },
+    shift: running,
+    shifts,
+    cartons,
+    totals: { cartons: cartons.length, bags: Number(bagTotals.bags), pcs: Number(bagTotals.pcs) }
+  };
+}
+
+// One row per credited Employee for the Section's day (or one shift), and the
+// rows nobody is credited for counted apart.
+async function summariseByEmployee({ section, date, shiftInstanceId }) {
+  const params = [section.id];
+  const where = dayFilter(date, shiftInstanceId, params);
+
+  const { rows: cartonRows } = await getPool().query(
+    `SELECT c.employee_id, count(*) AS cartons
+       FROM production_output_cartons c
+       JOIN shift_instances si ON si.id = c.shift_instance_id
+      WHERE si.org_unit_id = $1 AND ${where}
+      GROUP BY c.employee_id`,
+    params
+  );
+  const { rows: bagRows } = await getPool().query(
+    `SELECT b.employee_id, count(*) AS bags, COALESCE(SUM(b.quantity), 0) AS pcs
+       FROM production_output_bags b
+       JOIN shift_instances si ON si.id = b.shift_instance_id
+      WHERE si.org_unit_id = $1 AND ${where}
+      GROUP BY b.employee_id`,
+    params
+  );
+
+  const byEmployee = new Map();
+  const unattributed = { cartons: 0, bags: 0, pcs: 0 };
+  const entry = (employeeId) => {
+    if (employeeId === null) return unattributed;
+    const key = String(employeeId);
+    if (!byEmployee.has(key)) {
+      byEmployee.set(key, { employeeId: key, employeeName: null, cartons: 0, bags: 0, pcs: 0 });
+    }
+    return byEmployee.get(key);
+  };
+  for (const row of cartonRows) entry(row.employee_id).cartons = Number(row.cartons);
+  for (const row of bagRows) {
+    const target = entry(row.employee_id);
+    target.bags = Number(row.bags);
+    target.pcs = Number(row.pcs);
+  }
+
+  if (byEmployee.size > 0) {
+    const { rows: names } = await getPool().query(
+      'SELECT id, display_name FROM employees WHERE id = ANY($1::bigint[])',
+      [[...byEmployee.keys()]]
+    );
+    for (const row of names) byEmployee.get(String(row.id)).employeeName = row.display_name;
+  }
+
+  const rows = [...byEmployee.values()].sort(
+    (a, b) => (a.employeeName ?? '').localeCompare(b.employeeName ?? '', 'vi') || Number(a.employeeId) - Number(b.employeeId)
+  );
+  return { date, rows, unattributed };
+}
+
+// RFC 4180 quoting, plus a leading apostrophe on a cell a spreadsheet would
+// read as a formula (= + - @) — a name is typed by people, and payroll opens
+// this in Excel.
+function csvCell(value) {
+  let text = value === null || value === undefined ? '' : String(value);
+  if (/^[=+\-@\t\r]/.test(text) && typeof value === 'string') text = `'${text}`;
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function summaryCsv(rows) {
+  const header = ['employeeId', 'employeeName', 'cartons', 'bags', 'pcs'];
+  const lines = rows.map((row) => header.map((key) => csvCell(row[key])).join(','));
+  return `${[header.join(','), ...lines].join('\r\n')}\r\n`;
+}
+
 module.exports = {
+  plantToday,
+  findRunningShift,
+  listShiftsOfDay,
+  resolveDay,
+  findSectionOfEmployee,
+  listMine,
+  summariseByEmployee,
+  summaryCsv,
   DEFAULT_BAG_SIZE,
   DEFAULT_UOM,
   findSection,
