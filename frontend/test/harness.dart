@@ -3290,6 +3290,10 @@ class FakeWire {
   String outputScanMessage;
   String outputScanCode;
 
+  /// How many bags the next carton a scan opens is expected to hold. The fake
+  /// does not read the tem, so a test that wants a short carton says so here.
+  int outputOpenedExpectedBags = 18;
+
   /// Every Production read that reached the wire.
   final List<Uri> productionReads = [];
 
@@ -3386,13 +3390,52 @@ class FakeWire {
           headers: jsonHeaders,
         );
       }
+      // The carton count is the server's, and the fake keeps it the way the
+      // server does: a bag raises `scannedBags` of its carton by one and the
+      // carton is `complete` the moment that reaches `expectedBags`; a carton
+      // open appends a new open carton. The scripted declaration is changed in
+      // place, so the next scan counts on from this one.
+      final cartons = [...(declaration['cartons'] as List<dynamic>).cast<Map<String, dynamic>>()];
+      declaration['cartons'] = cartons;
       final scanned = Map<String, dynamic>.from(declaration);
-      final cartons = (scanned['cartons'] as List<dynamic>).cast<Map<String, dynamic>>();
       if (segments.length == 6 && segments[5] == 'bags') {
-        scanned['cartonId'] = body?['cartonId'] ?? (cartons.isEmpty ? null : cartons.first['id']);
-        scanned['cartonComplete'] = false;
+        final asked = body?['cartonId'];
+        Map<String, dynamic>? carton;
+        for (final candidate in cartons) {
+          final fits = asked != null ? candidate['id'] == asked : candidate['status'] == 'open';
+          if (fits) {
+            carton = candidate;
+            break;
+          }
+        }
+        if (carton == null || carton['status'] == 'complete') {
+          return http.Response(
+            jsonEncode({
+              'message': carton == null ? 'No open carton for this bag' : 'This carton is already full',
+              'code': carton == null ? 'NO_OPEN_CARTON_FOR_EMPLOYEE' : 'CARTON_ALREADY_COMPLETE',
+            }),
+            409,
+            headers: jsonHeaders,
+          );
+        }
+        carton['scannedBags'] = (carton['scannedBags'] as int) + 1;
+        final complete = carton['scannedBags'] == carton['expectedBags'];
+        if (complete) {
+          carton['status'] = 'complete';
+          carton['completedAt'] = '2026-05-05T01:30:00.000Z';
+        }
+        scanned['carton'] = carton;
+        scanned['cartonId'] = carton['id'];
+        scanned['cartonComplete'] = complete;
       } else {
-        scanned['carton'] = cartons.isEmpty ? null : cartons.last;
+        final opened = outputCartonJson(
+          'n${++_productionSequence}',
+          expectedBags: outputOpenedExpectedBags,
+          labelId: 'L$_productionSequence',
+        );
+        cartons.add(opened);
+        scanned['cartons'] = cartons;
+        scanned['carton'] = opened;
       }
       return http.Response(jsonEncode(scanned), 201, headers: jsonHeaders);
     }

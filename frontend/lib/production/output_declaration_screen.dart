@@ -1,12 +1,20 @@
 /// Output, at `/production/outputs`: what the signed-in person produced today,
 /// and what their Section produced per person.
 ///
-/// **What the person does here.** Two scans: the carton's tem opens a carton,
-/// and each bag's tem fills one bag of it. Every scan is one tem — the camera
-/// dialog reads *both* of the tem's DataMatrix symbols before it hands anything
-/// back (`widgets/app_camera_scan.dart`), because the fields payload says how
-/// much the tem holds while only the identity payload says which tem it is, and
-/// the serial is what stops the same physical bag being counted twice.
+/// **What the person does here.** One session of scans: the carton's tem opens a
+/// carton, and each bag's tem fills one bag of it, one after another, without the
+/// camera closing, until the carton is full or the person presses `Hủy quét`
+/// (#648). Every scan is one tem — the camera reads *both* of the tem's DataMatrix
+/// symbols before it hands anything to the session (`widgets/app_camera_scan.dart`),
+/// because the fields payload says how much the tem holds while only the identity
+/// payload says which tem it is, and the serial is what stops the same physical
+/// bag being counted twice.
+///
+/// **One primary action, one lesser.** `Bắt đầu quét thùng` starts on a carton's
+/// tem; `Quét tiếp bao` goes straight to bags of the oldest open carton. They are
+/// not two equal buttons side by side: at a tablet's width the picker used to sit
+/// across them and read as a control inside itself, and the session is now a
+/// full-screen surface of its own.
 ///
 /// **Nothing to know first.** The Screen opens on today, the person's own
 /// Section and the shift running now — all three worked out by the server
@@ -16,13 +24,13 @@
 ///
 /// **Nothing here counts.** `expectedBags`, `scannedBags`, a carton's `status`,
 /// the day's totals and every timestamp are the server's, rendered as sent. What
-/// the Screen does with them is show progress and let the two scan buttons send
+/// the Screen does with them is show progress and let the scan session send
 /// what the camera read.
 ///
 /// **A refused scan keeps the day on screen.** A duplicate tem, a bag of another
 /// batch, a carton already full, a colleague's carton: each is refused with a
-/// sentence shown above the cartons rather than replacing them — the box the
-/// person is holding is still the one they are working on.
+/// sentence shown inside the session, which stays open — the box the person is
+/// holding is still the one they are working on.
 ///
 /// The second tab is the supervisor's: the Section's day per person, and the
 /// same table as a CSV for payroll.
@@ -196,7 +204,9 @@ class _OutputDeclarationScreenState extends State<OutputDeclarationScreen>
         AppBanner(
           key: OutputDeclarationScreen.completedKey,
           tone: StatusTone.success,
-          message: l10n.outputDeclarationCartonComplete,
+          message: state.completedCartonLabel == null
+              ? l10n.outputDeclarationCartonComplete
+              : l10n.outputDeclarationCartonCompleteNamed(state.completedCartonLabel!),
         ),
       ],
       const SizedBox(height: Spacing.lg),
@@ -346,12 +356,14 @@ class _OutputDeclarationScreenState extends State<OutputDeclarationScreen>
 /// A refusal in the reader's language when the Screen knows the code, and in the
 /// server's own words when it does not.
 String _refusalText(AppLocalizations l10n, OutputDeclarationLoaded state) =>
-    switch (state.refusalCode) {
+    _refusalSentence(l10n, state.refusalCode, state.refusal!);
+
+String _refusalSentence(AppLocalizations l10n, String? code, String message) => switch (code) {
       'EMPLOYEE_REQUIRED' => l10n.outputErrorEmployeeRequired,
       'EMPLOYEE_INVALID' => l10n.outputErrorEmployeeInvalid,
       'NO_OPEN_CARTON_FOR_EMPLOYEE' => l10n.outputErrorNoOpenCartonForEmployee,
       'CARTON_OF_ANOTHER_EMPLOYEE' => l10n.outputErrorCartonOfAnotherEmployee,
-      _ => state.refusal!,
+      _ => message,
     };
 
 String _shiftLabel(AppLocalizations l10n, OutputShift shift) => l10n.outputShiftLine(
@@ -473,7 +485,13 @@ class _ShiftLine extends StatelessWidget {
   }
 }
 
-/// The two acts, as one big button each: a thumb's width, not a toolbar's.
+/// The scan session's two doors: one big primary action, and a lesser one.
+///
+/// `Bắt đầu quét thùng` is the common case — a new carton's tem, then its bags.
+/// `Quét tiếp bao` is for a carton already open (a session that was cancelled, or
+/// a colleague's bags to add): it starts on bags and lets the server pick the
+/// oldest open carton of the tem's mã and lô. Full width, one under the other —
+/// never two equal buttons in a row for a thumb to choose between.
 class _ScanButtons extends StatelessWidget {
   const _ScanButtons({required this.state});
 
@@ -486,56 +504,57 @@ class _ScanButtons extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     // Nowhere to write until a Section and a shift are known.
     final ready = !state.isMutating && state.orgUnitId != null && state.shiftInstanceId != null;
-    final shape = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size.fromHeight(buttonHeight)),
-      textStyle: WidgetStatePropertyAll(Theme.of(context).textTheme.titleMedium),
-    );
-    return Wrap(
-      spacing: Spacing.sm,
-      runSpacing: Spacing.sm,
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final button in [
-          FilledButton.icon(
-            key: OutputDeclarationScreen.scanCartonKey,
-            style: shape,
-            onPressed: ready ? () => _scanCarton(context) : null,
-            icon: const Icon(Icons.inventory_2_outlined, size: 28),
-            label: Text(l10n.outputDeclarationScanCarton),
+        FilledButton.icon(
+          key: OutputDeclarationScreen.scanCartonKey,
+          style: ButtonStyle(
+            minimumSize: const WidgetStatePropertyAll(Size.fromHeight(buttonHeight)),
+            textStyle: WidgetStatePropertyAll(theme.textTheme.titleMedium),
           ),
-          OutlinedButton.icon(
-            key: OutputDeclarationScreen.scanBagKey,
-            style: shape,
-            onPressed: ready ? () => _scanBag(context) : null,
-            icon: const Icon(Icons.qr_code_scanner, size: 28),
-            label: Text(l10n.outputDeclarationScanBag),
-          ),
-        ])
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 240),
-            child: SizedBox(
-              width: _half(MediaQuery.sizeOf(context).width),
-              child: button,
-            ),
-          ),
+          onPressed: ready ? () => _session(context, startsWithCarton: true) : null,
+          icon: const Icon(Icons.inventory_2_outlined, size: 28),
+          label: Text(l10n.outputDeclarationStartCarton),
+        ),
+        const SizedBox(height: Spacing.xs),
+        TextButton.icon(
+          key: OutputDeclarationScreen.scanBagKey,
+          style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size.fromHeight(48))),
+          onPressed: ready ? () => _session(context, startsWithCarton: false) : null,
+          icon: const Icon(Icons.qr_code_scanner),
+          label: Text(l10n.outputDeclarationContinueBags),
+        ),
       ],
     );
   }
 
-  /// Two buttons side by side on a wide page, one under the other on a phone.
-  static double _half(double width) => width >= 720 ? 340 : width - Spacing.lg * 2;
-
-  Future<void> _scanCarton(BuildContext context) async {
-    final codes = await AppCameraScan.readPair(context);
-    if (codes == null || codes.isEmpty || !context.mounted) return;
-    context.read<OutputDeclarationBloc>().add(CartonScanSubmitted(codes: codes));
-  }
-
-  Future<void> _scanBag(BuildContext context) async {
-    final codes = await AppCameraScan.readPair(context);
-    if (codes == null || codes.isEmpty || !context.mounted) return;
-    // The carton is not named: the server matches the bag's mã and lô to the
-    // oldest open carton of this person's, the same rule the floor follows.
-    context.read<OutputDeclarationBloc>().add(BagScanSubmitted(codes: codes));
+  /// Opens the session. Each whole tem it reads is posted through the Bloc and
+  /// the answer — the carton as the server counts it, or the sentence that
+  /// refused — goes back into the session; nothing here counts.
+  Future<void> _session(BuildContext context, {required bool startsWithCarton}) {
+    final bloc = context.read<OutputDeclarationBloc>();
+    final l10n = AppLocalizations.of(context);
+    return AppCameraScan.readSession(
+      context,
+      startsWithCarton: startsWithCarton,
+      submit: (codes, {required carton, cartonId}) async {
+        final outcome = await bloc.submitScan(codes, carton: carton, cartonId: cartonId);
+        final answer = outcome.answer;
+        if (answer == null) {
+          return TemSessionStep.refused(_refusalSentence(l10n, outcome.refusalCode, outcome.refusal!));
+        }
+        final scanned = answer.carton;
+        return TemSessionStep.accepted(
+          scannedBags: scanned?.scannedBags,
+          expectedBags: scanned?.expectedBags,
+          complete: answer.cartonComplete,
+          cartonLabel: scanned == null ? null : '${scanned.productCode} · ${scanned.batch}',
+          cartonId: answer.cartonId,
+        );
+      },
+    );
   }
 }
 

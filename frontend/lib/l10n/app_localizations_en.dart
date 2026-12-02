@@ -9327,4 +9327,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get outputErrorCartonOfAnotherEmployee =>
       'That carton belongs to another Employee.';
+
+  @override
+  String get outputDeclarationStartCarton => 'Start scanning cartons';
+
+  @override
+  String get outputDeclarationContinueBags => 'Keep scanning bags';
+
+  @override
+  String outputDeclarationCartonCompleteNamed(String carton) {
+    return 'Carton $carton complete — every bag is scanned.';
+  }
+
+  @override
+  String get cameraSessionCancel => 'Cancel scan';
+
+  @override
+  String cameraSessionCounter(int scanned, int expected) {
+    return '$scanned / $expected bags';
+  }
+
+  @override
+  String get cameraSessionAlreadyScanned => 'Already scanned';
 }

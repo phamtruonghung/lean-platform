@@ -4669,5 +4669,11 @@
   "outputErrorEmployeeRequired": "Hãy chọn sản lượng này ghi cho ai trước khi quét.",
   "outputErrorEmployeeInvalid": "Nhân viên này không tồn tại hoặc đã nghỉ việc.",
   "outputErrorNoOpenCartonForEmployee": "Bạn chưa có thùng nào đang mở của mã và lô này. Hãy quét nhãn thùng trước.",
-  "outputErrorCartonOfAnotherEmployee": "Thùng này thuộc về nhân viên khác."
+  "outputErrorCartonOfAnotherEmployee": "Thùng này thuộc về nhân viên khác.",
+  "outputDeclarationStartCarton": "Bắt đầu quét thùng",
+  "outputDeclarationContinueBags": "Quét tiếp bao",
+  "outputDeclarationCartonCompleteNamed": "Đã đủ bao — thùng {carton} hoàn tất.",
+  "cameraSessionCancel": "Hủy quét",
+  "cameraSessionCounter": "{scanned} / {expected} bao",
+  "cameraSessionAlreadyScanned": "Đã quét"
 }

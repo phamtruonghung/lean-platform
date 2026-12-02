@@ -51,6 +51,12 @@
 /// `AppScanField.normalize`, so a scanned code and a typed one are
 /// indistinguishable to every caller downstream.
 ///
+/// **A scan session keeps the camera open across many tems** (#648). A carton of
+/// twenty bags used to be twenty-one taps and twenty-one camera opens, with the
+/// phone pointed at a dark screen in between. [CameraTemSessionDialog] reads a
+/// tem exactly as [CameraPairScanDialog] does, but instead of closing it hands
+/// each whole tem to its host, shows the answer, and reads the next one.
+///
 /// **`AppCameraScan.reader` is the seam a test replaces.** A widget test has no
 /// camera: it substitutes a function returning a code, and asserts what the
 /// field did with it. Nothing outside a test ever assigns to it.
@@ -115,6 +121,33 @@ class AppCameraScan {
     return showDialog<List<String>>(
       context: context,
       builder: (_) => const CameraPairScanDialog(),
+    );
+  }
+
+  /// The payloads a camera reports, one list per frame, when a test drives a scan
+  /// session instead of a camera. `null` in the app — nothing in the app assigns
+  /// to it. A test assigns a broadcast stream, pumps the real
+  /// [CameraTemSessionDialog] and adds frames to it.
+  static Stream<List<String>>? sessionFrames;
+
+  /// Opens a full-screen scan session and completes when it closes — because the
+  /// host said the carton is complete, or because the person pressed `Hủy quét`.
+  /// [submit] is awaited once per whole tem; see [TemSessionSubmit].
+  static Future<void> readSession(
+    BuildContext context, {
+    required bool startsWithCarton,
+    required TemSessionSubmit submit,
+  }) {
+    return showDialog<void>(
+      context: context,
+      // Closing is the dialog's own `Hủy quét`: a tap outside, or a stray back
+      // gesture mid-scan, must not be one more way to lose the camera.
+      barrierDismissible: false,
+      builder: (_) => CameraTemSessionDialog(
+        frames: sessionFrames,
+        startsWithCarton: startsWithCarton,
+        submit: submit,
+      ),
     );
   }
 }
@@ -450,6 +483,448 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
       ),
     );
   }
+}
+
+/// What a scan session's host answered for one tem: accepted, with the carton as
+/// the server now counts it, or refused, with the sentence to show.
+class TemSessionStep {
+  /// The tem was accepted. [scannedBags] and [expectedBags] are the server's
+  /// numbers for the carton — the session never counts for itself. [cartonId] is
+  /// the carton the tem went into, so a session that began without one can name it
+  /// from now on. [complete] ends the session.
+  const TemSessionStep.accepted({
+    this.scannedBags,
+    this.expectedBags,
+    this.complete = false,
+    this.cartonLabel,
+    this.cartonId,
+  }) : refusal = null;
+
+  /// The tem was refused; [refusal] is the sentence, already in the reader's
+  /// language. The session stays open.
+  const TemSessionStep.refused(String this.refusal)
+      : scannedBags = null,
+        expectedBags = null,
+        complete = false,
+        cartonLabel = null,
+        cartonId = null;
+
+  final int? scannedBags;
+  final int? expectedBags;
+  final bool complete;
+
+  /// What names the carton on the bar: product code and batch.
+  final String? cartonLabel;
+  final String? cartonId;
+  final String? refusal;
+
+  bool get isAccepted => refusal == null;
+}
+
+/// How a session hands one whole tem to its host: [codes] are exactly the tem's
+/// two halves. [carton] is true while the session is still waiting for the
+/// carton's own tem, and [cartonId] names the carton once the server has
+/// accepted one (or `null` for a session that began on bags and has not been
+/// told yet — the server then resolves the oldest open carton).
+typedef TemSessionSubmit = Future<TemSessionStep> Function(
+  List<String> codes, {
+  required bool carton,
+  String? cartonId,
+});
+
+/// The camera, filling the screen, reading tem after tem until the carton is full
+/// or the person presses `Hủy quét` (#648).
+///
+/// **The phase is what the server accepted, never a guess.** The session starts
+/// on a carton's tem, or on bags with no carton named. The first accepted carton
+/// moves it to bags, into that carton; a session that began on bags adopts the
+/// carton the first accepted bag names. A refusal keeps the phase.
+///
+/// **After a tem, the phone is moved.** Every accepted tem clears the halves read
+/// so far (the next bag is a new tem, not the rest of the last one), and for
+/// [pause] after an answer — accepted or refused — frames are ignored. A tem
+/// accepted earlier in the session is never posted again (it is the same
+/// physical bag still under the camera); the server's own 409 stays the authority
+/// across sessions. A refused tem is not remembered: it may be read again.
+///
+/// **One bar, never over the preview.** The counter (or, before the first
+/// acceptance, the phase) and `Hủy quét` sit in a bar above the preview, which
+/// takes the rest of the screen; the last refusal and the read progress sit
+/// under it. Nothing is stacked on the camera.
+///
+/// The page is asked before the camera is, exactly as in [CameraPairScanDialog].
+class CameraTemSessionDialog extends StatefulWidget {
+  const CameraTemSessionDialog({
+    super.key,
+    required this.startsWithCarton,
+    required this.submit,
+    this.frames,
+  });
+
+  /// True when the first tem to read is a carton's own, false for a session that
+  /// goes straight to bags.
+  final bool startsWithCarton;
+
+  final TemSessionSubmit submit;
+
+  /// The payloads a camera reports, when a test drives the dialog. `null` in the
+  /// app.
+  final Stream<List<String>>? frames;
+
+  /// How long frames are ignored after an answer — long enough to move the phone
+  /// to the next tem, short enough not to be felt as lag.
+  static const Duration pause = Duration(milliseconds: 800);
+
+  static const ValueKey<String> barKey = ValueKey<String>('camera-tem-session-bar');
+  static const ValueKey<String> counterKey = ValueKey<String>('camera-tem-session-counter');
+  static const ValueKey<String> phaseKey = ValueKey<String>('camera-tem-session-phase');
+  static const ValueKey<String> cancelKey = ValueKey<String>('camera-tem-session-cancel');
+  static const ValueKey<String> previewKey = ValueKey<String>('camera-tem-session-preview');
+  static const ValueKey<String> messageKey = ValueKey<String>('camera-tem-session-message');
+  static const ValueKey<String> progressKey = ValueKey<String>('camera-tem-session-progress');
+
+  @override
+  State<CameraTemSessionDialog> createState() => _CameraTemSessionDialogState();
+}
+
+class _CameraTemSessionDialogState extends State<CameraTemSessionDialog> {
+  MobileScannerController? _controller;
+  TemCamera? _camera;
+  StreamSubscription<List<String>>? _frames;
+  _CameraRefusal? _cameraRefusal;
+
+  /// The distinct halves read since the last answer.
+  final List<String> _codes = <String>[];
+
+  /// The identity serials accepted in this session.
+  final Set<String> _accepted = <String>{};
+
+  late bool _cartonPhase = widget.startsWithCarton;
+  String? _cartonId;
+  int? _scanned;
+  int? _expected;
+  String? _cartonLabel;
+
+  /// The last refusal, or the short "already scanned" note; null when there is
+  /// nothing to say.
+  String? _message;
+  bool _messageIsRefusal = false;
+
+  /// A tem is with the host: frames are ignored until it answers.
+  bool _busy = false;
+
+  /// An answer was just given: frames are ignored until [CameraTemSessionDialog.pause]
+  /// has passed.
+  bool _paused = false;
+  Timer? _pauseTimer;
+  bool _closed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final frames = widget.frames;
+    if (frames != null) {
+      _frames = frames.listen(_collect);
+      return;
+    }
+    final refusal = _probeRefusal(cameraAvailability);
+    if (refusal != null) {
+      _cameraRefusal = refusal;
+      return;
+    }
+    if (temCameraSupported) {
+      _open();
+      return;
+    }
+    _controller = MobileScannerController(
+      formats: const <BarcodeFormat>[BarcodeFormat.dataMatrix, BarcodeFormat.code128],
+      detectionSpeed: DetectionSpeed.normal,
+      facing: CameraFacing.back,
+      autoTorch: false,
+    );
+  }
+
+  Future<void> _open() async {
+    final camera = await openTemCamera(
+      onRead: _collect,
+      onFailure: (code) {
+        if (mounted && !_closed) setState(() => _cameraRefusal = _CameraPairRefusal.from(code));
+      },
+    );
+    if (!mounted) {
+      await camera?.close();
+      return;
+    }
+    if (camera == null) return;
+    setState(() => _camera = camera);
+  }
+
+  @override
+  void dispose() {
+    _closed = true;
+    _pauseTimer?.cancel();
+    _frames?.cancel();
+    _camera?.close();
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  void _startPause() {
+    _paused = true;
+    _pauseTimer?.cancel();
+    _pauseTimer = Timer(CameraTemSessionDialog.pause, () => _paused = false);
+  }
+
+  void _collect(List<String> payloads) {
+    if (_closed || !mounted || _busy || _paused) return;
+    var added = false;
+    for (final raw in payloads) {
+      final code = AppScanField.normalize(raw);
+      if (code.isEmpty || _codes.contains(code)) continue;
+      final probe = LabelPair.read(<String>[code]);
+      if (probe.fields == null && probe.identity == null) continue;
+      _codes.add(code);
+      added = true;
+    }
+    if (!added) return;
+
+    final pair = LabelPair.read(_codes);
+    if (!pair.isComplete) {
+      setState(() {});
+      return;
+    }
+    final codes = <String>[pair.fields!.raw, pair.identity!.raw];
+    final serial = pair.identity!.id;
+    _codes.clear();
+    if (_accepted.contains(serial)) {
+      // The same physical tem, still under the camera: never posted twice.
+      setState(() {
+        _message = _catalogue(context)?.cameraSessionAlreadyScanned ?? 'Already scanned';
+        _messageIsRefusal = false;
+      });
+      _startPause();
+      return;
+    }
+    _submit(codes, serial);
+  }
+
+  Future<void> _submit(List<String> codes, String serial) async {
+    setState(() => _busy = true);
+    final TemSessionStep step;
+    try {
+      step = await widget.submit(codes, carton: _cartonPhase, cartonId: _cartonId);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      rethrow;
+    }
+    if (!mounted || _closed) return;
+    if (step.isAccepted) {
+      _accepted.add(serial);
+      _cartonPhase = false;
+      _cartonId = step.cartonId ?? _cartonId;
+      _scanned = step.scannedBags ?? _scanned;
+      _expected = step.expectedBags ?? _expected;
+      _cartonLabel = step.cartonLabel ?? _cartonLabel;
+      if (step.complete) {
+        _closed = true;
+        Navigator.of(context).pop();
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _message = null;
+      });
+    } else {
+      setState(() {
+        _busy = false;
+        _message = step.refusal;
+        _messageIsRefusal = true;
+      });
+    }
+    _startPause();
+  }
+
+  void _cancel() {
+    _closed = true;
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = _catalogue(context);
+    final theme = Theme.of(context);
+    final palette = AppColors.of(context);
+    final cameraRefusal = _cameraRefusal;
+    final pair = LabelPair.read(_codes);
+
+    final counter = _scanned != null && _expected != null
+        ? (l10n?.cameraSessionCounter(_scanned!, _expected!) ?? '$_scanned / $_expected bags')
+        : null;
+    final phase = _cartonPhase
+        ? (l10n?.outputDeclarationScanCarton ?? 'Scan carton label')
+        : (l10n?.outputDeclarationScanBag ?? 'Scan bag label');
+
+    final bar = Material(
+      key: CameraTemSessionDialog.barKey,
+      color: theme.colorScheme.surface,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.lg, vertical: Spacing.sm),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (counter != null)
+                    Text(counter, key: CameraTemSessionDialog.counterKey, style: theme.textTheme.titleLarge)
+                  else
+                    Text(phase, key: CameraTemSessionDialog.phaseKey, style: theme.textTheme.titleLarge),
+                  if (counter != null)
+                    Text(
+                      [?_cartonLabel, phase].join(' · '),
+                      style: theme.textTheme.bodyMedium?.copyWith(color: palette.textMuted),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: Spacing.md),
+            OutlinedButton(
+              key: CameraTemSessionDialog.cancelKey,
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 56)),
+              onPressed: _cancel,
+              child: Text(l10n?.cameraSessionCancel ?? 'Cancel scan'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final Widget middle;
+    if (cameraRefusal != null) {
+      middle = _refusedBody(context, cameraRefusal, l10n);
+    } else {
+      middle = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ColoredBox(
+              key: CameraTemSessionDialog.previewKey,
+              color: theme.colorScheme.scrim,
+              child: Semantics(
+                label: l10n?.cameraPairTitle ?? 'Scan a tem',
+                child: _preview(l10n),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Spacing.lg, Spacing.sm, Spacing.lg, Spacing.sm),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_message != null)
+                  Semantics(
+                    container: true,
+                    liveRegion: true,
+                    child: NoticeText(
+                      _message!,
+                      key: CameraTemSessionDialog.messageKey,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: _messageIsRefusal ? palette.statusDanger : palette.textMuted,
+                        fontWeight: _messageIsRefusal ? FontWeight.w600 : null,
+                      ),
+                    ),
+                  ),
+                Text(
+                  pair.fields == null
+                      ? (l10n?.cameraPairNothingRead ?? 'No code read yet.')
+                      : (l10n?.cameraPairOneOfTwo ??
+                          'One of the two codes read — hold still for the other.'),
+                  key: CameraTemSessionDialog.progressKey,
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Dialog.fullscreen(
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            bar,
+            Expanded(child: middle),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _preview(AppLocalizations? l10n) {
+    final camera = _camera;
+    if (camera != null) return camera.view;
+    final controller = _controller;
+    if (controller != null) {
+      return MobileScanner(
+        controller: controller,
+        fit: BoxFit.cover,
+        onDetect: (capture) => _collect(<String>[
+          for (final barcode in capture.barcodes)
+            if (barcode.rawValue != null) barcode.rawValue!,
+        ]),
+        // The package's code is coarse; the page decides which sentence is true.
+        errorBuilder: (context, error) => _refusedBody(context, _CameraPairRefusal.fromError(error), l10n),
+      );
+    }
+    return const SizedBox.expand();
+  }
+
+  /// The words for a camera that cannot be used, in the session's own frame —
+  /// the same copy and live region [CameraPairScanDialog] gives it.
+  static Widget _refusedBody(BuildContext context, _CameraRefusal refusal, AppLocalizations? l10n) {
+    final (title, body) = _describe(refusal, l10n);
+    final theme = Theme.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(Spacing.lg),
+        child: Semantics(
+          key: CameraScanDialog.failureKey,
+          container: true,
+          liveRegion: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.videocam_off_outlined, size: 32, color: AppColors.of(context).textMuted),
+              const SizedBox(height: Spacing.sm),
+              Text(title, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
+              const SizedBox(height: Spacing.xs),
+              NoticeText(body, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The refusal a camera failure means, shared by the dialogs that read a tem.
+abstract final class _CameraPairRefusal {
+  static _CameraRefusal from(String code) => switch (code) {
+        'unsupported' => _probeRefusal(cameraAvailability) ?? _CameraRefusal.oldBrowser,
+        _ => _CameraRefusal.refused,
+      };
+
+  static _CameraRefusal fromError(MobileScannerException error) => switch (error.errorCode) {
+        MobileScannerErrorCode.permissionDenied => _CameraRefusal.refused,
+        MobileScannerErrorCode.unsupported =>
+          _probeRefusal(cameraAvailability) ?? _CameraRefusal.oldBrowser,
+        _ => _CameraRefusal.refused,
+      };
 }
 
 /// The camera, filling a dialog until it reads something.
