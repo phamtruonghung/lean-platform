@@ -436,3 +436,29 @@ Units they were granted (issue #8).
   engine's own fallback base URL, `fonts.gstatic.com`, used only for glyphs
   outside the Roboto family — it affects nothing the interface currently
   renders.
+
+## Licence
+
+The Platform's first-party code — the Express API under `backend/` and the
+Flutter application under `frontend/` — is **source-available** under the
+PolyForm Perimeter License 1.0.0 and is **not open source**. The terms carry
+this Required Notice:
+
+```
+Required Notice: Copyright (c) 2026 phamtruonghung (https://github.com/phamtruonghung/lean-platform)
+```
+
+The licence permits reading, copying, modifying and distributing the code for
+any purpose except one: you may not use it to market a product that
+substitutes for the functionality or value of the Platform — whether that
+product reaches users through a service, a library, a plug-in or any other
+interface, whether it has been ported to another platform or rewritten in
+another programming language, and even if it is provided free of charge.
+
+Commercial use, or any use that these terms do not permit, needs a written
+licence from the copyright holder.
+
+The full terms are in [`LICENSE`](./LICENSE).
+
+Third-party components keep their own licences and are not covered here: the
+ZXing decoder in `frontend/web/vendor/zxing/` (Apache-2.0, unmodified) and the Roboto fonts in `frontend/assets/fonts/` (Apache-2.0).
