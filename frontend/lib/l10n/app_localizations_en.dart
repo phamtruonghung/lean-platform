@@ -9372,4 +9372,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String outputCartonCancelledBy(String name, String time, String reason) {
     return 'Cancelled by $name at $time · $reason';
   }
+
+  @override
+  String get outputCartonCancelSupervisorOnly => 'Only a supervisor with an edit Grant at this Section can cancel a carton. Ask your supervisor.';
 }

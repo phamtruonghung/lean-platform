@@ -279,11 +279,16 @@ class MyOutputs {
     required this.shifts,
     required this.cartons,
     required this.totals,
+    this.canCancelCartons = false,
   });
 
   final String date;
   final OutputSection? section;
   final OutputEmployee? employee;
+
+  /// Whether the Account may cancel a carton at this Section (an edit Grant
+  /// there), so the page can say so before the tap. Missing means no.
+  final bool canCancelCartons;
 
   /// The shift the server resolved as running; null when none is.
   final OutputShift? shift;
@@ -305,6 +310,7 @@ class MyOutputs {
             OutputCarton.fromJson(carton as Map<String, dynamic>),
         ],
         totals: OutputTotals.fromJson(json['totals']),
+        canCancelCartons: json['canCancelCartons'] == true,
       );
 }
 

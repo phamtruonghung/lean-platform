@@ -43,6 +43,11 @@
  *     which shows colleagues' cartons, and the summary with its CSV — stays
  *     `canAct(Section, read)`: a Grant at the Section or above it (ADR-0061).
  *
+ * Cancelling a carton is the supervisor's gate (an edit Grant at the Section), not
+ * the operator's. So the page can say so before the tap, `GET /outputs/mine`
+ * carries one top-level boolean, `canCancelCartons`, for the Section it reports:
+ * the same question the cancel route asks (`mayCancelCartons`).
+ *
  * Existence before scope, the order AGENTS.md §6 fixes.
  */
 
@@ -68,6 +73,13 @@ async function requireScope(account, orgUnitId, { write }) {
   if (!allowed) {
     throw httpError(403, people.OUTSIDE_GRANTED_ORG_UNITS, OUTSIDE_GRANTED_ORG_UNITS_CODE);
   }
+}
+
+// Whether an Account may cancel a carton of a Section: an edit Grant at the
+// Section or above it. The one place that question is asked, so the cancel route's
+// refusal and the `canCancelCartons` flag on `GET /outputs/mine` cannot drift.
+function mayCancelCartons(account, orgUnitId) {
+  return people.canAct({ account, orgUnitId, write: true });
 }
 
 // The scope of a person's OWN output: a Grant where they work, at the Section or
@@ -234,7 +246,9 @@ router.get(
       const section = await resolveReadSection(req.account, req.query.orgUnitId, employee);
       const { date, running } = await outputs.resolveDay(section, requestedDate);
       const shifts = await outputs.listShiftsOfDay(section, date);
-      res.json(await outputs.listMine({ section, employee, date, running, shifts }));
+      const mine = await outputs.listMine({ section, employee, date, running, shifts });
+      const canCancelCartons = Boolean(await mayCancelCartons(req.account, section.id));
+      res.json({ ...mine, canCancelCartons });
     } catch (error) {
       handleError(error, res, next);
     }
@@ -374,7 +388,9 @@ router.post(
       const { section, shift } = await resolveAddress(req.params);
       const cartonId = parseId(req.params.cartonId);
       if (cartonId === null) throw httpError(400, 'cartonId must be a valid carton id', 'CARTON_INVALID');
-      await requireScope(req.account, section.id, { write: true });
+      if (!(await mayCancelCartons(req.account, section.id))) {
+        throw httpError(403, people.OUTSIDE_GRANTED_ORG_UNITS, OUTSIDE_GRANTED_ORG_UNITS_CODE);
+      }
 
       const reason = typeof (req.body ?? {}).reason === 'string' ? req.body.reason.trim() : '';
       if (reason.length < REASON_MIN || reason.length > REASON_MAX) {

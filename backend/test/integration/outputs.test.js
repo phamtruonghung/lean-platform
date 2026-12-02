@@ -872,6 +872,39 @@ test('canActWithinOrgUnit: a Grant at, above or inside the Org Unit passes; a si
   assert.strictEqual(await people.canAct({ account: { id: atArea.id, role: 'operator' }, orgUnitId: scopeSection.id }), false);
 });
 
+test('GET /outputs/mine says whether the Account may cancel a carton, as the cancel route would answer (#651)', async () => {
+  const { scopeSection, scopeArea, scopeShift } = await insertScopeFixture();
+  const employee = await insertEmployee({ firstName: 'Flag', lastName: 'Operator', orgUnitId: scopeArea.id });
+  const areaOperator = await insertAccount({
+    grants: [{ orgUnitId: scopeArea.id, write: false }],
+    employeeId: employee.id
+  });
+  const supervisor = await insertAccount({ grants: [{ orgUnitId: scopeSection.id }] });
+  const mineUrl = `/outputs/mine?orgUnitId=${scopeSection.id}`;
+
+  const operatorRead = await get(areaOperator.token, mineUrl);
+  assert.strictEqual(operatorRead.status, 200, JSON.stringify(operatorRead.body));
+  assert.strictEqual(operatorRead.body.canCancelCartons, false);
+
+  const supervisorRead = await get(supervisor.token, `${mineUrl}&employeeId=${employee.id}`);
+  assert.strictEqual(supervisorRead.status, 200, JSON.stringify(supervisorRead.body));
+  assert.strictEqual(supervisorRead.body.canCancelCartons, true);
+
+  // The flag is only a hint: the cancel route still refuses the operator.
+  const path = outputsPath(scopeSection.id, scopeShift.id);
+  const opened = await post(
+    areaOperator.token,
+    path,
+    scan({ tem: temPayload({ batch: `095L-FLAG${serial()}`, quantity: 200 }), id: idPayload() })
+  );
+  assert.strictEqual(opened.status, 201, JSON.stringify(opened.body));
+  const refused = await post(areaOperator.token, `${path}/cartons/${opened.body.carton.id}/cancel`, {
+    reason: 'not my call'
+  });
+  assert.strictEqual(refused.status, 403, JSON.stringify(refused.body));
+  assert.strictEqual(refused.body.code, 'OUTSIDE_GRANTED_ORG_UNITS');
+});
+
 // ---------------------------------------------------------------------------
 // Cancelling a carton scanned by mistake (issue #648): a state, not a delete.
 // ---------------------------------------------------------------------------

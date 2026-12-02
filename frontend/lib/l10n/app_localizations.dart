@@ -15639,6 +15639,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancelled by {name} at {time} · {reason}'**
   String outputCartonCancelledBy(String name, String time, String reason);
+
+  /// Shown under the disabled Cancel carton button when the Account has no edit Grant at the Section: who can cancel instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a supervisor with an edit Grant at this Section can cancel a carton. Ask your supervisor.'**
+  String get outputCartonCancelSupervisorOnly;
 }
 
 class _AppLocalizationsDelegate

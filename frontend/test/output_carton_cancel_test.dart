@@ -34,7 +34,7 @@ List<Map<String, dynamic>> _cartons() => [
       ),
     ];
 
-FakeWire _wire() {
+FakeWire _wire({bool canCancelCartons = true}) {
   return FakeWire(
     sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
     selfEmployeeId: '7',
@@ -46,6 +46,7 @@ FakeWire _wire() {
       shift: outputShiftJson(_shift),
       cartons: _cartons(),
       totals: {'cartons': 2, 'bags': 30, 'pcs': 3000},
+      canCancelCartons: canCancelCartons,
     ),
     outputDeclarations: {
       _shift: outputDeclarationJson(orgUnitId: _section, shiftInstanceId: _shift, cartons: _cartons()),
@@ -83,6 +84,40 @@ void main() {
     expect(find.byKey(OutputDeclarationScreen.cartonCancelKey('c1')), findsOneWidget);
     expect(find.byKey(OutputDeclarationScreen.cartonCancelKey('c2')), findsOneWidget);
     expect(find.byKey(OutputDeclarationScreen.cartonCancelKey('c3')), findsNothing);
+  });
+
+  testWidgets('without an edit Grant at the Section, Hủy thùng is disabled and says who can cancel (#651)',
+      (tester) async {
+    final wire = _wire(canCancelCartons: false);
+    await _pump(tester, wire);
+
+    for (final id in ['c1', 'c2']) {
+      final button = find.byKey(OutputDeclarationScreen.cartonCancelKey(id));
+      expect(button, findsOneWidget);
+      expect(tester.widget<TextButton>(button).onPressed, isNull, reason: 'carton $id');
+      final reason = find.byKey(OutputDeclarationScreen.cartonCancelReasonKey(id));
+      expect(reason, findsOneWidget);
+      expect(
+        tester.widget<Text>(reason).data,
+        'Only a supervisor with an edit Grant at this Section can cancel a carton. Ask your supervisor.',
+      );
+    }
+    // A cancelled carton has no Cancel, so nothing to explain.
+    expect(find.byKey(OutputDeclarationScreen.cartonCancelReasonKey('c3')), findsNothing);
+
+    await tester.tap(find.byKey(OutputDeclarationScreen.cartonCancelKey('c1')), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.byKey(OutputDeclarationScreen.cancelReasonKey), findsNothing, reason: 'no confirmation opens');
+    expect(wire.productionWrites, isEmpty);
+  });
+
+  testWidgets('with an edit Grant at the Section, Hủy thùng is enabled and no reason line shows (#651)',
+      (tester) async {
+    await _pump(tester, _wire());
+
+    final button = find.byKey(OutputDeclarationScreen.cartonCancelKey('c1'));
+    expect(tester.widget<TextButton>(button).onPressed, isNotNull);
+    expect(find.byKey(OutputDeclarationScreen.cartonCancelReasonKey('c1')), findsNothing);
   });
 
   testWidgets('the confirmation needs a reason of three characters: nothing is sent before then',

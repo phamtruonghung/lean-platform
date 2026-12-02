@@ -99,6 +99,8 @@ class OutputDeclarationScreen extends StatefulWidget {
       ValueKey<String>('output-declaration-carton-$id-cancel');
   static ValueKey<String> cartonCancelledKey(String id) =>
       ValueKey<String>('output-declaration-carton-$id-cancelled');
+  static ValueKey<String> cartonCancelReasonKey(String id) =>
+      ValueKey<String>('output-declaration-carton-$id-cancel-locked');
   static const ValueKey<String> cancelReasonKey = ValueKey<String>('output-declaration-cancel-reason');
   static final ValueKey<String> cancelConfirmKey = AppDialog.actionKey('cancel-carton');
   static final ValueKey<String> cancelKeepKey = AppDialog.actionKey('keep-carton');
@@ -253,7 +255,7 @@ class _OutputDeclarationScreenState extends State<OutputDeclarationScreen>
               message: l10n.outputDeclarationNothingDeclaredBody,
             )
           else
-            for (final carton in mine.cartons) _CartonCard(carton: carton, busy: state.isMutating),
+            for (final carton in mine.cartons) _CartonCard(carton: carton, busy: state.isMutating, canCancel: mine.canCancelCartons),
         ],
       ),
     ];
@@ -604,12 +606,15 @@ class _SummaryTable extends StatelessWidget {
 
 /// One carton: what its tem said, how far it is filled, and the bags inside it.
 class _CartonCard extends StatelessWidget {
-  const _CartonCard({required this.carton, this.busy = false});
+  const _CartonCard({required this.carton, this.busy = false, this.canCancel = false});
 
   final OutputCarton carton;
 
   /// A write is in flight: the cancel action waits for it.
   final bool busy;
+
+  /// Whether the Account may cancel a carton here; false disables Cancel and says why.
+  final bool canCancel;
 
   /// Asks for the reason, then hands the cancellation to the Bloc. This is a
   /// confirmation of its own — it never opens the camera or the scan session.
@@ -626,6 +631,14 @@ class _CartonCard extends StatelessWidget {
       shiftInstanceId: carton.shiftInstanceId,
     ));
   }
+
+  /// Cancel: disabled while a write is in flight, or without an edit Grant here.
+  Widget _cancelButton(BuildContext context, AppLocalizations l10n) => TextButton.icon(
+        key: OutputDeclarationScreen.cartonCancelKey(carton.id),
+        onPressed: (busy || !canCancel) ? null : () => _cancel(context),
+        icon: const Icon(Icons.cancel_outlined),
+        label: Text(l10n.outputCartonCancel),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -732,13 +745,23 @@ class _CartonCard extends StatelessWidget {
               const SizedBox(height: Spacing.xs),
               Align(
                 alignment: AlignmentDirectional.centerEnd,
-                child: TextButton.icon(
-                  key: OutputDeclarationScreen.cartonCancelKey(carton.id),
-                  onPressed: busy ? null : () => _cancel(context),
-                  icon: const Icon(Icons.cancel_outlined),
-                  label: Text(l10n.outputCartonCancel),
-                ),
+                child: canCancel
+                    ? _cancelButton(context, l10n)
+                    : Tooltip(
+                        message: l10n.outputCartonCancelSupervisorOnly,
+                        child: _cancelButton(context, l10n),
+                      ),
               ),
+              if (!canCancel)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Text(
+                    l10n.outputCartonCancelSupervisorOnly,
+                    key: OutputDeclarationScreen.cartonCancelReasonKey(carton.id),
+                    style: muted,
+                    textAlign: TextAlign.end,
+                  ),
+                ),
             ],
           ],
         ),
