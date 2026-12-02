@@ -57,6 +57,7 @@ class AppRole {
     required this.holderCount,
     this.isAutomatic = false,
     this.isAssigned = false,
+    this.isAssignable = false,
   });
 
   final String id;
@@ -91,6 +92,11 @@ class AppRole {
   /// question. Only meaningful in an [AccountRoles] answer.
   final bool isAssigned;
 
+  /// Whether an administrator may give this role to the Account: not the
+  /// default group, and not granted by any account role. Only meaningful in an
+  /// [AccountRoles] answer.
+  final bool isAssignable;
+
   bool get carriesAdministration => permissionCodes.any((code) => code.startsWith('ADM_'));
 
   AppRole copyWith({Set<String>? permissionCodes}) => AppRole(
@@ -105,6 +111,7 @@ class AppRole {
         holderCount: holderCount,
         isAutomatic: isAutomatic,
         isAssigned: isAssigned,
+        isAssignable: isAssignable,
       );
 }
 
@@ -126,7 +133,7 @@ class AccountRoles {
   final List<AppRole> roles;
 
   /// The roles an administrator can actually give or take away.
-  List<AppRole> get assignable => roles.where((role) => !role.isAutomatic).toList(growable: false);
+  List<AppRole> get assignable => roles.where((role) => role.isAssignable).toList(growable: false);
 
   /// The roles this Account holds automatically, in the server's order.
   List<AppRole> get automatic => roles.where((role) => role.isAutomatic).toList(growable: false);

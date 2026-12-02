@@ -53,6 +53,8 @@ class AccountRolesDialog extends StatefulWidget {
   static ValueKey<String> checkboxKey(String roleId) => ValueKey<String>('account-role-$roleId');
   static ValueKey<String> automaticKey(String roleId) =>
       ValueKey<String>('account-role-automatic-$roleId');
+  static ValueKey<String> notApplicableKey(String roleId) =>
+      ValueKey<String>('account-role-not-applicable-$roleId');
   static const ValueKey<String> countKey = ValueKey<String>('account-roles-count');
   static const ValueKey<String> failureKey = ValueKey<String>('account-roles-failure');
   static const ValueKey<String> loadingKey = ValueKey<String>('account-roles-loading');
@@ -234,6 +236,20 @@ class _AccountRolesDialogState extends State<AccountRolesDialog> {
                             ? l10n.accountRolesEveryAccountHoldsThis(role.code)
                             : l10n.accountRolesEveryAccountWhoseOwnRoleIs(
                                 role.code, role.legacyRole ?? ''),
+                      ),
+                    )
+                  else if (!role.isAssignable)
+                    CheckboxListTile(
+                      key: AccountRolesDialog.notApplicableKey(role.id),
+                      value: false,
+                      onChanged: null,
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      dense: true,
+                      title: Text(role.name),
+                      subtitle: Text(
+                        l10n.accountRolesEveryAccountWhoseOwnRoleIs(
+                            role.code, role.legacyRole ?? ''),
                       ),
                     )
                   else
