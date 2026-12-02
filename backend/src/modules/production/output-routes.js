@@ -25,12 +25,25 @@
  * server refuses a carton tem sent to the bag route (`NOT_A_BAG`) rather than
  * quietly opening a box behind the person's back.
  *
- * Who may act: `PRD_OUTPUT_DISPLAY` opens the read and `PRD_OUTPUT_CHANGE` the
- * two writes, asked first as middleware, the same order every retrofitted
- * Module uses. Behind the code the standing is the Section's Grant — a read
- * Grant for the read, an edit Grant for the writes — because a declaration is
- * the Section's own record and `canAct` is how the Platform answers "at this
- * Org Unit" (ADR-0061). Existence before scope, the order AGENTS.md §6 fixes.
+ * Who may act: `PRD_OUTPUT_DISPLAY` opens a read and `PRD_OUTPUT_CHANGE` the two
+ * writes, asked first as middleware, the same order every retrofitted Module
+ * uses. Behind the code there are two rules about standing, because there are
+ * two kinds of question (#646):
+ *
+ *   - A person's OWN output — `GET /outputs/mine` and the two POSTs — by an
+ *     Account linked to an Employee is scoped to where they work: a Grant at the
+ *     Section, above it, or at any Org Unit inside it
+ *     (`people.canActWithinOrgUnit`), whatever its `can_write`. An operator's
+ *     Grant is the Area he works in and is read-only, and the credit is then
+ *     always his own Employee (`resolveEmployee`), so `PRD_OUTPUT_CHANGE` is the
+ *     gate on the writes, not the Platform-wide write authority (ADR-0071).
+ *     An Account with NO Employee link may name any Employee, so it keeps the
+ *     Section rule: `canAct` read for `mine`, `canAct` write for the writes.
+ *   - Everything about the Section's record seen as a whole — the shift's list,
+ *     which shows colleagues' cartons, and the summary with its CSV — stays
+ *     `canAct(Section, read)`: a Grant at the Section or above it (ADR-0061).
+ *
+ * Existence before scope, the order AGENTS.md §6 fixes.
  */
 
 const express = require('express');
@@ -48,6 +61,22 @@ const OUTSIDE_GRANTED_ORG_UNITS_CODE = 'OUTSIDE_GRANTED_ORG_UNITS';
 
 async function requireScope(account, orgUnitId, { write }) {
   const allowed = await people.canAct({ account, orgUnitId, write });
+  if (!allowed) {
+    throw httpError(403, people.OUTSIDE_GRANTED_ORG_UNITS, OUTSIDE_GRANTED_ORG_UNITS_CODE);
+  }
+}
+
+// The scope of a person's OWN output: a Grant where they work, at the Section or
+// inside it, with or without write (see the header). It applies ONLY to an
+// Account linked to an Employee, because only then is the credit that Employee
+// and nobody else (resolveEmployee). An unlinked Account may name any Employee
+// in the request, so it keeps the Section rule exactly: canAct read for the
+// read, canAct write for the writes. The decision is on `account.employeeId`,
+// not the body, because this runs before resolveEmployee. Same refusal as above.
+async function requireOwnOutputScope(account, orgUnitId, { write }) {
+  const linked = account.employeeId !== undefined && account.employeeId !== null;
+  if (!linked) return requireScope(account, orgUnitId, { write });
+  const allowed = await people.canActWithinOrgUnit({ account, orgUnitId });
   if (!allowed) {
     throw httpError(403, people.OUTSIDE_GRANTED_ORG_UNITS, OUTSIDE_GRANTED_ORG_UNITS_CODE);
   }
@@ -74,7 +103,10 @@ async function resolveAddress(params) {
   return { section, shift };
 }
 
-// Whose output a write is (ADR-0071). The signed-in Account's own Employee link
+// Whose output a write is (ADR-0071). Only a linked Account is held to the
+// wider own-output scope (requireOwnOutputScope); an unlinked one names the
+// Employee itself, so it stays under canAct.
+// The signed-in Account's own Employee link
 // wins and a differing `employeeId` in the body is ignored, not refused: the
 // credit can only ever be the person at the screen, and a client that sends
 // both loses nothing. An Account with no link must name the Employee (the
@@ -135,7 +167,7 @@ async function resolveReadSection(account, orgUnitParam, employee) {
     }
   }
   outputs.requireSection(section);
-  await requireScope(account, section.id, { write: false });
+  await requireOwnOutputScope(account, section.id, { write: false });
   return section;
 }
 
@@ -272,7 +304,7 @@ router.post(
   async (req, res, next) => {
     try {
       const { section, shift } = await resolveAddress(req.params);
-      await requireScope(req.account, section.id, { write: true });
+      await requireOwnOutputScope(req.account, section.id, { write: true });
 
       const body = req.body ?? {};
       const employee = await resolveEmployee(req.account, body.employeeId);
@@ -304,7 +336,7 @@ router.post(
   async (req, res, next) => {
     try {
       const { section, shift } = await resolveAddress(req.params);
-      await requireScope(req.account, section.id, { write: true });
+      await requireOwnOutputScope(req.account, section.id, { write: true });
 
       const body = req.body ?? {};
       const employee = await resolveEmployee(req.account, body.employeeId);

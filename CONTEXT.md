@@ -662,7 +662,8 @@ period. The boxes are the unit the floor itself counts. Every carton and bag is
 credited to the Employee whose labour it is — that person's own Account when it is
 linked to one, else the Employee named at the scan — and keeps the Account that
 scanned it beside that, as the audit; a bag fills a carton credited to the same
-Employee.
+Employee. A person whose Account is linked to their Employee declares output where they work: a Grant at the Section or at
+any Org Unit inside it is enough, with or without write.
 _Avoid_: Production report, output record, count (a count is a measurement of a
 run), sản lượng (in code; it is the Output declaration)
 

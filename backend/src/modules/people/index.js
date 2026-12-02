@@ -140,6 +140,15 @@
  *     sharp edges as `write` — it defaults to FALSE, and an administrator
  *     answers true with no Org Unit at all — so a caller outside People
  *     resolves the Org Unit first, exactly as it already does for a write.
+ *   - canActWithinOrgUnit — #646, ADR-0071: whether the caller holds a Grant at
+ *     an Org Unit, above it, or anywhere inside it, with no regard to
+ *     `can_write`. It is canAct's comparison inverted, for one purpose: a
+ *     person's own output (an Account linked to an Employee) is declared where they work, and an operator's Grant
+ *     is the Area inside the Section the output is recorded at. It crosses
+ *     this boundary for the same reason canAct does — which Org Units a Grant
+ *     reaches is People's own judgment about People's own rows — and it is a
+ *     question returning a value. It is not a weaker canAct to reach for
+ *     whenever canAct refuses: a decision about a place still asks canAct.
  *   - canSeeSite — #198: a Concern is a report rather than a decision, and
  *     CONTEXT.md's Concern entry says anyone on the floor may raise one where
  *     they found it "whether or not they hold a Grant reaching that Org Unit".
@@ -270,7 +279,7 @@ const floorAssessmentRoutes = require('./floor-assessment-routes');
 const authRoutes = require('./auth-routes');
 const roleRoutes = require('./role-routes');
 const { authenticate, requireActive } = require('./middleware');
-const { canAct, canSeeSite, safetyAuthorityOrgUnitIds, writeReachOrgUnitIds, requirePermission } = require('./authorization');
+const { canAct, canActWithinOrgUnit, canSeeSite, safetyAuthorityOrgUnitIds, writeReachOrgUnitIds, requirePermission } = require('./authorization');
 const { findOrgUnit, findSite } = require('./plant');
 const { findEmployee } = require('./directory');
 const {
@@ -323,6 +332,7 @@ module.exports = {
   authenticate,
   requireActive,
   canAct,
+  canActWithinOrgUnit,
   canSeeSite,
   // ADR-0061's role half, for the Modules retrofitting `requirePermission`
   // onto the routes that still decide with a role comparison or a Grant alone.

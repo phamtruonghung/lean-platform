@@ -146,6 +146,47 @@ async function canAct({ account, orgUnitId, write = false, quality = false, safe
   return rows.length > 0;
 }
 
+// Issue #646, ADR-0071: may the caller declare a person's OWN output at this
+// Org Unit (a Section)? True for an administrator (no query, as canAct), false
+// for no Org Unit, else true when the caller holds a Grant at the Org Unit
+// itself, at an ancestor of it, **or at any Org Unit inside it**.
+//
+// The comparison is inverted on purpose, which is why this is not an option on
+// canAct. canAct asks "is the place I act at inside a place I am granted"
+// (`target.path <@ granted.path`), and that is right for a decision made about
+// a place. A person's own output is different: an operator's Grant is the Area
+// he works in (150 of 150 on production), and the output he declares is
+// credited to the Section above it. A person declares where he works, so a
+// Grant inside the Section is enough (`granted.path <@ target.path`), and
+// the ancestor direction stays so a supervisor's Section Grant keeps working.
+// It is for an Account whose credit is its own Employee: the caller must only
+// ask it for an Account linked to one (output-routes.js does), since an
+// unlinked Account can name anyone and stays under canAct.
+// Like canAct there is no Site test: Org Unit paths are one tree and an id is
+// global.
+//
+// It does NOT look at `can_write`: that flag is the Platform-wide write
+// authority and the operator's Grants are all read-only. The function that
+// gates the act is the role's permission (PRD_OUTPUT_CHANGE), asked by the
+// route. canAct is unchanged and still answers every question about a place
+// (a colleague's cartons, the Section summary).
+async function canActWithinOrgUnit({ account, orgUnitId }) {
+  if (isAdmin(account)) return true;
+  if (orgUnitId === null || orgUnitId === undefined) return false;
+
+  const { rows } = await getPool().query(
+    `SELECT 1
+       FROM org_units target
+       JOIN app_user_org_units auo ON auo.app_user_id = $1
+       JOIN org_units granted ON granted.id = auo.org_unit_id
+      WHERE target.id = $2
+        AND (target.path <@ granted.path OR granted.path <@ target.path)
+      LIMIT 1`,
+    [account.id, orgUnitId]
+  );
+  return rows.length > 0;
+}
+
 // Whether the caller can see this Site at all — used to filter GET /sites
 // (plant-routes.js) to what an administrator sees everything of and
 // everyone else sees only in part, and (as of issue #198) by
@@ -531,6 +572,7 @@ module.exports = {
   ROLES,
   isAdmin,
   canAct,
+  canActWithinOrgUnit,
   canSeeSite,
   safetyAuthorityOrgUnitIds,
   writeReachOrgUnitIds,

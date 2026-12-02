@@ -44,7 +44,7 @@ const assert = require('node:assert');
 
 const people = require('../src/modules/people');
 
-test('the People Module entry point exposes exactly nineteen names', () => {
+test('the People Module entry point exposes exactly twenty names', () => {
   assert.deepStrictEqual(
     Object.keys(people).sort(),
     [
@@ -52,6 +52,7 @@ test('the People Module entry point exposes exactly nineteen names', () => {
       'authRouter',
       'authenticate',
       'canAct',
+      'canActWithinOrgUnit',
       'canSeeSite',
       'deviceReachesOrgUnit',
       'findDeviceByCredential',
