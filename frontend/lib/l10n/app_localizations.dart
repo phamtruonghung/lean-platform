@@ -15253,25 +15253,25 @@ abstract class AppLocalizations {
   /// Title of a shift's output declaration Screen.
   ///
   /// In en, this message translates to:
-  /// **'Output declaration'**
+  /// **'Output'**
   String get outputDeclarationTitle;
 
   /// Title of the failure state on the output declaration Screen.
   ///
   /// In en, this message translates to:
-  /// **'This shift\'s declaration could not be read'**
+  /// **'Your output could not be read'**
   String get outputDeclarationUnavailable;
 
   /// Button that opens the camera to read a carton's tem.
   ///
   /// In en, this message translates to:
-  /// **'Scan a carton tem'**
+  /// **'Scan carton label'**
   String get outputDeclarationScanCarton;
 
   /// Button that opens the camera to read a bag's tem.
   ///
   /// In en, this message translates to:
-  /// **'Scan a bag tem'**
+  /// **'Scan bag label'**
   String get outputDeclarationScanBag;
 
   /// Heading of the declared cartons, and the summary tile's label.
@@ -15313,7 +15313,7 @@ abstract class AppLocalizations {
   /// Empty title: the shift has no cartons.
   ///
   /// In en, this message translates to:
-  /// **'Nothing declared yet'**
+  /// **'Nothing scanned yet'**
   String get outputDeclarationNothingDeclared;
 
   /// Empty message: how a person starts a declaration.
@@ -15399,6 +15399,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'One of the two codes read — hold still for the other.'**
   String get cameraPairOneOfTwo;
+
+  /// Sidebar entry and tab title for the output Screen: what the person produced.
+  ///
+  /// In en, this message translates to:
+  /// **'Output'**
+  String get navOutput;
+
+  /// Tab on the output Screen: the signed-in person's own day.
+  ///
+  /// In en, this message translates to:
+  /// **'My output'**
+  String get outputTabMine;
+
+  /// Tab on the output Screen: the Section's day per Employee.
+  ///
+  /// In en, this message translates to:
+  /// **'By person'**
+  String get outputTabByPerson;
+
+  /// Label of the day field on the output Screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get outputDay;
+
+  /// Label of the shift picker on the output Screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get outputShift;
+
+  /// The shift output is written to: its name and its span.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {span}'**
+  String outputShiftLine(String name, String span);
+
+  /// Shown above the shift picker when no shift is running at the Section.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift is running. Choose the shift you are working in.'**
+  String get outputNoShiftRunning;
+
+  /// Shown when the Section has no shift on the chosen day.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift is scheduled at this Section on this day.'**
+  String get outputNoShifts;
+
+  /// Label of the Employee picker for an Account with no Employee link.
+  ///
+  /// In en, this message translates to:
+  /// **'Who are you?'**
+  String get outputPickEmployeeTitle;
+
+  /// Explains why the Employee picker is shown.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is not linked to an Employee. Choose yourself so the output is credited to you.'**
+  String get outputPickEmployeeBody;
+
+  /// Who the output is credited to, for an Account with no Employee link.
+  ///
+  /// In en, this message translates to:
+  /// **'Output is credited to {name}'**
+  String outputCreditedTo(String name);
+
+  /// Button that returns to the Employee picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get outputChangePerson;
+
+  /// Heading of the person's own cartons.
+  ///
+  /// In en, this message translates to:
+  /// **'My cartons'**
+  String get outputMyCartons;
+
+  /// Heading of the person's own totals.
+  ///
+  /// In en, this message translates to:
+  /// **'My day'**
+  String get outputMyTotals;
+
+  /// Column heading: the Employee a row is about.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee'**
+  String get outputSummaryEmployee;
+
+  /// Shift filter option: every shift of the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole day'**
+  String get outputAllShifts;
+
+  /// Empty message of the per-person summary.
+  ///
+  /// In en, this message translates to:
+  /// **'No output was declared on this day.'**
+  String get outputSummaryEmpty;
+
+  /// Shown on the By person tab when no Section is known yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose who you are first: the Section is worked out from the Employee.'**
+  String get outputSummaryNoSection;
+
+  /// Title of the failure on the By person tab.
+  ///
+  /// In en, this message translates to:
+  /// **'The summary could not be read'**
+  String get outputSummaryUnavailable;
+
+  /// Heading of the counts stored before output was credited to a person.
+  ///
+  /// In en, this message translates to:
+  /// **'Not credited to anyone'**
+  String get outputUnattributedTitle;
+
+  /// Explains the unattributed counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored before output was credited to a person: {cartons} cartons, {bags} bags, {pieces} pieces.'**
+  String outputUnattributedBody(int cartons, int bags, String pieces);
+
+  /// Button that downloads the per-person summary for payroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get outputExportCsv;
+
+  /// Banner after the CSV was downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {filename}'**
+  String outputExported(String filename);
+
+  /// Refusal EMPLOYEE_REQUIRED.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose who this output is for before you scan.'**
+  String get outputErrorEmployeeRequired;
+
+  /// Refusal EMPLOYEE_INVALID.
+  ///
+  /// In en, this message translates to:
+  /// **'That Employee does not exist or no longer works here.'**
+  String get outputErrorEmployeeInvalid;
+
+  /// Refusal NO_OPEN_CARTON_FOR_EMPLOYEE.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no open carton of this product and batch. Scan the carton\'s label first.'**
+  String get outputErrorNoOpenCartonForEmployee;
+
+  /// Refusal CARTON_OF_ANOTHER_EMPLOYEE.
+  ///
+  /// In en, this message translates to:
+  /// **'That carton belongs to another Employee.'**
+  String get outputErrorCartonOfAnotherEmployee;
 }
 
 class _AppLocalizationsDelegate

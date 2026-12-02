@@ -1,8 +1,9 @@
-/// An output declaration as the API answers it: a shift's cartons, the bags
-/// scanned into them, and the summary over both. Each class mirrors one shape
-/// from `backend/src/modules/production/outputs.js` (`listOutputs`, `toCarton`,
-/// `toBag`) and reads it as sent — nothing here recomputes a count, a status or
-/// a time the server already decided.
+/// Output as the API answers it, credited to the Employee who produced it
+/// (ADR-0071): one person's day (`GET /outputs/mine`), the Section's day per
+/// person (`GET /outputs/summary`), and what a scan answers. Each class mirrors
+/// one shape from `backend/src/modules/production/outputs.js` (`toCarton`,
+/// `toBag`) and `output-routes.js`, and reads it as sent — nothing here
+/// recomputes a count, a status or a time the server already decided.
 library;
 
 String? _string(Object? value) => value?.toString();
@@ -24,6 +25,8 @@ class OutputBag {
     this.scannedAt,
     this.scannedByAccountId,
     this.scannedByDisplayName,
+    this.employeeId,
+    this.employeeName,
   });
 
   final String id;
@@ -43,6 +46,10 @@ class OutputBag {
   final String? scannedByAccountId;
   final String? scannedByDisplayName;
 
+  /// The Employee whose output this bag is — not the Account that scanned it.
+  final String? employeeId;
+  final String? employeeName;
+
   factory OutputBag.fromJson(Map<String, dynamic> json) => OutputBag(
         id: json['id'].toString(),
         cartonId: json['cartonId'].toString(),
@@ -54,6 +61,8 @@ class OutputBag {
         scannedAt: _string(json['scannedAt']),
         scannedByAccountId: _string(json['scannedByAccountId']),
         scannedByDisplayName: _string(json['scannedByDisplayName']),
+        employeeId: _string(json['employeeId']),
+        employeeName: _string(json['employeeName']),
       );
 }
 
@@ -81,6 +90,8 @@ class OutputCarton {
     this.completedAt,
     this.openedByAccountId,
     this.openedByDisplayName,
+    this.employeeId,
+    this.employeeName,
   });
 
   final String id;
@@ -106,6 +117,10 @@ class OutputCarton {
   final String? completedAt;
   final String? openedByAccountId;
   final String? openedByDisplayName;
+
+  /// The Employee whose output this carton is — not the Account that opened it.
+  final String? employeeId;
+  final String? employeeName;
 
   bool get isComplete => status == 'complete';
 
@@ -134,46 +149,13 @@ class OutputCarton {
         completedAt: _string(json['completedAt']),
         openedByAccountId: _string(json['openedByAccountId']),
         openedByDisplayName: _string(json['openedByDisplayName']),
+        employeeId: _string(json['employeeId']),
+        employeeName: _string(json['employeeName']),
       );
 }
 
-/// The totals across a shift's declaration, as the server summed them.
-class OutputSummary {
-  const OutputSummary({
-    required this.cartons,
-    required this.completeCartons,
-    required this.expectedBags,
-    required this.scannedBags,
-    required this.declaredQuantity,
-  });
-
-  final int cartons;
-  final int completeCartons;
-  final int expectedBags;
-  final int scannedBags;
-  final num declaredQuantity;
-
-  static const OutputSummary empty = OutputSummary(
-    cartons: 0,
-    completeCartons: 0,
-    expectedBags: 0,
-    scannedBags: 0,
-    declaredQuantity: 0,
-  );
-
-  factory OutputSummary.fromJson(Map<String, dynamic>? json) {
-    if (json == null) return empty;
-    return OutputSummary(
-      cartons: _int(json['cartons']),
-      completeCartons: _int(json['completeCartons']),
-      expectedBags: _int(json['expectedBags']),
-      scannedBags: _int(json['scannedBags']),
-      declaredQuantity: _num(json['declaredQuantity']) ?? 0,
-    );
-  }
-}
-
-/// The Section and shift instance a declaration belongs to.
+/// A shift instance as the output screens name it: the Section it belongs to,
+/// its production day and span, and the shift's own name.
 class OutputShift {
   const OutputShift({
     required this.orgUnitId,
@@ -182,6 +164,7 @@ class OutputShift {
     this.startsAt,
     this.endsAt,
     this.status,
+    this.shiftName,
   });
 
   final String orgUnitId;
@@ -190,60 +173,161 @@ class OutputShift {
   final String? startsAt;
   final String? endsAt;
   final String? status;
+  final String? shiftName;
 
-  factory OutputShift.fromJson(Map<String, dynamic>? json) => OutputShift(
-        orgUnitId: json?['orgUnitId']?.toString() ?? '',
-        shiftInstanceId: json?['shiftInstanceId']?.toString() ?? '',
-        productionDate: json?['productionDate'] as String? ?? '',
-        startsAt: _string(json?['startsAt']),
-        endsAt: _string(json?['endsAt']),
-        status: json?['status'] as String?,
+  static OutputShift? fromJsonOrNull(Object? json) =>
+      json is Map<String, dynamic> ? OutputShift.fromJson(json) : null;
+
+  factory OutputShift.fromJson(Map<String, dynamic> json) => OutputShift(
+        orgUnitId: json['orgUnitId']?.toString() ?? '',
+        shiftInstanceId: json['shiftInstanceId']?.toString() ?? '',
+        productionDate: json['productionDate'] as String? ?? '',
+        startsAt: _string(json['startsAt']),
+        endsAt: _string(json['endsAt']),
+        status: json['status'] as String?,
+        shiftName: _string(json['shiftName']),
       );
 }
 
-/// One shift's declaration: its cartons, and the totals over them.
-class OutputDeclaration {
-  const OutputDeclaration({
+/// The Section an output read was about.
+class OutputSection {
+  const OutputSection({required this.id, required this.code, required this.name});
+
+  final String id;
+  final String code;
+  final String name;
+
+  static OutputSection? fromJsonOrNull(Object? json) => json is Map<String, dynamic>
+      ? OutputSection(
+          id: json['id'].toString(),
+          code: json['code'] as String? ?? '',
+          name: json['name'] as String? ?? '',
+        )
+      : null;
+}
+
+/// The Employee an output read was about.
+class OutputEmployee {
+  const OutputEmployee({required this.id, required this.displayName});
+
+  final String id;
+  final String displayName;
+
+  static OutputEmployee? fromJsonOrNull(Object? json) => json is Map<String, dynamic>
+      ? OutputEmployee(id: json['id'].toString(), displayName: json['displayName'] as String? ?? '')
+      : null;
+}
+
+/// A person's totals for the day, as the server summed them.
+class OutputTotals {
+  const OutputTotals({required this.cartons, required this.bags, required this.pcs});
+
+  final int cartons;
+  final int bags;
+  final num pcs;
+
+  static const OutputTotals empty = OutputTotals(cartons: 0, bags: 0, pcs: 0);
+
+  factory OutputTotals.fromJson(Object? json) => json is Map<String, dynamic>
+      ? OutputTotals(cartons: _int(json['cartons']), bags: _int(json['bags']), pcs: _num(json['pcs']) ?? 0)
+      : empty;
+}
+
+/// One person's output for a day (`GET /outputs/mine`): their cartons, their
+/// totals, the shift running now (if any) and the day's shifts for a picker.
+class MyOutputs {
+  const MyOutputs({
+    required this.date,
+    required this.section,
+    required this.employee,
     required this.shift,
+    required this.shifts,
     required this.cartons,
-    required this.summary,
+    required this.totals,
   });
 
-  final OutputShift shift;
+  final String date;
+  final OutputSection? section;
+  final OutputEmployee? employee;
+
+  /// The shift the server resolved as running; null when none is.
+  final OutputShift? shift;
+  final List<OutputShift> shifts;
   final List<OutputCarton> cartons;
-  final OutputSummary summary;
+  final OutputTotals totals;
 
-  /// The cartons that still owe bags, oldest first as the server ordered them.
-  List<OutputCarton> get openCartons => [
-        for (final carton in cartons)
-          if (!carton.isComplete) carton,
-      ];
-
-  factory OutputDeclaration.fromJson(Map<String, dynamic> json) => OutputDeclaration(
-        shift: OutputShift.fromJson(json['shift'] as Map<String, dynamic>?),
+  factory MyOutputs.fromJson(Map<String, dynamic> json) => MyOutputs(
+        date: json['date'] as String? ?? '',
+        section: OutputSection.fromJsonOrNull(json['section']),
+        employee: OutputEmployee.fromJsonOrNull(json['employee']),
+        shift: OutputShift.fromJsonOrNull(json['shift']),
+        shifts: [
+          for (final shift in (json['shifts'] as List<dynamic>? ?? const <dynamic>[]))
+            OutputShift.fromJson(shift as Map<String, dynamic>),
+        ],
         cartons: [
           for (final carton in (json['cartons'] as List<dynamic>? ?? const <dynamic>[]))
             OutputCarton.fromJson(carton as Map<String, dynamic>),
         ],
-        summary: OutputSummary.fromJson(json['summary'] as Map<String, dynamic>?),
+        totals: OutputTotals.fromJson(json['totals']),
       );
 }
 
-/// What a scan answered: the declaration as it now stands, the carton the scan
-/// touched, and whether that scan completed it.
-class OutputScanAnswer {
-  const OutputScanAnswer({
-    required this.declaration,
-    this.cartonId,
-    this.cartonComplete = false,
+/// One Employee's row of the supervisor's summary.
+class OutputPersonRow {
+  const OutputPersonRow({
+    required this.employeeId,
+    required this.employeeName,
+    required this.totals,
   });
 
-  final OutputDeclaration declaration;
+  final String employeeId;
+  final String employeeName;
+  final OutputTotals totals;
+
+  factory OutputPersonRow.fromJson(Map<String, dynamic> json) => OutputPersonRow(
+        employeeId: json['employeeId'].toString(),
+        employeeName: json['employeeName'] as String? ?? '',
+        totals: OutputTotals.fromJson(json),
+      );
+}
+
+/// A Section's day per person (`GET /outputs/summary`): one row per Employee,
+/// and the rows stored before output was credited, counted apart.
+class OutputByPerson {
+  const OutputByPerson({
+    required this.date,
+    required this.shift,
+    required this.rows,
+    required this.unattributed,
+  });
+
+  final String date;
+  final OutputShift? shift;
+  final List<OutputPersonRow> rows;
+  final OutputTotals unattributed;
+
+  factory OutputByPerson.fromJson(Map<String, dynamic> json) => OutputByPerson(
+        date: json['date'] as String? ?? '',
+        shift: OutputShift.fromJsonOrNull(json['shift']),
+        rows: [
+          for (final row in (json['rows'] as List<dynamic>? ?? const <dynamic>[]))
+            OutputPersonRow.fromJson(row as Map<String, dynamic>),
+        ],
+        unattributed: OutputTotals.fromJson(json['unattributed']),
+      );
+}
+
+/// What a scan answered: the carton the scan touched and whether that scan
+/// completed it. The write also answers the whole shift's declaration, which
+/// this Screen does not read — it asks for the person's own day again.
+class OutputScanAnswer {
+  const OutputScanAnswer({this.cartonId, this.cartonComplete = false});
+
   final String? cartonId;
   final bool cartonComplete;
 
   factory OutputScanAnswer.fromJson(Map<String, dynamic> json) => OutputScanAnswer(
-        declaration: OutputDeclaration.fromJson(json),
         cartonId: _string(json['cartonId']),
         cartonComplete: json['cartonComplete'] == true,
       );

@@ -9143,17 +9143,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get titleOutputDeclaration => 'Output declaration';
 
   @override
-  String get outputDeclarationTitle => 'Output declaration';
+  String get outputDeclarationTitle => 'Output';
 
   @override
-  String get outputDeclarationUnavailable =>
-      'This shift\'s declaration could not be read';
+  String get outputDeclarationUnavailable => 'Your output could not be read';
 
   @override
-  String get outputDeclarationScanCarton => 'Scan a carton tem';
+  String get outputDeclarationScanCarton => 'Scan carton label';
 
   @override
-  String get outputDeclarationScanBag => 'Scan a bag tem';
+  String get outputDeclarationScanBag => 'Scan bag label';
 
   @override
   String get outputDeclarationCartons => 'Cartons';
@@ -9174,7 +9173,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outputDeclarationPieces => 'Pieces';
 
   @override
-  String get outputDeclarationNothingDeclared => 'Nothing declared yet';
+  String get outputDeclarationNothingDeclared => 'Nothing scanned yet';
 
   @override
   String get outputDeclarationNothingDeclaredBody =>
@@ -9231,4 +9230,101 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cameraPairOneOfTwo =>
       'One of the two codes read — hold still for the other.';
+
+  @override
+  String get navOutput => 'Output';
+
+  @override
+  String get outputTabMine => 'My output';
+
+  @override
+  String get outputTabByPerson => 'By person';
+
+  @override
+  String get outputDay => 'Day';
+
+  @override
+  String get outputShift => 'Shift';
+
+  @override
+  String outputShiftLine(String name, String span) {
+    return '$name · $span';
+  }
+
+  @override
+  String get outputNoShiftRunning =>
+      'No shift is running. Choose the shift you are working in.';
+
+  @override
+  String get outputNoShifts =>
+      'No shift is scheduled at this Section on this day.';
+
+  @override
+  String get outputPickEmployeeTitle => 'Who are you?';
+
+  @override
+  String get outputPickEmployeeBody =>
+      'This account is not linked to an Employee. Choose yourself so the output is credited to you.';
+
+  @override
+  String outputCreditedTo(String name) {
+    return 'Output is credited to $name';
+  }
+
+  @override
+  String get outputChangePerson => 'Change';
+
+  @override
+  String get outputMyCartons => 'My cartons';
+
+  @override
+  String get outputMyTotals => 'My day';
+
+  @override
+  String get outputSummaryEmployee => 'Employee';
+
+  @override
+  String get outputAllShifts => 'Whole day';
+
+  @override
+  String get outputSummaryEmpty => 'No output was declared on this day.';
+
+  @override
+  String get outputSummaryNoSection =>
+      'Choose who you are first: the Section is worked out from the Employee.';
+
+  @override
+  String get outputSummaryUnavailable => 'The summary could not be read';
+
+  @override
+  String get outputUnattributedTitle => 'Not credited to anyone';
+
+  @override
+  String outputUnattributedBody(int cartons, int bags, String pieces) {
+    return 'Stored before output was credited to a person: $cartons cartons, $bags bags, $pieces pieces.';
+  }
+
+  @override
+  String get outputExportCsv => 'Export CSV';
+
+  @override
+  String outputExported(String filename) {
+    return 'Saved $filename';
+  }
+
+  @override
+  String get outputErrorEmployeeRequired =>
+      'Choose who this output is for before you scan.';
+
+  @override
+  String get outputErrorEmployeeInvalid =>
+      'That Employee does not exist or no longer works here.';
+
+  @override
+  String get outputErrorNoOpenCartonForEmployee =>
+      'You have no open carton of this product and batch. Scan the carton\'s label first.';
+
+  @override
+  String get outputErrorCartonOfAnotherEmployee =>
+      'That carton belongs to another Employee.';
 }

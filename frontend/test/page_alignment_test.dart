@@ -115,11 +115,11 @@ const _pages = <_Page>[
       'Self-Closing', 'Every shift of the production day'),
   _Page('/production/sections/30/handover/500?date=2026-05-05', 'lib/production/shift_handover_screen.dart',
       'Shift handover · Self-Closing', '2026-05-05 ·'),
-  // The output declaration (issue #637): its title in the `AppPageHeader`, the
-  // production day and the shift's span beneath it, and the cartons' cards at
-  // the frame's own inset.
-  _Page('/production/sections/30/outputs/500?date=2026-05-05',
-      'lib/production/output_declaration_screen.dart', 'Output declaration', '2026-05-05 ·'),
+  // Output (issues #637, #644): its title in the `AppPageHeader`, the production
+  // day and the Section's name beneath it, and the cartons' cards at the frame's
+  // own inset.
+  _Page('/production/outputs?orgUnitId=30&shiftInstanceId=500&date=2026-05-05',
+      'lib/production/output_declaration_screen.dart', 'Output', '2026-05-05 ·'),
   // The KPI Module's three Screens (ADR-0055). Reached from Insights and from a
   // catalogue row; each sets its title and rows in the usual frame. The Review's
   // title names its day, which is the fixture's `review_date`, and the Targets'
@@ -479,6 +479,20 @@ FakeWire _wire() => FakeWire(
       // The output declaration (issue #637): one carton two bags into its
       // eighteen, so the page draws a progress bar and bag rows rather than the
       // empty state.
+      // Output (issue #644) reads the signed-in person's own day, so the Account
+      // is linked to an Employee and the page is the populated one, not the picker.
+      selfEmployeeId: '7',
+      outputsMine: outputsMineJson(
+        shift: outputShiftJson('500'),
+        cartons: [
+          outputCartonJson(
+            'c1',
+            scannedBags: 2,
+            bags: [outputBagJson('b1', cartonId: 'c1'), outputBagJson('b2', cartonId: 'c1')],
+          ),
+        ],
+        totals: {'cartons': 1, 'bags': 2, 'pcs': 200},
+      ),
       outputDeclarations: {
         '500': outputDeclarationJson(
           orgUnitId: '30',

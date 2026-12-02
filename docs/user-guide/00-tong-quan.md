@@ -11,7 +11,7 @@ buổi đầu: **Nền tảng có những nhóm việc gì**, **nhóm nào đưa
 | --- | --- | --- |
 | **Nhân sự** | Ai làm việc ở đâu, có tay nghề gì, đã được đào tạo gì | Nhà máy, Đơn vị tổ chức, Nhân viên, Kỹ năng, Chấm công, Đào tạo, Đơn xin nghỉ, Đơn giá giờ |
 | **Bảo trì** | Máy có vấn đề, ai sửa, sửa mất bao lâu, tốn gì | Tài sản, Yêu cầu, Lệnh công việc, Kho và Phụ tùng, Dừng máy, Lịch bảo trì định kỳ, Đồng hồ đo |
-| **Sản xuất** | Bàn giao ca: ca trước nói gì cho ca sau | Bàn giao ca, trạng thái máy của ca, xác nhận của ca sau |
+| **Sản xuất** | Bàn giao ca: ca trước nói gì cho ca sau; Sản lượng: mỗi người quét nhãn thùng, nhãn bao của mình | Bàn giao ca, trạng thái máy của ca, xác nhận của ca sau; sản lượng theo từng người |
 | **Hành động** | Vì sao việc này xảy ra, và đã làm gì để nó không lặp lại | Concern, biện pháp, giai đoạn PDCA, CAPA/8D |
 | **Chất lượng** | Hàng không đạt chuẩn, khách phàn nàn, hàng về sai | Sản phẩm, Mã lỗi, Sản phẩm không phù hợp, Khiếu nại, Nhà cung cấp và NCR |
 | **An toàn** | Đã xảy ra chuyện gì, và đã thấy gì trước khi có chuyện | Sự cố, Phân loại thương tích, Quan sát |

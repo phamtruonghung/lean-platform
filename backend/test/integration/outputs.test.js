@@ -32,6 +32,7 @@ const insertedSiteIds = [];
 const insertedOrgUnitIds = [];
 const insertedShiftDefinitionIds = [];
 const insertedShiftInstanceIds = [];
+const insertedEmployeeIds = [];
 
 let site;
 let section;
@@ -41,6 +42,15 @@ let otherSectionShift;
 let operator; // edit Grant on the section
 let reader; // read Grant on the section only
 let outsider; // edit Grant on the other section
+let operatorEmployee; // the Employee the operator Account is linked to
+let colleague; // another linked Account with an edit Grant
+let colleagueEmployee;
+let floater; // an Account with an edit Grant and NO Employee link
+let namedEmployee; // an active Employee with no Account, for the floater to name
+let departedEmployee; // an Employee who no longer works here
+let liveSection; // a Section with a shift running right now
+let liveArea; // an Area under it: where the operator's Employee works
+let liveShift;
 
 let counter = 0;
 function serial() {
@@ -61,12 +71,22 @@ async function authHeader(subject) {
   return { authorization: `Bearer ${token}` };
 }
 
-async function insertAccount({ grants = [] } = {}) {
+async function insertEmployee({ firstName = 'Out', lastName = 'Put', orgUnitId = null, active = true } = {}) {
+  const { rows: [employee] } = await pool.query(
+    `INSERT INTO employees (employee_no, first_name, last_name, default_org_unit_id, is_active)
+     VALUES ($1, $2, $3, $4, $5) RETURNING id, display_name`,
+    [`OUTE${process.pid}${(counter += 1)}`, firstName, lastName, orgUnitId, active]
+  );
+  insertedEmployeeIds.push(employee.id);
+  return employee;
+}
+
+async function insertAccount({ grants = [], employeeId = null } = {}) {
   const subject = `outacct${process.pid}${(counter += 1)}`;
   const { rows: [account] } = await pool.query(
-    `INSERT INTO app_users (email, display_name, role, external_subject, is_active, approval_status)
-     VALUES ($1, 'Output Test Account', 'operator', $2, TRUE, 'approved') RETURNING id`,
-    [`${subject}@example.com`, subject]
+    `INSERT INTO app_users (email, display_name, role, external_subject, is_active, approval_status, employee_id)
+     VALUES ($1, 'Output Test Account', 'operator', $2, TRUE, 'approved', $3) RETURNING id`,
+    [`${subject}@example.com`, subject, employeeId]
   );
   insertedAccountIds.push(account.id);
   for (const grant of grants) {
@@ -170,7 +190,30 @@ test.before(async () => {
   shift = await insertShiftInstance(section.id, shiftDefinition.id);
   otherSectionShift = await insertShiftInstance(otherSection.id, shiftDefinition.id);
 
-  operator = await insertAccount({ grants: [{ orgUnitId: section.id }] });
+  liveSection = await insertOrgUnit(department.id, 'section', 'Live MTU');
+  liveArea = await insertOrgUnit(liveSection.id, 'area', 'Live area');
+  const { rows: [running] } = await pool.query(
+    `INSERT INTO shift_instances
+       (site_id, org_unit_id, shift_definition_id, production_date, starts_at, ends_at,
+        planned_production_minutes)
+     VALUES ($1, $2, $3, plant_date($2, now()), now() - interval '1 hour', now() + interval '6 hours', 400)
+     RETURNING id, to_char(production_date, 'YYYY-MM-DD') AS production_date`,
+    [site.id, liveSection.id, shiftDefinition.id]
+  );
+  insertedShiftInstanceIds.push(running.id);
+  liveShift = running;
+
+  operatorEmployee = await insertEmployee({ firstName: 'Operator', lastName: 'Tester', orgUnitId: liveArea.id });
+  colleagueEmployee = await insertEmployee({ firstName: 'Colleague', lastName: 'Comma, "Quote"', orgUnitId: liveSection.id });
+  namedEmployee = await insertEmployee({ firstName: 'Named', lastName: 'Person', orgUnitId: section.id });
+  departedEmployee = await insertEmployee({ firstName: 'Gone', lastName: 'Away', active: false });
+
+  operator = await insertAccount({
+    grants: [{ orgUnitId: section.id }, { orgUnitId: liveSection.id }],
+    employeeId: operatorEmployee.id
+  });
+  colleague = await insertAccount({ grants: [{ orgUnitId: liveSection.id }, { orgUnitId: section.id }], employeeId: colleagueEmployee.id });
+  floater = await insertAccount({ grants: [{ orgUnitId: section.id }] });
   reader = await insertAccount({ grants: [{ orgUnitId: section.id, write: false }] });
   outsider = await insertAccount({ grants: [{ orgUnitId: otherSection.id }] });
 });
@@ -189,6 +232,7 @@ test.after(async () => {
   await pool.query('DELETE FROM shift_definitions WHERE id = ANY($1)', [insertedShiftDefinitionIds]);
   await pool.query('DELETE FROM app_user_org_units WHERE app_user_id = ANY($1)', [insertedAccountIds]);
   await pool.query('DELETE FROM app_users WHERE id = ANY($1)', [insertedAccountIds]);
+  await pool.query('DELETE FROM employees WHERE id = ANY($1)', [insertedEmployeeIds]);
   await pool.query('DELETE FROM org_units WHERE id = ANY($1)', [insertedOrgUnitIds]);
   await pool.query('DELETE FROM sites WHERE id = ANY($1)', [insertedSiteIds]);
   await new Promise((resolve) => server.close(resolve));
@@ -399,7 +443,7 @@ test('a bag with no open carton of its batch is refused, and so is one of anothe
     scan({ tem: temPayload({ batch: '095L-NOCARTON', quantity: 100 }), id: idPayload() })
   );
   assert.strictEqual(none.status, 409);
-  assert.strictEqual(none.body.code, 'NO_OPEN_CARTON');
+  assert.strictEqual(none.body.code, 'NO_OPEN_CARTON_FOR_EMPLOYEE');
 
   const carton = await openCartonForTest('095L-OWNER', 200);
   const wrong = await scanBag(operator.token, {
@@ -435,4 +479,268 @@ test('the same bag tem scanned twice is refused', async () => {
   const second = await scanBag(operator.token, bag);
   assert.strictEqual(second.status, 409);
   assert.strictEqual(second.body.code, 'LABEL_ALREADY_SCANNED');
+});
+
+// ---------------------------------------------------------------------------
+// Output is credited to an Employee (ADR-0071).
+// ---------------------------------------------------------------------------
+
+test('a carton opened by an Account linked to an Employee is credited to that Employee', async () => {
+  const { status, body } = await openCarton(
+    operator.token,
+    scan({ tem: temPayload({ batch: '095L-CREDIT', quantity: 200 }), id: idPayload() })
+  );
+  assert.strictEqual(status, 201, JSON.stringify(body));
+  assert.strictEqual(body.carton.employeeId, String(operatorEmployee.id));
+  assert.strictEqual(body.carton.employeeName, operatorEmployee.display_name);
+  assert.strictEqual(body.carton.openedByAccountId, String(operator.id));
+});
+
+test('an Account with no Employee link and no named Employee is refused EMPLOYEE_REQUIRED', async () => {
+  const { status, body } = await openCarton(
+    floater.token,
+    scan({ tem: temPayload({ batch: '095L-NOEMP', quantity: 200 }), id: idPayload() })
+  );
+  assert.strictEqual(status, 400);
+  assert.strictEqual(body.code, 'EMPLOYEE_REQUIRED');
+
+  const bag = await scanBag(floater.token, scan({ tem: temPayload({ batch: '095L-NOEMP', quantity: 100 }), id: idPayload() }));
+  assert.strictEqual(bag.status, 400);
+  assert.strictEqual(bag.body.code, 'EMPLOYEE_REQUIRED');
+});
+
+test('an Account with no link names the Employee, and both ids are stored', async () => {
+  const opened = await openCarton(floater.token, {
+    ...scan({ tem: temPayload({ batch: '095L-NAMED', quantity: 200 }), id: idPayload() }),
+    employeeId: namedEmployee.id
+  });
+  assert.strictEqual(opened.status, 201, JSON.stringify(opened.body));
+  assert.strictEqual(opened.body.carton.employeeId, String(namedEmployee.id));
+  assert.strictEqual(opened.body.carton.openedByAccountId, String(floater.id));
+
+  const bag = await scanBag(floater.token, {
+    ...scan({ tem: temPayload({ batch: '095L-NAMED', quantity: 100 }), id: idPayload() }),
+    employeeId: namedEmployee.id
+  });
+  assert.strictEqual(bag.status, 201, JSON.stringify(bag.body));
+  assert.strictEqual(bag.body.carton.bags[0].employeeId, String(namedEmployee.id));
+  assert.strictEqual(bag.body.carton.bags[0].scannedByAccountId, String(floater.id));
+
+  const unknown = await openCarton(floater.token, {
+    ...scan({ tem: temPayload({ batch: '095L-NAMED2', quantity: 200 }), id: idPayload() }),
+    employeeId: departedEmployee.id
+  });
+  assert.strictEqual(unknown.status, 400);
+  assert.strictEqual(unknown.body.code, 'EMPLOYEE_INVALID');
+});
+
+test('an Account linked to an Employee is credited as itself, whatever employeeId it sends', async () => {
+  const { status, body } = await openCarton(operator.token, {
+    ...scan({ tem: temPayload({ batch: '095L-OWNWINS', quantity: 200 }), id: idPayload() }),
+    employeeId: namedEmployee.id
+  });
+  assert.strictEqual(status, 201, JSON.stringify(body));
+  assert.strictEqual(body.carton.employeeId, String(operatorEmployee.id));
+});
+
+test('a bag whose only open carton is a colleague\'s is refused, and fills the scanner\'s own', async () => {
+  const theirs = await openCarton(
+    colleague.token,
+    scan({ tem: temPayload({ batch: '095L-OWNBOX', quantity: 200 }), id: idPayload() })
+  );
+  assert.strictEqual(theirs.status, 201, JSON.stringify(theirs.body));
+
+  const bagTem = () => scan({ tem: temPayload({ batch: '095L-OWNBOX', quantity: 100 }), id: idPayload() });
+  const refused = await scanBag(operator.token, bagTem());
+  assert.strictEqual(refused.status, 409);
+  assert.strictEqual(refused.body.code, 'NO_OPEN_CARTON_FOR_EMPLOYEE');
+
+  const mine = await openCarton(
+    operator.token,
+    scan({ tem: temPayload({ batch: '095L-OWNBOX', quantity: 200 }), id: idPayload() })
+  );
+  const filled = await scanBag(operator.token, bagTem());
+  assert.strictEqual(filled.status, 201, JSON.stringify(filled.body));
+  assert.strictEqual(String(filled.body.cartonId), String(mine.body.carton.id));
+  assert.strictEqual(filled.body.carton.bags[0].employeeId, String(operatorEmployee.id));
+
+  const read = await get(operator.token, outputsPath());
+  const colleaguesBox = read.body.cartons.find((c) => String(c.id) === String(theirs.body.carton.id));
+  assert.strictEqual(colleaguesBox.scannedBags, 0);
+});
+
+test('a named cartonId credited to another Employee is refused', async () => {
+  const theirs = await openCarton(
+    colleague.token,
+    scan({ tem: temPayload({ batch: '095L-NAMEDBOX', quantity: 200 }), id: idPayload() })
+  );
+  const refused = await scanBag(operator.token, {
+    ...scan({ tem: temPayload({ batch: '095L-NAMEDBOX', quantity: 100 }), id: idPayload() }),
+    cartonId: theirs.body.carton.id
+  });
+  assert.strictEqual(refused.status, 409);
+  assert.strictEqual(refused.body.code, 'CARTON_OF_ANOTHER_EMPLOYEE');
+});
+
+// ---------------------------------------------------------------------------
+// "Mine" and the summary.
+// ---------------------------------------------------------------------------
+
+function livePath() {
+  return outputsPath(liveSection.id, liveShift.id);
+}
+
+async function declare(account, batch, cartonPcs, bagPcs, bags) {
+  const opened = await post(account.token, livePath(), scan({ tem: temPayload({ batch, quantity: cartonPcs }), id: idPayload() }));
+  assert.strictEqual(opened.status, 201, JSON.stringify(opened.body));
+  for (let index = 0; index < bags; index += 1) {
+    const bag = await post(account.token, `${livePath()}/bags`, scan({ tem: temPayload({ batch, quantity: bagPcs }), id: idPayload() }));
+    assert.strictEqual(bag.status, 201, JSON.stringify(bag.body));
+  }
+}
+
+test('mine returns the caller\'s cartons and totals, never a colleague\'s, and the running shift', async () => {
+  await declare(operator, '095L-MINE-A', 300, 100, 2); // 2 of 3 bags, 200 pcs
+  await declare(colleague, '095L-MINE-B', 200, 50, 2); // 100 pcs, not the operator's
+
+  const { status, body } = await get(operator.token, '/outputs/mine');
+  assert.strictEqual(status, 200, JSON.stringify(body));
+  assert.strictEqual(body.date, liveShift.production_date);
+  assert.strictEqual(body.employee.id, String(operatorEmployee.id));
+  // The Employee works at an Area; the Section is the nearest ancestor.
+  assert.strictEqual(body.section.id, String(liveSection.id));
+  assert.strictEqual(body.shift.shiftInstanceId, String(liveShift.id));
+  assert.ok(body.shifts.some((candidate) => candidate.shiftInstanceId === String(liveShift.id)));
+  assert.strictEqual(body.cartons.length, 1);
+  assert.strictEqual(body.cartons[0].batch, '095L-MINE-A');
+  assert.strictEqual(body.cartons[0].scannedBags, 2);
+  assert.strictEqual(body.cartons[0].expectedBags, 3);
+  assert.strictEqual(body.cartons[0].status, 'open');
+  assert.deepStrictEqual(body.totals, { cartons: 1, bags: 2, pcs: 200 });
+
+  const named = await get(operator.token, `/outputs/mine?date=${liveShift.production_date}&orgUnitId=${liveSection.id}`);
+  assert.deepStrictEqual(named.body.totals, { cartons: 1, bags: 2, pcs: 200 });
+  assert.strictEqual(named.body.shift.shiftInstanceId, String(liveShift.id));
+
+  const otherDay = await get(operator.token, `/outputs/mine?date=2000-01-01&orgUnitId=${liveSection.id}`);
+  assert.deepStrictEqual(otherDay.body.totals, { cartons: 0, bags: 0, pcs: 0 });
+  assert.deepStrictEqual(otherDay.body.shifts, []);
+  assert.equal(otherDay.body.shift, null);
+
+  const bad = await get(operator.token, '/outputs/mine?date=2026-13-40');
+  assert.strictEqual(bad.status, 400);
+});
+
+test('mine for an Account with no Employee link needs a named Employee', async () => {
+  const none = await get(floater.token, `/outputs/mine?orgUnitId=${section.id}`);
+  assert.strictEqual(none.status, 400);
+  assert.strictEqual(none.body.code, 'EMPLOYEE_REQUIRED');
+
+  const named = await get(floater.token, `/outputs/mine?orgUnitId=${section.id}&employeeId=${namedEmployee.id}`);
+  assert.strictEqual(named.status, 200, JSON.stringify(named.body));
+  assert.strictEqual(named.body.employee.id, String(namedEmployee.id));
+});
+
+test('summary has one row per Employee and counts the unattributed apart; csv carries the same numbers', async () => {
+  // A row from before output was credited: no Employee on it.
+  const { rows: [legacy] } = await pool.query(
+    `INSERT INTO production_output_cartons
+       (site_id, org_unit_id, shift_instance_id, product_code, batch, declared_quantity,
+        expected_bags, label_id, label_raw)
+     VALUES ($1, $2, $3, 'PLAS8NN005TU120', '095L-LEGACY', 100, 1, $4, 'raw') RETURNING id`,
+    [site.id, liveSection.id, liveShift.id, `LEGACY${serial()}`]
+  );
+  await pool.query(
+    `INSERT INTO production_output_bags
+       (carton_id, shift_instance_id, product_code, batch, quantity, label_id, label_raw)
+     VALUES ($1, $2, 'PLAS8NN005TU120', '095L-LEGACY', 100, $3, 'raw')`,
+    [legacy.id, liveShift.id, `LEGACYBAG${serial()}`]
+  );
+
+  const path = `/outputs/summary?orgUnitId=${liveSection.id}&date=${liveShift.production_date}`;
+  const { status, body } = await get(operator.token, path);
+  assert.strictEqual(status, 200, JSON.stringify(body));
+  assert.strictEqual(body.rows.length, 2);
+  const byId = Object.fromEntries(body.rows.map((row) => [row.employeeId, row]));
+  assert.deepStrictEqual(byId[String(operatorEmployee.id)], {
+    employeeId: String(operatorEmployee.id), employeeName: operatorEmployee.display_name, cartons: 1, bags: 2, pcs: 200
+  });
+  assert.deepStrictEqual(byId[String(colleagueEmployee.id)], {
+    employeeId: String(colleagueEmployee.id), employeeName: colleagueEmployee.display_name, cartons: 1, bags: 2, pcs: 100
+  });
+  assert.deepStrictEqual(body.unattributed, { cartons: 1, bags: 1, pcs: 100 });
+
+  const oneShift = await get(operator.token, `/outputs/summary?orgUnitId=${liveSection.id}&shiftInstanceId=${liveShift.id}`);
+  assert.strictEqual(oneShift.status, 200, JSON.stringify(oneShift.body));
+  assert.strictEqual(oneShift.body.rows.length, 2);
+
+  const response = await fetch(`${base}/api/production${path}&format=csv`, { headers: operator.token });
+  assert.strictEqual(response.status, 200);
+  assert.match(response.headers.get('content-type'), /^text\/csv/);
+  const csv = (await response.text()).replace(/^\uFEFF/, '');
+  const lines = csv.trimEnd().split('\r\n');
+  assert.strictEqual(lines[0], 'employeeId,employeeName,cartons,bags,pcs');
+  assert.strictEqual(lines.length, 3);
+  assert.ok(lines.includes(`${operatorEmployee.id},${operatorEmployee.display_name},1,2,200`), csv);
+  // The comma and the quotes in the name are escaped, not split.
+  assert.ok(lines.includes(`${colleagueEmployee.id},"Colleague Comma, ""Quote""",1,2,100`), csv);
+});
+
+test('both new reads are refused without PRD_OUTPUT_DISPLAY and outside the Section\'s Grant', async () => {
+  const outside = await get(outsider.token, `/outputs/summary?orgUnitId=${liveSection.id}`);
+  assert.strictEqual(outside.status, 403);
+  assert.strictEqual(outside.body.code, 'OUTSIDE_GRANTED_ORG_UNITS');
+
+  const outsideMine = await get(outsider.token, `/outputs/mine?orgUnitId=${liveSection.id}&employeeId=${namedEmployee.id}`);
+  assert.strictEqual(outsideMine.status, 403);
+  assert.strictEqual(outsideMine.body.code, 'OUTSIDE_GRANTED_ORG_UNITS');
+
+  const { rows: seeded } = await pool.query(
+    `SELECT app_role_id FROM app_role_permissions WHERE permission_code = 'PRD_OUTPUT_DISPLAY'`
+  );
+  await pool.query(`DELETE FROM app_role_permissions WHERE permission_code = 'PRD_OUTPUT_DISPLAY'`);
+  try {
+    for (const path of [`/outputs/mine?orgUnitId=${liveSection.id}`, `/outputs/summary?orgUnitId=${liveSection.id}`]) {
+      const refused = await get(operator.token, path);
+      assert.strictEqual(refused.status, 403, path);
+      assert.strictEqual(refused.body.code, 'PERMISSION_REQUIRED');
+      assert.strictEqual(refused.body.permission, 'PRD_OUTPUT_DISPLAY');
+    }
+  } finally {
+    for (const row of seeded) {
+      await pool.query(
+        `INSERT INTO app_role_permissions (app_role_id, permission_code) VALUES ($1, 'PRD_OUTPUT_DISPLAY')`,
+        [row.app_role_id]
+      );
+    }
+  }
+});
+
+test('the migration backfills a stored row from its Account\'s Employee, and only where it was empty', async () => {
+  // A row stored before ADR-0071: the Account is known, the Employee is not.
+  const { rows: [carton] } = await pool.query(
+    `INSERT INTO production_output_cartons
+       (site_id, org_unit_id, shift_instance_id, product_code, batch, declared_quantity,
+        expected_bags, label_id, label_raw, opened_by_account_id)
+     VALUES ($1, $2, $3, 'PLAS8NN005TU120', '095L-BACKFILL', 100, 1, $4, 'raw', $5) RETURNING id`,
+    [site.id, section.id, shift.id, `BACKFILL${serial()}`, operator.id]
+  );
+  await pool.query(
+    `INSERT INTO production_output_bags
+       (carton_id, shift_instance_id, product_code, batch, quantity, label_id, label_raw, scanned_by_account_id)
+     VALUES ($1, $2, 'PLAS8NN005TU120', '095L-BACKFILL', 100, $3, 'raw', $4)`,
+    [carton.id, shift.id, `BACKFILLBAG${serial()}`, colleague.id]
+  );
+
+  // Run the migration's own statements again, as a second `npm run migrate`
+  // would not (it is recorded): they are idempotent by design.
+  const statements = [];
+  require('../../migrations/1805300000000_output-credited-to-employee').up({ sql: (text) => statements.push(text) });
+  for (const statement of statements) await pool.query(statement);
+
+  const read = await get(operator.token, outputsPath());
+  const backfilled = read.body.cartons.find((candidate) => String(candidate.id) === String(carton.id));
+  assert.strictEqual(backfilled.employeeId, String(operatorEmployee.id));
+  // A bag is credited to whoever scanned it, not to its carton's opener.
+  assert.strictEqual(backfilled.bags[0].employeeId, String(colleagueEmployee.id));
 });

@@ -155,31 +155,82 @@ class ProductionApi {
         'changePointResults': changePointResults,
       });
 
-  /// A shift's output declaration (`GET /sections/:orgUnitId/shift-instances/
-  /// :shiftInstanceId/outputs`): the cartons scanned into it and the bags
-  /// inside them.
-  Future<OutputDeclaration> fetchOutputs(
-    String accessToken,
-    String orgUnitId,
-    String shiftInstanceId,
-  ) async {
-    final path = '$_base/sections/$orgUnitId/shift-instances/$shiftInstanceId/outputs';
+  /// One person's output for a day (`GET /outputs/mine`, ADR-0071): their
+  /// cartons, their totals, the shift running now and the day's shifts. Every
+  /// argument is optional on the server — without [date] it is the running
+  /// shift's day (else the Site's today), without [orgUnitId] the Employee's own
+  /// Section. [employeeId] is sent only by an Account with no Employee link.
+  Future<MyOutputs> fetchMyOutputs(
+    String accessToken, {
+    String? date,
+    String? orgUnitId,
+    String? employeeId,
+  }) async {
+    const path = '$_base/outputs/mine';
+    final query = <String, String>{'date': ?date, 'orgUnitId': ?orgUnitId, 'employeeId': ?employeeId};
+    final uri = Uri.parse(path).replace(queryParameters: query.isEmpty ? null : query);
+    final response = await _send(() => _client.get(uri, headers: _headers(accessToken)), path);
+    return _read(response, MyOutputs.fromJson);
+  }
+
+  /// A Section's day per person (`GET /outputs/summary`), for the whole day or
+  /// one shift instance.
+  Future<OutputByPerson> fetchOutputSummary(
+    String accessToken, {
+    required String orgUnitId,
+    required String date,
+    String? shiftInstanceId,
+  }) async {
+    const path = '$_base/outputs/summary';
     final response = await _send(
-      () => _client.get(Uri.parse(path), headers: _headers(accessToken)),
+      () => _client.get(
+        _summaryUri(path, orgUnitId, date, shiftInstanceId, csv: false),
+        headers: _headers(accessToken),
+      ),
       path,
     );
-    return _read(response, OutputDeclaration.fromJson);
+    return _read(response, OutputByPerson.fromJson);
   }
+
+  /// The same summary as a payroll file (`format=csv`): the bytes the server
+  /// sent, untouched — they open with a UTF-8 byte-order mark, which a spreadsheet
+  /// needs and a string round-trip could lose.
+  Future<List<int>> fetchOutputSummaryCsv(
+    String accessToken, {
+    required String orgUnitId,
+    required String date,
+    String? shiftInstanceId,
+  }) async {
+    const path = '$_base/outputs/summary';
+    final response = await _send(
+      () => _client.get(
+        _summaryUri(path, orgUnitId, date, shiftInstanceId, csv: true),
+        headers: _headers(accessToken),
+      ),
+      path,
+    );
+    return response.bodyBytes;
+  }
+
+  Uri _summaryUri(String path, String orgUnitId, String date, String? shiftInstanceId, {required bool csv}) =>
+      Uri.parse(path).replace(queryParameters: {
+        'orgUnitId': orgUnitId,
+        'date': date,
+        'shiftInstanceId': ?shiftInstanceId,
+        if (csv) 'format': 'csv',
+      });
 
   /// Opens a carton from its tem's scan (`POST …/outputs`): both symbols the
   /// scan produced, and an optional bag size when a bag holds something other
-  /// than 100 pcs.
+  /// than 100 pcs. [employeeId] names whose output it is when the Account has
+  /// no Employee link of its own; a linked Account's own link wins.
   Future<OutputScanAnswer> openOutputCarton(
     String accessToken,
     String orgUnitId,
     String shiftInstanceId, {
     required List<String> codes,
     num? bagSize,
+    String? employeeId,
   }) =>
       _writeOutput(
         '$_base/sections/$orgUnitId/shift-instances/$shiftInstanceId/outputs',
@@ -187,18 +238,20 @@ class ProductionApi {
         {
           'codes': codes,
           'bagSize': ?bagSize,
+          'employeeId': ?employeeId,
         },
       );
 
   /// Fills one bag of a carton from its tem's scan
   /// (`POST …/outputs/bags`). Without [cartonId] the server matches the bag's
-  /// mã and lô to the oldest open carton of the shift.
+  /// mã and lô to the oldest open carton of the same Employee.
   Future<OutputScanAnswer> scanOutputBag(
     String accessToken,
     String orgUnitId,
     String shiftInstanceId, {
     required List<String> codes,
     String? cartonId,
+    String? employeeId,
   }) =>
       _writeOutput(
         '$_base/sections/$orgUnitId/shift-instances/$shiftInstanceId/outputs/bags',
@@ -206,6 +259,7 @@ class ProductionApi {
         {
           'codes': codes,
           'cartonId': ?cartonId,
+          'employeeId': ?employeeId,
         },
       );
 

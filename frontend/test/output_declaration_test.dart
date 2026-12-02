@@ -1,29 +1,33 @@
-/// The output declaration's client (the "khai báo sản lượng" card), driven
-/// through the router against a faked wire — the same seam
-/// `shift_handover_test.dart` uses: `pumpApp` with a `FakeWire`, act through
-/// `WidgetTester`, and assert on what renders and on what the Screen sent. No
-/// Bloc's state is read.
+/// Output (issue #644, on top of #638's declaration), driven through the router
+/// against a faked wire — the same seam `shift_handover_test.dart` uses:
+/// `pumpApp` with a `FakeWire`, act through `WidgetTester`, and assert on what
+/// renders and on what the Screen sent. No Bloc's state is read.
 ///
-/// Covers the card's own flow: a carton's tem opens a carton whose bag count
-/// comes from the quantity printed on it, each bag's tem fills one bag, the
-/// carton is complete when its printed count is reached, and the serial the
-/// identity symbol carries is what stops a tem being counted twice. The camera
-/// is faked at `AppCameraScan.pairReader`, so a "scan" is the two payloads the
-/// owner's own tem photographs decoded to.
+/// Covers the person's own screen (opens on today with nothing pinned, two scan
+/// buttons that hit two routes, their cartons with bag progress, their totals),
+/// the Account with no Employee link picking itself, the supervisor's By person
+/// tab with its CSV, the menu entry, and the old shift address redirecting. The
+/// camera is faked at `AppCameraScan.pairReader`, so a "scan" is the two payloads
+/// the owner's own tem photographs decoded to.
 library;
+
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:lean_platform/platform/file_download.dart';
 import 'package:lean_platform/production/output_declaration_screen.dart';
 import 'package:lean_platform/production/section_board_screen.dart';
+import 'package:lean_platform/theme.dart';
 import 'package:lean_platform/widgets/app_camera_scan.dart';
+import 'package:lean_platform/widgets/app_search_field.dart';
 
 import 'harness.dart';
 
 const _section = '30';
 const _shift = '500';
-const _outputsAddress = '/production/sections/$_section/outputs/$_shift?date=2026-05-05';
+const _outputsAddress = '/production/outputs';
 const _boardAddress = '/production/sections/$_section/board?date=2026-05-05';
 
 /// The two symbols one scan of the carton tem the owner photographed decodes
@@ -35,31 +39,54 @@ const _cartonId = '*CX-40 X 30 X26*15987259*';
 const _bagTem = '*PLAS8NN005TU120*095L-32824*100*PC*09*';
 const _bagId = '*CX-40 X 30 X26*15987101*';
 
-/// The declaration this test's wire answers: one carton two bags into its
-/// eighteen, opened by a named Account, with the two bags in it.
-FakeWire _wire({Map<String, dynamic>? declaration, int scanStatus = 201, String? refusal}) {
-  final cartons = [
-    outputCartonJson(
-      'c1',
-      scannedBags: 2,
-      openedByDisplayName: 'Nguyễn Văn An',
-      warehouseCode: '09',
-      bags: [
-        outputBagJson('b1', cartonId: 'c1', labelId: '15987001'),
-        outputBagJson('b2', cartonId: 'c1', labelId: '15987002'),
-      ],
-    ),
-  ];
+/// The person's day: one carton twelve bags into its eighteen, with the
+/// shift running now.
+Map<String, dynamic> _mine({Map<String, dynamic>? shift, List<Map<String, dynamic>>? shifts}) =>
+    outputsMineJson(
+      shift: shift ?? outputShiftJson(_shift),
+      shifts: shifts,
+      cartons: [outputCartonJson('c1', scannedBags: 12)],
+      totals: {'cartons': 3, 'bags': 41, 'pcs': 4100},
+    );
+
+/// [linked] is whether the signed-in Account carries an Employee link.
+FakeWire _wire({
+  bool linked = true,
+  Map<String, dynamic>? mine,
+  Map<String, dynamic>? summary,
+  int scanStatus = 201,
+  String scanCode = 'LABEL_ALREADY_SCANNED',
+  String? refusal,
+}) {
   return FakeWire(
     sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
+    selfEmployeeId: linked ? '7' : null,
+    employees: [
+      employeeJson('7', 'E007', 'Nguyễn Văn An'),
+      employeeJson('8', 'E008', 'Tran Thi Binh'),
+    ],
     sectionDays: {
       _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
     },
+    outputsMine: mine ?? _mine(),
+    outputsSummary: summary ??
+        outputsSummaryJson(
+          rows: [
+            outputsSummaryRowJson('7', 'Nguyễn Văn An', cartons: 3, bags: 41, pcs: 4100),
+            outputsSummaryRowJson('8', 'Trần Thị Bình', cartons: 1, bags: 6, pcs: 600),
+          ],
+          unattributed: {'cartons': 2, 'bags': 9, 'pcs': 900},
+        ),
+    outputsCsv: 'employeeId,employeeName,cartons,bags,pcs\r\n7,Nguyễn Văn An,3,41,4100\r\n',
     outputDeclarations: {
-      _shift: declaration ??
-          outputDeclarationJson(orgUnitId: _section, shiftInstanceId: _shift, cartons: cartons),
+      _shift: outputDeclarationJson(
+        orgUnitId: _section,
+        shiftInstanceId: _shift,
+        cartons: [outputCartonJson('c1', scannedBags: 12)],
+      ),
     },
     outputScanStatus: scanStatus,
+    outputScanCode: scanCode,
     outputScanMessage: refusal ?? 'This carton tem was already scanned on 2026-05-05',
   );
 }
@@ -84,31 +111,81 @@ void _cameraReads(List<String> codes) {
   addTearDown(() => AppCameraScan.pairReader = AppCameraScan.readPairWithCamera);
 }
 
-/// The Authorization header the fake wire holds for the signed-in Account's
-/// production reads — the token is this test's own, so only the address is
-/// interesting.
+/// Records what the Screen hands the browser to download.
+List<(String, Uint8List, String)> _recordDownloads() {
+  final saved = <(String, Uint8List, String)>[];
+  final original = fileDownloader;
+  fileDownloader = (filename, bytes, mimeType) async => saved.add((filename, bytes, mimeType));
+  addTearDown(() => fileDownloader = original);
+  return saved;
+}
+
+Uri _lastMineRead(FakeWire wire) =>
+    wire.productionReads.lastWhere((uri) => uri.path == '/api/production/outputs/mine');
+
 void main() {
-  testWidgets('a shift\'s declaration renders its cartons, their progress and their bags', (tester) async {
+  testWidgets('the menu opens the output screen on today, with nothing to choose first', (tester) async {
     final wire = _wire();
-    await _pump(tester, wire, _outputsAddress);
-    // ignore: avoid_print
-    // ignore: avoid_print
+    await _pump(tester, wire, '/');
+
+    await tapIn(tester, find.byKey(const ValueKey('nav-item-Output')));
 
     expect(find.byKey(OutputDeclarationScreen.loadedKey), findsOneWidget);
-    expect(find.textContaining('PLAS8NN005TU120'), findsWidgets);
-    // The server's own count, rendered as sent: two bags of eighteen.
-    expect(find.byKey(OutputDeclarationScreen.cartonProgressKey('c1')), findsOneWidget);
-    expect(find.text('2 / 18 bags'), findsOneWidget);
-    // The bags are named by their own serials, which is what the scan stored.
-    expect(find.byKey(OutputDeclarationScreen.bagKey('b1')), findsOneWidget);
-    expect(find.byKey(OutputDeclarationScreen.bagKey('b2')), findsOneWidget);
-    expect(find.textContaining('15987001'), findsOneWidget);
-    // Who opened it, and where the tem says it sits.
-    expect(find.textContaining('Nguyễn Văn An'), findsOneWidget);
-    expect(find.textContaining('warehouse 09'), findsOneWidget);
+    expect(locationOf(tester, find.byKey(OutputDeclarationScreen.loadedKey)), '/production/outputs');
+    // The read named nothing: the server works the day, the Section and the shift
+    // out, and a linked Account names no Employee either.
+    final read = _lastMineRead(wire);
+    expect(read.queryParameters, isEmpty);
+    expect(find.textContaining('Self-Closing'), findsWidgets);
   });
 
-  testWidgets('scanning a carton tem posts both symbols from the one scan', (tester) async {
+  testWidgets('the Output entry is the lit one, and Shift handovers is not', (tester) async {
+    final wire = _wire();
+    await _pump(tester, wire, _outputsAddress);
+
+    Finder mark() => find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).color == AppPalette.light.navSelectedAccent,
+        );
+    expect(
+      find.descendant(of: find.byKey(const ValueKey('nav-item-Output')), matching: mark()),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byKey(const ValueKey('nav-item-Shift handovers')), matching: mark()),
+      findsNothing,
+    );
+  });
+
+  testWidgets('a carton card shows its bag progress, twelve of eighteen', (tester) async {
+    await _pump(tester, _wire(), _outputsAddress);
+
+    expect(find.byKey(OutputDeclarationScreen.cartonProgressKey('c1')), findsOneWidget);
+    expect(find.text('12 / 18 bags'), findsOneWidget);
+    expect(find.textContaining('PLAS8NN005TU120'), findsWidgets);
+  });
+
+  testWidgets('the day\'s totals are the server\'s figures: pieces, bags, cartons', (tester) async {
+    await _pump(tester, _wire(), _outputsAddress);
+
+    expect(
+      find.descendant(of: find.byKey(OutputDeclarationScreen.totalPiecesKey), matching: find.text('4100')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byKey(OutputDeclarationScreen.totalBagsKey), matching: find.text('41')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byKey(OutputDeclarationScreen.totalCartonsKey), matching: find.text('3')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a carton scan goes to the carton route, and a linked Account names no Employee',
+      (tester) async {
     final wire = _wire();
     _cameraReads([_cartonTem, _cartonId]);
     await _pump(tester, wire, _outputsAddress);
@@ -120,9 +197,10 @@ void main() {
     expect(write.$1, 'POST');
     expect(write.$2, '/api/production/sections/$_section/shift-instances/$_shift/outputs');
     expect(write.$3?['codes'], [_cartonTem, _cartonId]);
+    expect(write.$3?.containsKey('employeeId'), isFalse);
   });
 
-  testWidgets('scanning a bag tem posts its two symbols to the bag route', (tester) async {
+  testWidgets('a bag scan goes to the bag route, and names no carton', (tester) async {
     final wire = _wire();
     _cameraReads([_bagTem, _bagId]);
     await _pump(tester, wire, _outputsAddress);
@@ -133,12 +211,64 @@ void main() {
     final write = wire.productionWrites.last;
     expect(write.$2, '/api/production/sections/$_section/shift-instances/$_shift/outputs/bags');
     expect(write.$3?['codes'], [_bagTem, _bagId]);
-    // The Screen does not name a carton: the server matches the bag's mã and
-    // lô to the oldest open carton, which is the floor's own rule.
+    // The Screen does not name a carton: the server matches the bag's mã and lô
+    // to the oldest open carton of this person's, which is the floor's own rule.
     expect(write.$3?.containsKey('cartonId'), isFalse);
+    expect(write.$3?.containsKey('employeeId'), isFalse);
   });
 
-  testWidgets('a refused scan shows the record\'s own sentence and keeps the declaration', (tester) async {
+  testWidgets('after a scan the day is read again, and the new figures show', (tester) async {
+    final wire = _wire();
+    _cameraReads([_bagTem, _bagId]);
+    await _pump(tester, wire, _outputsAddress);
+    expect(find.text('12 / 18 bags'), findsOneWidget);
+
+    wire.outputsMine = outputsMineJson(
+      shift: outputShiftJson(_shift),
+      cartons: [outputCartonJson('c1', scannedBags: 13)],
+      totals: {'cartons': 3, 'bags': 42, 'pcs': 4200},
+    );
+    await tester.tap(find.byKey(OutputDeclarationScreen.scanBagKey));
+    await tester.pumpAndSettle();
+
+    expect(find.text('13 / 18 bags'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(OutputDeclarationScreen.totalPiecesKey), matching: find.text('4200')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an Account with no Employee link picks itself, and the Employee rides on the read and '
+      'every write', (tester) async {
+    final wire = _wire(linked: false);
+    _cameraReads([_cartonTem, _cartonId]);
+    await _pump(tester, wire, _outputsAddress);
+
+    // Nobody to read yet: the picker is on screen and the scan buttons are not
+    // offered a day to write to.
+    expect(find.byKey(AppSearchField.fieldKey('output-employee')), findsOneWidget);
+    expect(find.byKey(OutputDeclarationScreen.scanCartonKey), findsNothing);
+
+    await pickSuggestion(
+      tester,
+      fieldKey: AppSearchField.fieldKey('output-employee'),
+      term: 'Tran',
+      suggestionKey: AppSearchField.suggestionKey('output-employee', '8'),
+    );
+    // Every read from here on names the person.
+    expect(_lastMineRead(wire).queryParameters['employeeId'], '8');
+    expect(find.byKey(OutputDeclarationScreen.creditedToKey), findsOneWidget);
+    expect(find.textContaining('Tran Thi Binh'), findsWidgets);
+
+    await tester.tap(find.byKey(OutputDeclarationScreen.scanCartonKey));
+    await tester.pumpAndSettle();
+
+    final write = wire.productionWrites.last;
+    expect(write.$2, '/api/production/sections/$_section/shift-instances/$_shift/outputs');
+    expect(write.$3?['employeeId'], '8');
+  });
+
+  testWidgets('a refused scan shows the record\'s own sentence and keeps the day', (tester) async {
     final wire = _wire(
       scanStatus: 409,
       refusal: 'This bag tem was already scanned on 2026-05-05: PLAS8NN005TU120, batch 095L-32824',
@@ -155,45 +285,94 @@ void main() {
     expect(find.byKey(OutputDeclarationScreen.cartonKey('c1')), findsOneWidget);
   });
 
-  testWidgets('a complete carton renders as complete, with its bag count reached', (tester) async {
+  testWidgets('a bag with no open carton of this person\'s says so in the reader\'s words', (tester) async {
     final wire = _wire(
-      declaration: outputDeclarationJson(
-        orgUnitId: _section,
-        shiftInstanceId: _shift,
-        cartons: [
-          outputCartonJson(
-            'c9',
-            declaredQuantity: 200,
-            expectedBags: 2,
-            scannedBags: 2,
-            status: 'complete',
-            completedAt: '2026-05-05T03:40:00.000Z',
-            bags: [
-              outputBagJson('b9', cartonId: 'c9', labelId: '15988901'),
-              outputBagJson('b10', cartonId: 'c9', labelId: '15988902'),
-            ],
-          ),
-        ],
-      ),
+      scanStatus: 409,
+      scanCode: 'NO_OPEN_CARTON_FOR_EMPLOYEE',
+      refusal: 'No open carton of this mã and lô is credited to this Employee',
     );
+    _cameraReads([_bagTem, _bagId]);
     await _pump(tester, wire, _outputsAddress);
 
-    expect(find.byKey(OutputDeclarationScreen.cartonStatusKey('c9')), findsOneWidget);
-    expect(find.text('2 / 2 bags'), findsOneWidget);
-    expect(find.text('Complete'), findsWidgets);
+    await tester.tap(find.byKey(OutputDeclarationScreen.scanBagKey));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byKey(OutputDeclarationScreen.refusalKey),
+        matching: find.textContaining('no open carton of this product and batch'),
+      ),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('a shift with nothing declared says so, instead of drawing an empty list', (tester) async {
+  testWidgets('with no shift running, the day\'s shifts are offered and the scan buttons wait for one',
+      (tester) async {
     final wire = _wire(
-      declaration: outputDeclarationJson(orgUnitId: _section, shiftInstanceId: _shift),
+      mine: outputsMineJson(
+        shifts: [outputShiftJson('500', shiftName: 'Ca 1'), outputShiftJson('501', shiftName: 'Ca 2')],
+        cartons: [outputCartonJson('c1', scannedBags: 12)],
+      ),
     );
+    wire.outputDeclarations['501'] = outputDeclarationJson(orgUnitId: _section, shiftInstanceId: '501');
+    _cameraReads([_cartonTem, _cartonId]);
+    await _pump(tester, wire, _outputsAddress);
+
+    expect(find.byKey(OutputDeclarationScreen.shiftPickerKey), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byKey(OutputDeclarationScreen.scanCartonKey)).onPressed, isNull);
+
+    await tester.tap(find.byKey(OutputDeclarationScreen.shiftPickerKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Ca 2').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(OutputDeclarationScreen.scanCartonKey));
+    await tester.pumpAndSettle();
+
+    expect(wire.productionWrites.last.$2, '/api/production/sections/$_section/shift-instances/501/outputs');
+  });
+
+  testWidgets('a day with no shift at all leaves both scan buttons disabled and writes nothing',
+      (tester) async {
+    final wire = _wire(mine: outputsMineJson(date: '2000-01-01'));
+    _cameraReads([_cartonTem, _cartonId]);
+    await _pump(tester, wire, _outputsAddress);
+
+    expect(find.byKey(OutputDeclarationScreen.shiftPickerKey), findsNothing);
+    expect(tester.widget<FilledButton>(find.byKey(OutputDeclarationScreen.scanCartonKey)).onPressed, isNull);
+    expect(tester.widget<OutlinedButton>(find.byKey(OutputDeclarationScreen.scanBagKey)).onPressed, isNull);
+    expect(wire.productionWrites, isEmpty);
+  });
+
+  testWidgets('nothing scanned yet says so, instead of drawing an empty list', (tester) async {
+    final wire = _wire(mine: outputsMineJson(shift: outputShiftJson(_shift)));
     await _pump(tester, wire, _outputsAddress);
 
     expect(find.byKey(OutputDeclarationScreen.emptyKey), findsOneWidget);
-    expect(find.text('Nothing declared yet'), findsOneWidget);
+    expect(find.text('Nothing scanned yet'), findsOneWidget);
   });
 
-  testWidgets('the Section board offers the declaration for each shift, and it opens', (tester) async {
+  testWidgets('the old shift address redirects to the output screen with the Section and the shift pinned',
+      (tester) async {
+    final wire = _wire();
+    _cameraReads([_cartonTem, _cartonId]);
+    await _pump(tester, wire, '/production/sections/$_section/outputs/$_shift?date=2026-05-05');
+
+    expect(find.byKey(OutputDeclarationScreen.loadedKey), findsOneWidget);
+    expect(
+      locationOf(tester, find.byKey(OutputDeclarationScreen.loadedKey)),
+      '/production/outputs?orgUnitId=$_section&shiftInstanceId=$_shift&date=2026-05-05',
+    );
+    final read = _lastMineRead(wire);
+    expect(read.queryParameters['orgUnitId'], _section);
+    expect(read.queryParameters['date'], '2026-05-05');
+
+    // The pinned shift is the one written to, whatever is running.
+    await tester.tap(find.byKey(OutputDeclarationScreen.scanCartonKey));
+    await tester.pumpAndSettle();
+    expect(wire.productionWrites.last.$2, '/api/production/sections/$_section/shift-instances/$_shift/outputs');
+  });
+
+  testWidgets('the Section board offers output for each shift, and it opens pinned', (tester) async {
     final wire = _wire();
     await _pump(tester, wire, _boardAddress);
 
@@ -204,6 +383,62 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(OutputDeclarationScreen.loadedKey), findsOneWidget);
-    expect(find.text('Output declaration'), findsWidgets);
+    expect(
+      locationOf(tester, find.byKey(OutputDeclarationScreen.loadedKey)),
+      '/production/outputs?orgUnitId=$_section&shiftInstanceId=$_shift&date=2026-05-05',
+    );
+  });
+
+  testWidgets('the By person tab shows a row per Employee and the unattributed counts apart',
+      (tester) async {
+    final wire = _wire();
+    await _pump(tester, wire, _outputsAddress);
+
+    await tapIn(tester, find.byKey(OutputDeclarationScreen.tabByPersonKey));
+
+    final summaryRead = wire.productionReads.lastWhere((uri) => uri.path.endsWith('/outputs/summary'));
+    expect(summaryRead.queryParameters['orgUnitId'], _section);
+    expect(summaryRead.queryParameters['date'], '2026-05-05');
+
+    expect(find.byKey(OutputDeclarationScreen.personRowKey('7')), findsOneWidget);
+    expect(find.byKey(OutputDeclarationScreen.personRowKey('8')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(OutputDeclarationScreen.personRowKey('7')),
+        matching: find.text('4100'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Trần Thị Bình'), findsOneWidget);
+    // Not folded into anybody's row.
+    expect(find.byKey(OutputDeclarationScreen.unattributedKey), findsOneWidget);
+    expect(find.textContaining('2 cartons, 9 bags, 900 pieces'), findsOneWidget);
+  });
+
+  testWidgets('Export CSV downloads the server\'s file, byte-order mark and all', (tester) async {
+    final wire = _wire();
+    final saved = _recordDownloads();
+    await _pump(tester, wire, _outputsAddress);
+    await tapIn(tester, find.byKey(OutputDeclarationScreen.tabByPersonKey));
+
+    await tapIn(tester, find.byKey(OutputDeclarationScreen.exportCsvKey));
+
+    final csvRead = wire.productionReads.lastWhere((uri) => uri.queryParameters['format'] == 'csv');
+    expect(csvRead.queryParameters['orgUnitId'], _section);
+    expect(saved, hasLength(1));
+    expect(saved.single.$1, 'output-by-person-2026-05-05.csv');
+    expect(saved.single.$3, startsWith('text/csv'));
+    expect(saved.single.$2.take(3), [0xEF, 0xBB, 0xBF]);
+    expect(find.byKey(OutputDeclarationScreen.exportedKey), findsOneWidget);
+  });
+
+  testWidgets('a Section with nobody credited says so on the By person tab', (tester) async {
+    final wire = _wire(summary: outputsSummaryJson());
+    await _pump(tester, wire, _outputsAddress);
+
+    await tapIn(tester, find.byKey(OutputDeclarationScreen.tabByPersonKey));
+
+    expect(find.text('No output was declared on this day.'), findsOneWidget);
+    expect(find.byKey(OutputDeclarationScreen.unattributedKey), findsNothing);
   });
 }

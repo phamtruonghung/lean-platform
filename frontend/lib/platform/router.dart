@@ -410,6 +410,11 @@ abstract final class Routes {
   /// `?date=`, so a day other than the Site's today reads the same day back.
   static const String production = '/production/sections';
 
+  /// Output (issue #644): what the signed-in person produced, on the main menu
+  /// beside [production]. Opens on today, the person's own Section and the shift
+  /// running now; `?orgUnitId=`, `?shiftInstanceId=` and `?date=` pin them.
+  static const String outputs = '/production/outputs';
+
   /// The KPI Module's Destinations (ADR-0055): the catalogue, and the daily
   /// KPI Review. One KPI's Targets are reached from a catalogue row and are not
   /// a Destination of their own — they need a `kpiId`. `selectedDestinationPath`
@@ -438,9 +443,19 @@ abstract final class Routes {
   static String shiftHandover(String orgUnitId, String shiftInstanceId, {String? date}) =>
       _withDate('$production/$orgUnitId/handover/$shiftInstanceId', date);
 
-  /// One shift instance's output declaration at a Section: the cartons the
-  /// shift scanned and the bags inside them.
+  /// Output with a Section and one of its shift instances pinned, the way the
+  /// board's shift row opens it (issue #638, #644).
   static String outputDeclaration(String orgUnitId, String shiftInstanceId, {String? date}) =>
+      Uri(path: outputs, queryParameters: {
+        'orgUnitId': orgUnitId,
+        'shiftInstanceId': shiftInstanceId,
+        'date': ?date,
+      }).toString();
+
+  /// The address #638 shipped, `/production/sections/:orgUnitId/outputs/:id`. It
+  /// still works — it redirects to [outputDeclaration] — so a bookmark or a link
+  /// already sent survives.
+  static String legacyOutputDeclaration(String orgUnitId, String shiftInstanceId, {String? date}) =>
       _withDate('$production/$orgUnitId/outputs/$shiftInstanceId', date);
 
   /// The shared floor device's own Screen (issue #77, ADR-0016). Its own
@@ -610,6 +625,7 @@ const Map<String, String> _screenTitles = <String, String>{
   '/production/sections': 'Shift handovers',
   '/production/sections/:orgUnitId/board': 'Shift handovers',
   '/production/sections/:orgUnitId/handover/:shiftInstanceId': 'Shift handover',
+  '/production/outputs': 'Output',
   '/production/sections/:orgUnitId/outputs/:shiftInstanceId': 'Output declaration',
   '/safety/incidents': 'Safety incidents',
   '/safety/incidents/:id': 'Safety incident',
@@ -699,6 +715,7 @@ String? _translatedScreenTitle(AppLocalizations l10n, String path) => switch (pa
       '/production/sections' => l10n.navShiftHandovers,
       '/production/sections/:orgUnitId/board' => l10n.navShiftHandovers,
       '/production/sections/:orgUnitId/handover/:shiftInstanceId' => l10n.titleShiftHandover,
+      '/production/outputs' => l10n.navOutput,
       '/production/sections/:orgUnitId/outputs/:shiftInstanceId' => l10n.titleOutputDeclaration,
       '/safety/incidents' => l10n.titleSafetyIncidents,
       '/safety/incidents/:id' => l10n.titleSafetyIncident,
@@ -2533,23 +2550,44 @@ GoRouter buildRouter({required AccountBloc accountBloc, String? initialLocation}
               );
             },
           ),
+          // Output (issue #644): the person's own day, and the Section's per
+          // person. Reached from the menu with nothing pinned; the board's shift
+          // row pins a Section and a shift in the query. Offered to every
+          // admitted Account, like the rest of the Module: the sidebar's door is
+          // `PRD_OUTPUT_DISPLAY` and the server's Grant check is the gate.
           GoRoute(
-            path: '${Routes.production}/:orgUnitId/outputs/:shiftInstanceId',
+            path: Routes.outputs,
             builder: (context, state) {
-              final orgUnitId = state.pathParameters['orgUnitId']!;
-              final shiftInstanceId = state.pathParameters['shiftInstanceId']!;
+              final account = context.read<AccountBloc>().state;
+              final linked = account is AccountApproved && account.account.employeeId != null;
+              final orgUnitId = state.uri.queryParameters['orgUnitId'];
+              final shiftInstanceId = state.uri.queryParameters['shiftInstanceId'];
+              final date = state.uri.queryParameters['date'];
               return BlocProvider<OutputDeclarationBloc>(
-                key: ValueKey<String>('outputs|$orgUnitId|$shiftInstanceId'),
+                key: ValueKey<String>('outputs|${orgUnitId ?? ''}|${shiftInstanceId ?? ''}|${date ?? ''}'),
                 create: (context) => OutputDeclarationBloc(
                   productionApi: context.read<ProductionApi>(),
+                  peopleApi: context.read<PeopleApi>(),
                   authGateway: context.read<AuthGateway>(),
-                )..add(OutputDeclarationStarted(orgUnitId: orgUnitId, shiftInstanceId: shiftInstanceId)),
-                child: OutputDeclarationScreen(
-                  orgUnitId: orgUnitId,
-                  shiftInstanceId: shiftInstanceId,
-                ),
+                )..add(OutputDeclarationStarted(
+                    accountLinked: linked,
+                    orgUnitId: orgUnitId,
+                    shiftInstanceId: shiftInstanceId,
+                    date: date,
+                  )),
+                child: const OutputDeclarationScreen(),
               );
             },
+          ),
+          // #638's address, kept: the same Screen with the Section and the shift
+          // pinned, not a second copy of it.
+          GoRoute(
+            path: '${Routes.production}/:orgUnitId/outputs/:shiftInstanceId',
+            redirect: (context, state) => Routes.outputDeclaration(
+              state.pathParameters['orgUnitId']!,
+              state.pathParameters['shiftInstanceId']!,
+              date: state.uri.queryParameters['date'],
+            ),
           ),
           // Safety incidents (issue #226) — a `ShellRoute` of its own, for the
           // same reason Non-conformances has one: `SafetyIncidentsBloc` is

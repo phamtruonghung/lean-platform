@@ -2,10 +2,11 @@
  * Output declarations over HTTP (the card's "khai báo sản lượng"). Mounted by
  * index.js under `/api/production`.
  *
- * Three routes, all under the Section and the shift instance the declaration
- * belongs to:
+ * The declaration's three routes sit under the Section and the shift instance
+ * it belongs to; the two per-person reads below are keyed by day instead:
  *
- *   GET  /sections/:orgUnitId/shift-instances/:shiftInstanceId/outputs
+ *   GET  /outputs/mine, GET /outputs/summary   (per person, ADR-0071 — below)
+  GET  /sections/:orgUnitId/shift-instances/:shiftInstanceId/outputs
  *   POST /sections/:orgUnitId/shift-instances/:shiftInstanceId/outputs
  *   POST /sections/:orgUnitId/shift-instances/:shiftInstanceId/outputs/bags
  *
@@ -73,6 +74,71 @@ async function resolveAddress(params) {
   return { section, shift };
 }
 
+// Whose output a write is (ADR-0071). The signed-in Account's own Employee link
+// wins and a differing `employeeId` in the body is ignored, not refused: the
+// credit can only ever be the person at the screen, and a client that sends
+// both loses nothing. An Account with no link must name the Employee (the
+// Screen has the person pick themselves from the Section's Employees); neither
+// is `EMPLOYEE_REQUIRED`, and a named Employee that does not exist or has left
+// is `EMPLOYEE_INVALID`. The Account stays on the row as the audit.
+async function resolveEmployee(account, named) {
+  const linked = account.employeeId !== undefined && account.employeeId !== null;
+  let id = null;
+  if (linked) {
+    id = account.employeeId;
+  } else if (named !== undefined && named !== null && named !== '') {
+    id = parseId(named);
+    if (id === null) throw httpError(400, 'employeeId must be a valid Employee id', 'EMPLOYEE_INVALID');
+  } else {
+    throw httpError(
+      400,
+      'This Account is not linked to an Employee: say whose output this is (employeeId)',
+      'EMPLOYEE_REQUIRED'
+    );
+  }
+  const employee = await people.findEmployee(id);
+  if (!employee || !employee.isActive) {
+    throw httpError(400, 'That Employee does not exist or no longer works here', 'EMPLOYEE_INVALID');
+  }
+  return employee;
+}
+
+function parseDateOnly(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [year, month, day] = value.split('-').map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  const valid =
+    parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+  return valid ? value : null;
+}
+
+function readDate(query) {
+  if (query.date === undefined) return null;
+  const date = parseDateOnly(query.date);
+  if (date === null) throw httpError(400, 'date must be a valid YYYY-MM-DD date');
+  return date;
+}
+
+// The Section a per-person read is about: the named `orgUnitId`, else the one
+// the Employee works at. Existence, Section-ness, then scope.
+async function resolveReadSection(account, orgUnitParam, employee) {
+  let section;
+  if (orgUnitParam !== undefined) {
+    const orgUnitId = parseId(orgUnitParam);
+    if (orgUnitId === null) throw httpError(400, 'orgUnitId must be a valid Org Unit id');
+    section = await outputs.findSection(orgUnitId);
+    if (!section) throw notFound('Org Unit');
+  } else {
+    section = employee ? await outputs.findSectionOfEmployee(employee.id) : null;
+    if (!section) {
+      throw httpError(400, 'No Section could be worked out for this Employee: name orgUnitId', 'SECTION_UNRESOLVED');
+    }
+  }
+  outputs.requireSection(section);
+  await requireScope(account, section.id, { write: false });
+  return section;
+}
+
 // The two payloads a scan produced, or the 400 that names what is missing.
 function readScan(body) {
   if (!Array.isArray(body.codes) || body.codes.length === 0) {
@@ -112,6 +178,90 @@ router.get(
   }
 );
 
+// The signed-in person's own day. `/outputs/mine` and `/outputs/summary` are
+// literal paths under `/outputs`; nothing here is `/outputs/:id`, so no
+// parameter route can swallow them, and they stay above the writes anyway.
+//
+//   ?date=YYYY-MM-DD    the Site-local day; default the running shift's day,
+//                       else the Site's today
+//   ?orgUnitId=         override the Section (default: the Employee's own)
+//   ?employeeId=        only for an Account with no Employee link
+router.get(
+  '/outputs/mine',
+  people.authenticate,
+  people.requireActive,
+  mayDisplayOutputs,
+  async (req, res, next) => {
+    try {
+      const requestedDate = readDate(req.query);
+      const employee = await resolveEmployee(req.account, req.query.employeeId);
+      const section = await resolveReadSection(req.account, req.query.orgUnitId, employee);
+      const { date, running } = await outputs.resolveDay(section, requestedDate);
+      const shifts = await outputs.listShiftsOfDay(section, date);
+      res.json(await outputs.listMine({ section, employee, date, running, shifts }));
+    } catch (error) {
+      handleError(error, res, next);
+    }
+  }
+);
+
+// The supervisor's view: one row per credited Employee, the rows nobody is
+// credited for counted apart, and the same numbers as CSV with `format=csv`.
+router.get(
+  '/outputs/summary',
+  people.authenticate,
+  people.requireActive,
+  mayDisplayOutputs,
+  async (req, res, next) => {
+    try {
+      const requestedDate = readDate(req.query);
+      const orgUnitId = parseId(req.query.orgUnitId);
+      if (orgUnitId === null) throw httpError(400, 'orgUnitId must be a valid Org Unit id');
+      const section = await outputs.findSection(orgUnitId);
+      if (!section) throw notFound('Org Unit');
+      outputs.requireSection(section);
+      await requireScope(req.account, section.id, { write: false });
+
+      let shift = null;
+      if (req.query.shiftInstanceId !== undefined) {
+        const shiftInstanceId = parseId(req.query.shiftInstanceId);
+        if (shiftInstanceId === null) throw httpError(400, 'shiftInstanceId must be a valid shift instance id');
+        shift = await outputs.findShiftInstance(shiftInstanceId);
+        if (!shift) throw notFound('Shift instance');
+        outputs.requireShiftOfSection(shift, section);
+      }
+      if (req.query.format !== undefined && req.query.format !== 'csv' && req.query.format !== 'json') {
+        throw httpError(400, 'format must be json or csv');
+      }
+
+      const { date } = shift
+        ? { date: shift.productionDate }
+        : await outputs.resolveDay(section, requestedDate);
+      const summary = await outputs.summariseByEmployee({
+        section,
+        date,
+        shiftInstanceId: shift ? shift.shiftInstanceId : null
+      });
+
+      if (req.query.format === 'csv') {
+        const name = `output-${section.code}-${date}.csv`.replace(/[^A-Za-z0-9._-]/g, '_');
+        res.set('Content-Type', 'text/csv; charset=utf-8');
+        res.set('Content-Disposition', `attachment; filename="${name}"`);
+        // A byte-order mark so Excel reads the Vietnamese names as UTF-8.
+        return res.send(`\uFEFF${outputs.summaryCsv(summary.rows)}`);
+      }
+      res.json({
+        date,
+        section: { id: section.id, code: section.code, name: section.name },
+        shift,
+        ...summary
+      });
+    } catch (error) {
+      handleError(error, res, next);
+    }
+  }
+);
+
 // A carton's tem, scanned to open it. An optional `bagSize` overrides the 100
 // pcs a bag the card settles on, for a line whose bags hold something else.
 router.post(
@@ -125,11 +275,13 @@ router.post(
       await requireScope(req.account, section.id, { write: true });
 
       const body = req.body ?? {};
+      const employee = await resolveEmployee(req.account, body.employeeId);
       const pair = readScan(body);
 
       const answer = await outputs.openCarton({
         shift,
         account: req.account,
+        employeeId: employee.id,
         tem: pair.tem,
         labelId: pair.labelId.id,
         bagSize: body.bagSize
@@ -155,11 +307,13 @@ router.post(
       await requireScope(req.account, section.id, { write: true });
 
       const body = req.body ?? {};
+      const employee = await resolveEmployee(req.account, body.employeeId);
       const pair = readScan(body);
 
       const answer = await outputs.scanBag({
         shift,
         account: req.account,
+        employeeId: employee.id,
         tem: pair.tem,
         labelId: pair.labelId.id,
         cartonId: body.cartonId

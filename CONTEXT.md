@@ -658,7 +658,11 @@ boxes as they are finished: a carton's tem opens a carton, and each bag's tem
 fills one of its bags. It is not the Shift handover — a declaration is what was
 produced during the shift, the handover is the transfer of responsibility at its
 end — and it is not a production count either, which measures a run over a
-period. The boxes are the unit the floor itself counts.
+period. The boxes are the unit the floor itself counts. Every carton and bag is
+credited to the Employee whose labour it is — that person's own Account when it is
+linked to one, else the Employee named at the scan — and keeps the Account that
+scanned it beside that, as the audit; a bag fills a carton credited to the same
+Employee.
 _Avoid_: Production report, output record, count (a count is a measurement of a
 run), sản lượng (in code; it is the Output declaration)
 
