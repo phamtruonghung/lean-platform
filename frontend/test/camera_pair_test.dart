@@ -315,6 +315,24 @@ void main() {
       expect(icon(tester).icon, Icons.volume_up);
     });
 
+    testWidgets('a screen reader gets a button with a tap action, and performing it mutes', (tester) async {
+      final handle = tester.ensureSemantics();
+      final frames = StreamController<List<String>>();
+      addTearDown(frames.close);
+      await _open(tester, frames.stream);
+
+      final node = tester.getSemantics(find.bySemanticsLabel('Mute scan sounds'));
+      expect(node, isSemantics(isButton: true, hasTapAction: true, label: 'Mute scan sounds'));
+      expect(icon(tester).icon, Icons.volume_up);
+
+      tester.semantics.tap(find.semantics.byLabel('Mute scan sounds'));
+      await tester.pump();
+
+      expect(icon(tester).icon, Icons.volume_off);
+      expect(find.bySemanticsLabel('Turn scan sounds on'), findsOneWidget);
+      handle.dispose();
+    });
+
     testWidgets('is a touch target of at least 48 px', (tester) async {
       final frames = StreamController<List<String>>();
       addTearDown(frames.close);

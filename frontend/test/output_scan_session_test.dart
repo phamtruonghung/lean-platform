@@ -547,6 +547,30 @@ void main() {
 
       expect(feedback.cues, isEmpty);
     });
+
+    testWidgets('a screen reader gets a mute button with a tap action, and performing it mutes',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      final wire = _wire();
+      _camera();
+      _recorder();
+      await _pump(tester, wire);
+      await _open(tester, carton: false);
+
+      Icon icon() => tester.widget<Icon>(
+          find.descendant(of: find.byKey(CameraTemSessionDialog.muteKey), matching: find.byType(Icon)));
+
+      final node = tester.getSemantics(find.bySemanticsLabel('Mute scan sounds'));
+      expect(node, isSemantics(isButton: true, hasTapAction: true, label: 'Mute scan sounds'));
+      expect(icon().icon, Icons.volume_up);
+
+      tester.semantics.tap(find.semantics.byLabel('Mute scan sounds'));
+      await tester.pump();
+
+      expect(icon().icon, Icons.volume_off);
+      expect(find.bySemanticsLabel('Turn scan sounds on'), findsOneWidget);
+      handle.dispose();
+    });
   });
 
   group('the surface at the owner\'s tablet', () {

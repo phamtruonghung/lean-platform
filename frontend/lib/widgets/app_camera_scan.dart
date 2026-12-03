@@ -208,6 +208,7 @@ Widget _muteButton({
     label: label,
     button: true,
     excludeSemantics: true,
+    onTap: onPressed,
     child: IconButton(
       key: buttonKey,
       tooltip: label,
