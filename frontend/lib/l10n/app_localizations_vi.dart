@@ -9303,6 +9303,10 @@ class AppLocalizationsVi extends AppLocalizations {
       'Thùng này thuộc về nhân viên khác.';
 
   @override
+  String get outputErrorOutsideReach =>
+      'Người này làm việc ngoài các Đơn vị tổ chức bạn được phép thao tác.';
+
+  @override
   String get outputDeclarationStartCarton => 'Bắt đầu quét thùng';
 
   @override

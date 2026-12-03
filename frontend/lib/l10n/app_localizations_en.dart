@@ -9345,6 +9345,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'That carton belongs to another Employee.';
 
   @override
+  String get outputErrorOutsideReach =>
+      'That person works outside the Org Units you may act in.';
+
+  @override
   String get outputDeclarationStartCarton => 'Start scanning cartons';
 
   @override

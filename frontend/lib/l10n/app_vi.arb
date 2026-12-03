@@ -4674,6 +4674,7 @@
   "outputErrorEmployeeInvalid": "Nhân viên này không tồn tại hoặc đã nghỉ việc.",
   "outputErrorNoOpenCartonForEmployee": "Bạn chưa có thùng nào đang mở của mã và lô này. Hãy quét nhãn thùng trước.",
   "outputErrorCartonOfAnotherEmployee": "Thùng này thuộc về nhân viên khác.",
+  "outputErrorOutsideReach": "Người này làm việc ngoài các Đơn vị tổ chức bạn được phép thao tác.",
   "outputDeclarationStartCarton": "Bắt đầu quét thùng",
   "outputDeclarationContinueBags": "Quét tiếp bao",
   "outputDeclarationCartonCompleteNamed": "Đã đủ bao — thùng {carton} hoàn tất.",

@@ -15586,6 +15586,12 @@ abstract class AppLocalizations {
   /// **'That carton belongs to another Employee.'**
   String get outputErrorCartonOfAnotherEmployee;
 
+  /// Refusal OUTSIDE_GRANTED_ORG_UNITS.
+  ///
+  /// In en, this message translates to:
+  /// **'That person works outside the Org Units you may act in.'**
+  String get outputErrorOutsideReach;
+
   /// The Output screen's one primary action: opens the scan session on the carton's own tem.
   ///
   /// In en, this message translates to:

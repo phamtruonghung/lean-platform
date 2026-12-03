@@ -159,7 +159,10 @@ class ProductionApi {
   /// cartons, their totals, the shift running now and the day's shifts. Every
   /// argument is optional on the server — without [date] it is the running
   /// shift's day (else the Site's today), without [orgUnitId] the Employee's own
-  /// Section. [employeeId] is sent only by an Account with no Employee link.
+  /// Section. On this read any Account may name [employeeId] to read a
+  /// colleague's day; the server refuses one outside the caller's granted Org
+  /// Units with 403 `OUTSIDE_GRANTED_ORG_UNITS`. (On a write, the scan, only an
+  /// Account with no Employee link names one: a linked Account's own link wins.)
   Future<MyOutputs> fetchMyOutputs(
     String accessToken, {
     String? date,

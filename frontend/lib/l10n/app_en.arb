@@ -6228,6 +6228,8 @@
   "@outputErrorNoOpenCartonForEmployee": {"description": "Refusal NO_OPEN_CARTON_FOR_EMPLOYEE."},
   "outputErrorCartonOfAnotherEmployee": "That carton belongs to another Employee.",
   "@outputErrorCartonOfAnotherEmployee": {"description": "Refusal CARTON_OF_ANOTHER_EMPLOYEE."},
+  "outputErrorOutsideReach": "That person works outside the Org Units you may act in.",
+  "@outputErrorOutsideReach": {"description": "Refusal OUTSIDE_GRANTED_ORG_UNITS."},
   "outputDeclarationStartCarton": "Start scanning cartons",
   "@outputDeclarationStartCarton": {"description": "The Output screen's one primary action: opens the scan session on the carton's own tem."},
   "outputDeclarationContinueBags": "Keep scanning bags",
