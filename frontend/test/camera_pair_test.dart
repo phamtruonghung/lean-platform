@@ -285,4 +285,61 @@ void main() {
     expect(find.byType(CameraPairScanDialog), findsNothing);
     expect(answer(), isNull);
   });
+
+  group('the mute button', () {
+    Icon icon(WidgetTester tester) =>
+        tester.widget<Icon>(find.descendant(of: find.byKey(CameraPairScanDialog.muteKey), matching: find.byType(Icon)));
+    String? tooltip(WidgetTester tester) =>
+        tester.widget<IconButton>(find.byKey(CameraPairScanDialog.muteKey)).tooltip;
+
+    testWidgets('sits in the title row, says what it does, and flips its icon and words when tapped',
+        (tester) async {
+      final frames = StreamController<List<String>>();
+      addTearDown(frames.close);
+      await _open(tester, frames.stream);
+
+      expect(find.byKey(CameraPairScanDialog.muteKey), findsOneWidget);
+      expect(icon(tester).icon, Icons.volume_up);
+      expect(tooltip(tester), 'Mute scan sounds');
+      expect(find.bySemanticsLabel('Mute scan sounds'), findsOneWidget);
+
+      await tester.tap(find.byKey(CameraPairScanDialog.muteKey));
+      await tester.pump();
+
+      expect(icon(tester).icon, Icons.volume_off);
+      expect(tooltip(tester), 'Turn scan sounds on');
+      expect(find.bySemanticsLabel('Turn scan sounds on'), findsOneWidget);
+
+      await tester.tap(find.byKey(CameraPairScanDialog.muteKey));
+      await tester.pump();
+      expect(icon(tester).icon, Icons.volume_up);
+    });
+
+    testWidgets('is a touch target of at least 48 px', (tester) async {
+      final frames = StreamController<List<String>>();
+      addTearDown(frames.close);
+      await _open(tester, frames.stream);
+
+      final size = tester.getSize(find.byKey(CameraPairScanDialog.muteKey));
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('a muted choice is not kept: the next dialog starts with sound on', (tester) async {
+      final frames = StreamController<List<String>>.broadcast();
+      addTearDown(frames.close);
+      await _open(tester, frames.stream);
+      await tester.tap(find.byKey(CameraPairScanDialog.muteKey));
+      await tester.pump();
+      expect(icon(tester).icon, Icons.volume_off);
+
+      await tester.tap(find.byKey(AppDialog.actionKey(CameraPairScanDialog.closeId)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_invokerKey));
+      await tester.pumpAndSettle();
+
+      expect(icon(tester).icon, Icons.volume_up);
+      expect(tooltip(tester), 'Mute scan sounds');
+    });
+  });
 }

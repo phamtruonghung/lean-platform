@@ -174,6 +174,14 @@ thêm được mã nào, màn hình gợi ý: **nghiêng máy 30–45° hoặc �
 pin, nút **Bật đèn** ở góc dưới bên phải khung camera (bấm lại là **Tắt đèn**). Điện thoại không có đèn
 thì không có nút này.
 
+**Âm báo khi quét — không cần nhìn màn hình.** Mỗi lúc trong lúc quét có một tiếng riêng: **một
+tiếng bíp ngắn** là đã giữ một mã; **hai nốt đi lên** là xong một tem (đủ cả hai mã); **ba nốt**
+là thùng đã đủ bao và được đóng. **Một tiếng thấp, trầm** nghĩa là nhãn bị từ chối hoặc đã hết
+thời gian giữ mã — đọc dòng chữ trên màn hình để biết lý do. Điện thoại Android còn **rung** theo
+từng tiếng; iPhone không rung được từ trình duyệt. Nút **hình cái loa** ở góc khung quét tắt cả
+tiếng lẫn rung, **chỉ trong lần quét đó**: mở lần quét mới thì âm báo lại bật. Tắt âm không ảnh
+hưởng gì đến các dòng chữ hướng dẫn.
+
 **Hai cửa quét không lẫn nhau.** Số lượng in trên nhãn quyết định nhãn đó là thùng hay bao:
 nhãn **từ 100 cái trở xuống là nhãn bao**, nhãn **lớn hơn 100 cái là nhãn thùng**. Quét nhãn bao
 ở cửa **Bắt đầu quét thùng** thì màn hình báo ngay trong phiên quét "Tem này là tem bao … hãy quét

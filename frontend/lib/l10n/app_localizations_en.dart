@@ -9260,6 +9260,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cameraPairTorchOff => 'Turn the light off';
 
   @override
+  String get cameraFeedbackMute => 'Mute scan sounds';
+
+  @override
+  String get cameraFeedbackUnmute => 'Turn scan sounds on';
+
+  @override
   String get navOutput => 'Output';
 
   @override

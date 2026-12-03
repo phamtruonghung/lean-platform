@@ -4650,6 +4650,8 @@
   "cameraPairGlareHint": "Nhãn bóng dễ hắt đèn — nghiêng máy 30–45° hoặc đổi hướng đèn.",
   "cameraPairTorchOn": "Bật đèn",
   "cameraPairTorchOff": "Tắt đèn",
+  "cameraFeedbackMute": "Tắt âm báo quét",
+  "cameraFeedbackUnmute": "Bật âm báo quét",
   "navOutput": "Sản lượng",
   "outputTabMine": "Của tôi",
   "outputTabByPerson": "Tổng theo người",

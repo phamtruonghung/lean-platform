@@ -9218,6 +9218,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get cameraPairTorchOff => 'Tắt đèn';
 
   @override
+  String get cameraFeedbackMute => 'Tắt âm báo quét';
+
+  @override
+  String get cameraFeedbackUnmute => 'Bật âm báo quét';
+
+  @override
   String get navOutput => 'Sản lượng';
 
   @override
