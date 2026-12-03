@@ -183,6 +183,8 @@ const LATE_ADDITIONS = [
   ['PPL_ASSESSMENT_QUESTION_CHANGE', 'People', 'Maintain the Question bank', 'Add, correct or retire a Question in the Question bank.'],
   ['PRD_OUTPUT_DISPLAY', 'Production', 'Output declarations', 'Read a shift\'s output declarations: its cartons and the bags scanned into them.'],
   ['PRD_OUTPUT_CHANGE', 'Production', 'Declare output', 'Open a carton and scan its bags into a shift\'s output declaration.'],
+  ['PRD_CARTON_QC_DISPLAY', 'Production', 'Carton QC check', 'Read the carton QC matrix, a carton\'s detail and the bag measurement list.'],
+  ['PRD_CARTON_QC_RECORD', 'Production', 'Record carton QC', 'Confirm a carton, record a bag measurement, and cancel either.'],
 ];
 
 // Flattened, with the position an administrator sees. Frozen by the migrations
