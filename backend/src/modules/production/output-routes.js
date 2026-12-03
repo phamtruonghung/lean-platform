@@ -358,8 +358,12 @@ router.get(
   }
 );
 
-// A carton's tem, scanned to open it. An optional `bagSize` overrides the 100
-// pcs a bag the card settles on, for a line whose bags hold something else.
+// A carton's tem, scanned to open it. The two doors are disjoint by quantity:
+// a tem of 100 pcs or less is a bag and is refused here (NOT_A_CARTON), the
+// mirror of the bag door's NOT_A_BAG. An optional `bagSize` overrides the 100
+// pcs a bag the card settles on, for a line whose bags hold something else;
+// an optional `bagType` ('standard', the default, or 'big_box' — one bag holds
+// the whole carton) is the operator's choice, never read off the tem.
 router.post(
   '/sections/:orgUnitId/shift-instances/:shiftInstanceId/outputs',
   people.authenticate,
@@ -380,7 +384,8 @@ router.post(
         employeeId: employee.id,
         tem: pair.tem,
         labelId: pair.labelId.id,
-        bagSize: body.bagSize
+        bagSize: body.bagSize,
+        bagType: body.bagType
       });
       res.status(201).json(answer);
     } catch (error) {
@@ -389,7 +394,9 @@ router.post(
   }
 );
 
-// A bag's tem, scanned to fill one bag of the carton it belongs to. `cartonId`
+// A bag's tem, scanned to fill one bag of the carton it belongs to. A tem larger
+// than the carton's bag is a carton and is refused (NOT_A_BAG); a big box takes
+// exactly one bag of its own quantity (BIG_BOX_BAG_MISMATCH). `cartonId`
 // is optional; without it the server matches the bag's mã and lô to the oldest
 // open carton of the shift.
 router.post(

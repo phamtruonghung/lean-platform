@@ -54,6 +54,12 @@ const SECTION_UNIT_TYPE = 'section';
 // a bag unless a tem's own quantity says otherwise.
 const DEFAULT_BAG_SIZE = 100;
 
+// What a carton's bags are. A standard bag holds `bag_size` pcs; a big box is
+// packed in one bag that holds the whole carton (issue #663, ADR-0070).
+const BAG_TYPE_STANDARD = 'standard';
+const BAG_TYPE_BIG_BOX = 'big_box';
+const BAG_TYPES = [BAG_TYPE_STANDARD, BAG_TYPE_BIG_BOX];
+
 // The unit a carton is counted in when its tem prints none.
 const DEFAULT_UOM = 'PC';
 
@@ -78,7 +84,7 @@ const SHIFT_FROM = `
 const CARTON_COLUMNS = `
   c.id, c.site_id, c.org_unit_id, c.shift_instance_id,
   c.product_code, c.batch, c.declared_quantity, c.uom_code,
-  c.bag_size, c.expected_bags, c.scanned_bags, c.status,
+  c.bag_size, c.bag_type, c.expected_bags, c.scanned_bags, c.status,
   c.warehouse_code, c.label_id, c.opened_at, c.completed_at,
   c.opened_by_account_id, opener.display_name AS opened_by_display_name,
   c.employee_id, credited.display_name AS employee_name,
@@ -135,6 +141,7 @@ function toCarton(row) {
     declaredQuantity: toNumber(row.declared_quantity),
     uom: row.uom_code,
     bagSize: toNumber(row.bag_size),
+    bagType: row.bag_type,
     expectedBags: row.expected_bags,
     scannedBags: row.scanned_bags,
     status: row.status,
@@ -312,12 +319,34 @@ function requireEmployee(employeeId) {
 
 // Opens a carton from its scan: the fields payload says what is in the box, the
 // identity payload says which box it is.
-async function openCarton({ shift, account, employeeId, tem, labelId, bagSize }) {
+//
+// The two scan doors are disjoint by quantity: a carton tem holds MORE than a
+// bag, so a tem of a bag's size or less belongs to the bag door and is refused
+// here before anything is stored (the label stays unread, free to be scanned as
+// a bag). `bagType` is the operator's choice, never inferred from the tem.
+async function openCarton({ shift, account, employeeId, tem, labelId, bagSize, bagType }) {
   requireEmployee(employeeId);
   const declared = requireQuantity(tem.quantity, 'The carton quantity');
-  const size = bagSize === undefined || bagSize === null
+  const type = bagType === undefined || bagType === null ? BAG_TYPE_STANDARD : bagType;
+  if (!BAG_TYPES.includes(type)) {
+    throw httpError(400, `The bag type must be one of ${BAG_TYPES.join(', ')}`, 'BAG_TYPE_INVALID');
+  }
+  const standardSize = bagSize === undefined || bagSize === null
     ? DEFAULT_BAG_SIZE
     : requireQuantity(bagSize, 'The bag size');
+
+  // A big box's bag is the whole carton, so its own size can never be the bar;
+  // what a bag holds otherwise is the bar.
+  const largestBag = type === BAG_TYPE_BIG_BOX ? DEFAULT_BAG_SIZE : Math.max(DEFAULT_BAG_SIZE, standardSize);
+  if (declared <= largestBag) {
+    throw httpError(
+      400,
+      `A carton tem holds more than a bag: this tem holds ${declared} ${tem.unit ?? DEFAULT_UOM}, ` +
+        `so it is a bag tem. Scan it at the bag door, and scan the carton tem here.`,
+      'NOT_A_CARTON'
+    );
+  }
+  const size = type === BAG_TYPE_BIG_BOX ? declared : standardSize;
 
   const found = await findScannedLabel(labelId);
   if (found) throw alreadyScanned(tem, labelId, found);
@@ -329,8 +358,8 @@ async function openCarton({ shift, account, employeeId, tem, labelId, bagSize })
            site_id, org_unit_id, shift_instance_id,
            product_code, batch, declared_quantity, uom_code,
            bag_size, expected_bags, warehouse_code,
-           label_id, label_raw, opened_by_account_id, employee_id
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+           label_id, label_raw, opened_by_account_id, employee_id, bag_type
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
          RETURNING id`,
         [
           shift.siteId,
@@ -341,12 +370,13 @@ async function openCarton({ shift, account, employeeId, tem, labelId, bagSize })
           declared,
           tem.unit ?? DEFAULT_UOM,
           size,
-          expectedBagsFor(declared, size),
+          type === BAG_TYPE_BIG_BOX ? 1 : expectedBagsFor(declared, size),
           tem.warehouse ?? null,
           labelId,
           tem.raw,
           account.id,
-          employeeId
+          employeeId,
+          type
         ]
       );
       return row.id;
@@ -444,6 +474,16 @@ async function scanBag({ shift, account, employeeId, tem, labelId, cartonId }) {
   if (found) throw alreadyScanned(tem, labelId, found);
 
   const carton = await resolveCarton({ shift, tem, cartonId, employeeId });
+
+  // A big box's one bag is the whole carton: any other quantity is not it,
+  // smaller (a standard bag) or larger (another carton).
+  if (carton.bagType === BAG_TYPE_BIG_BOX && quantity !== carton.declaredQuantity) {
+    throw httpError(
+      409,
+      `This is a big box: its bag holds ${carton.declaredQuantity} ${tem.unit ?? DEFAULT_UOM}, this tem says ${quantity}`,
+      'BIG_BOX_BAG_MISMATCH'
+    );
+  }
 
   if (quantity > carton.bagSize) {
     throw httpError(
