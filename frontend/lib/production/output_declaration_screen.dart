@@ -85,6 +85,11 @@ class OutputDeclarationScreen extends StatefulWidget {
   static const ValueKey<String> shiftPickerKey = ValueKey<String>('output-declaration-shift-picker');
   static const ValueKey<String> bagTypeKey = ValueKey<String>('output-declaration-bag-type');
   static const ValueKey<String> changePersonKey = ValueKey<String>('output-declaration-change-person');
+  static const ValueKey<String> viewSomeoneElseKey = ValueKey<String>('output-declaration-view-someone-else');
+  static const ValueKey<String> showingDayOfKey = ValueKey<String>('output-declaration-showing-day-of');
+  static const ValueKey<String> backToMyDayKey = ValueKey<String>('output-declaration-back-to-my-day');
+  static const ValueKey<String> pickerRefusalKey = ValueKey<String>('output-declaration-picker-refusal');
+  static const ValueKey<String> scopeKey = ValueKey<String>('output-declaration-scope');
   static const ValueKey<String> creditedToKey = ValueKey<String>('output-declaration-credited-to');
   static const ValueKey<String> byPersonKey = ValueKey<String>('output-declaration-by-person');
   static const ValueKey<String> byPersonEmptyKey = ValueKey<String>('output-declaration-by-person-empty');
@@ -204,7 +209,9 @@ class _OutputDeclarationScreenState extends State<OutputDeclarationScreen>
     return [
       _ShiftLine(state: state),
       const SizedBox(height: Spacing.md),
-      _ScanButtons(state: state),
+      // Looking at a colleague's day, a scan would be credited to the signed-in
+      // person, not to the one on screen, so the doors are not offered.
+      if (!(state.accountLinked && state.employee != null)) _ScanButtons(state: state),
       if (state.refusal != null) ...[
         const SizedBox(height: Spacing.md),
         AppBanner(
@@ -341,6 +348,14 @@ class _OutputDeclarationScreenState extends State<OutputDeclarationScreen>
       else if (summary == null)
         const Center(child: SkeletonList())
       else ...[
+        if (summary.scope.restricted) ...[
+          Text(
+            l10n.outputSummaryRestrictedTo(summary.scope.orgUnits.map((unit) => unit.name).join(', ')),
+            key: OutputDeclarationScreen.scopeKey,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: Spacing.md),
+        ],
         if (summary.rows.isEmpty)
           PlatformEmptyState.noneExist(
             key: OutputDeclarationScreen.byPersonEmptyKey,
@@ -349,16 +364,17 @@ class _OutputDeclarationScreenState extends State<OutputDeclarationScreen>
           )
         else
           _SummaryTable(summary: summary),
-        if (summary.unattributed.cartons > 0 || summary.unattributed.bags > 0 || summary.unattributed.pcs > 0) ...[
+        if (summary.unattributed case final unattributed?
+            when unattributed.cartons > 0 || unattributed.bags > 0 || unattributed.pcs > 0) ...[
           const SizedBox(height: Spacing.lg),
           AppBanner(
             key: OutputDeclarationScreen.unattributedKey,
             tone: StatusTone.warning,
             title: l10n.outputUnattributedTitle,
             message: l10n.outputUnattributedBody(
-              summary.unattributed.cartons,
-              summary.unattributed.bags,
-              _quantity(summary.unattributed.pcs),
+              unattributed.cartons,
+              unattributed.bags,
+              _quantity(unattributed.pcs),
             ),
           ),
         ],
@@ -395,19 +411,60 @@ String _quantity(num? value) {
   return value == value.roundToDouble() ? value.toStringAsFixed(0) : '$value';
 }
 
-/// Whose output this is: nothing for a linked Account, the person picker for one
-/// with no Employee link.
-class _Who extends StatelessWidget {
+/// Whose output this is. An Account with no Employee link picks who it is. A
+/// linked Account sees nothing by default (its own day), and may reveal the same
+/// picker to read a colleague's day: the server decides whether that person is
+/// within reach, and says so when they are not.
+class _Who extends StatefulWidget {
   const _Who({required this.state});
 
   final OutputDeclarationLoaded state;
 
   @override
+  State<_Who> createState() => _WhoState();
+}
+
+class _WhoState extends State<_Who> {
+  /// A linked Account asked to look at somebody else's day.
+  bool _picking = false;
+
+  @override
   Widget build(BuildContext context) {
-    if (state.accountLinked) return const SizedBox.shrink();
+    final state = widget.state;
     final l10n = AppLocalizations.of(context);
     final bloc = context.read<OutputDeclarationBloc>();
     final employee = state.employee;
+    if (state.accountLinked) {
+      if (employee != null) {
+        return Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n.outputShowingDayOf(employee.displayName),
+                key: OutputDeclarationScreen.showingDayOfKey,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            TextButton(
+              key: OutputDeclarationScreen.backToMyDayKey,
+              onPressed: () => bloc.add(const OutputEmployeeCleared()),
+              child: Text(l10n.outputBackToMyDay),
+            ),
+          ],
+        );
+      }
+      if (!_picking) {
+        return Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: OutlinedButton(
+            key: OutputDeclarationScreen.viewSomeoneElseKey,
+            onPressed: () => setState(() => _picking = true),
+            child: Text(l10n.outputViewSomeoneElse),
+          ),
+        );
+      }
+      return _EmployeePicker(label: l10n.outputViewSomeoneElse);
+    }
     if (employee != null) {
       return Row(
         children: [
@@ -431,23 +488,44 @@ class _Who extends StatelessWidget {
       children: [
         Text(l10n.outputPickEmployeeBody),
         const SizedBox(height: Spacing.sm),
-        AppSearchField<Employee>(
-          name: 'output-employee',
-          label: l10n.outputPickEmployeeTitle,
-          value: null,
-          onChanged: (_) {},
-          onSelected: (picked) => bloc.add(
-            OutputEmployeePicked(OutputEmployee(id: picked.id, displayName: picked.displayName)),
+        _EmployeePicker(label: l10n.outputPickEmployeeTitle),
+        if (state.refusal != null) ...[
+          const SizedBox(height: Spacing.md),
+          AppBanner(
+            key: OutputDeclarationScreen.pickerRefusalKey,
+            tone: StatusTone.danger,
+            message: _refusalText(l10n, state),
           ),
-          fetchSuggestions: bloc.searchEmployees,
-          suggestionBuilder: (context, employee) => Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.sm),
-            child: Text('${employee.displayName} · ${employee.employeeNo}', overflow: TextOverflow.ellipsis),
-          ),
-          idOf: (employee) => employee.id,
-          displayStringFor: (employee) => employee.displayName,
-        ),
+        ],
       ],
+    );
+  }
+}
+
+/// The search over Employees, shared by both ways of naming a person.
+class _EmployeePicker extends StatelessWidget {
+  const _EmployeePicker({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.read<OutputDeclarationBloc>();
+    return AppSearchField<Employee>(
+      name: 'output-employee',
+      label: label,
+      value: null,
+      onChanged: (_) {},
+      onSelected: (picked) => bloc.add(
+        OutputEmployeePicked(OutputEmployee(id: picked.id, displayName: picked.displayName)),
+      ),
+      fetchSuggestions: bloc.searchEmployees,
+      suggestionBuilder: (context, employee) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.sm),
+        child: Text('${employee.displayName} · ${employee.employeeNo}', overflow: TextOverflow.ellipsis),
+      ),
+      idOf: (employee) => employee.id,
+      displayStringFor: (employee) => employee.displayName,
     );
   }
 }
