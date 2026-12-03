@@ -18,8 +18,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:lean_platform/platform/file_download.dart';
+import 'package:lean_platform/platform/locale_cubit.dart';
 import 'package:lean_platform/production/output_declaration_screen.dart';
 import 'package:lean_platform/production/section_board_screen.dart';
 import 'package:lean_platform/theme.dart';
@@ -94,7 +96,9 @@ FakeWire _wire({
   );
 }
 
-Future<void> _pump(WidgetTester tester, FakeWire wire, String location) async {
+Future<void> _pump(WidgetTester tester, FakeWire wire, String location, {String? language}) async {
+  // Always seeded, so one test's language never leaks into the next.
+  SharedPreferences.setMockInitialValues(language == null ? <String, Object>{} : {LocaleCubit.storageKey: language});
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = const Size(1200, 2400);
   addTearDown(tester.view.reset);
@@ -609,6 +613,9 @@ void main() {
 
     await tapIn(tester, find.byKey(OutputDeclarationScreen.backToMyDayKey));
 
+    // The picker is closed again, not re-opened unasked.
+    expect(find.byKey(OutputDeclarationScreen.viewSomeoneElseKey), findsOneWidget);
+    expect(find.byKey(AppSearchField.fieldKey('output-employee')), findsNothing);
     expect(mineReads(wire).length, before + 1);
     expect(_lastMineRead(wire).queryParameters.containsKey('employeeId'), isFalse);
     expect(find.byKey(OutputDeclarationScreen.showingDayOfKey), findsNothing);
@@ -649,10 +656,51 @@ void main() {
     expect(_lastMineRead(wire).queryParameters['employeeId'], '8');
     expect(find.byKey(OutputDeclarationScreen.failedKey), findsNothing);
     expect(find.byKey(OutputDeclarationScreen.refusalKey), findsOneWidget);
-    expect(find.text('That person works outside the Org Units you may act in'), findsOneWidget);
+    // The Screen's own sentence, not the server's (which has no full stop).
+    expect(find.text('That person works outside the Org Units you may act in.'), findsOneWidget);
     // Still the signed-in person's own day.
     expect(find.byKey(OutputDeclarationScreen.cartonKey('c1')), findsOneWidget);
     expect(find.byKey(OutputDeclarationScreen.showingDayOfKey), findsNothing);
+  });
+
+  FakeWire outsideReachWire() => FakeWire(
+        sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
+        selfEmployeeId: '7',
+        employees: [
+          employeeJson('7', 'E007', 'Nguyễn Văn An'),
+          employeeJson('8', 'E008', 'Tran Thi Binh'),
+        ],
+        sectionDays: {
+          _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
+        },
+        outputsMine: _mine(),
+        outputsMineOutsideReach: {'8'},
+      );
+
+  testWidgets('the reach refusal shows on the By person tab too, once', (tester) async {
+    final wire = outsideReachWire();
+    await _pump(tester, wire, _outputsAddress);
+
+    await tapIn(tester, find.byKey(OutputDeclarationScreen.tabByPersonKey));
+    await openPickerAndPick(tester);
+
+    expect(_lastMineRead(wire).queryParameters['employeeId'], '8');
+    expect(find.byKey(OutputDeclarationScreen.refusalKey), findsOneWidget);
+    expect(find.text('That person works outside the Org Units you may act in.'), findsOneWidget);
+    // Still on the By person tab.
+    expect(find.byKey(OutputDeclarationScreen.scanCartonKey), findsNothing);
+    expect(find.byKey(OutputDeclarationScreen.exportCsvKey), findsOneWidget);
+  });
+
+  testWidgets('the reach refusal is a Vietnamese sentence under the Vietnamese language', (tester) async {
+    final wire = outsideReachWire();
+    await _pump(tester, wire, _outputsAddress, language: 'vi');
+
+    await openPickerAndPick(tester);
+
+    expect(find.byKey(OutputDeclarationScreen.refusalKey), findsOneWidget);
+    expect(find.text('Người này làm việc ngoài các Đơn vị tổ chức bạn được phép thao tác.'), findsOneWidget);
+    expect(find.textContaining('That person works'), findsNothing);
   });
 
   testWidgets('a restricted summary names the Org Units it is limited to', (tester) async {

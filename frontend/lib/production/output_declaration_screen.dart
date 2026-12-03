@@ -178,6 +178,16 @@ class _OutputDeclarationScreenState extends State<OutputDeclarationScreen>
               const SizedBox(height: Spacing.md),
               _Who(state: state),
               const SizedBox(height: Spacing.md),
+              // One banner for both tabs: the picker above them is how a refusal
+              // is caused, so it must be read wherever the picker was used.
+              if (state.refusal != null) ...[
+                AppBanner(
+                  key: OutputDeclarationScreen.refusalKey,
+                  tone: StatusTone.danger,
+                  message: _refusalText(l10n, state),
+                ),
+                const SizedBox(height: Spacing.md),
+              ],
               AppDateField(
                 name: 'output-day',
                 label: l10n.outputDay,
@@ -212,14 +222,6 @@ class _OutputDeclarationScreenState extends State<OutputDeclarationScreen>
       // Looking at a colleague's day, a scan would be credited to the signed-in
       // person, not to the one on screen, so the doors are not offered.
       if (!(state.accountLinked && state.employee != null)) _ScanButtons(state: state),
-      if (state.refusal != null) ...[
-        const SizedBox(height: Spacing.md),
-        AppBanner(
-          key: OutputDeclarationScreen.refusalKey,
-          tone: StatusTone.danger,
-          message: _refusalText(l10n, state),
-        ),
-      ],
       if (state.completedCartonId != null) ...[
         const SizedBox(height: Spacing.md),
         AppBanner(
@@ -396,6 +398,7 @@ String _refusalSentence(AppLocalizations l10n, String? code, String message, {nu
       'EMPLOYEE_INVALID' => l10n.outputErrorEmployeeInvalid,
       'NO_OPEN_CARTON_FOR_EMPLOYEE' => l10n.outputErrorNoOpenCartonForEmployee,
       'CARTON_OF_ANOTHER_EMPLOYEE' => l10n.outputErrorCartonOfAnotherEmployee,
+      'OUTSIDE_GRANTED_ORG_UNITS' => l10n.outputErrorOutsideReach,
       _ => message,
     };
 
@@ -447,7 +450,11 @@ class _WhoState extends State<_Who> {
             ),
             TextButton(
               key: OutputDeclarationScreen.backToMyDayKey,
-              onPressed: () => bloc.add(const OutputEmployeeCleared()),
+              onPressed: () {
+                // Closing the picker too: it re-opens unasked otherwise.
+                setState(() => _picking = false);
+                bloc.add(const OutputEmployeeCleared());
+              },
               child: Text(l10n.outputBackToMyDay),
             ),
           ],
