@@ -218,7 +218,10 @@ class _CaptureDriver {
   /// The hold ran out and nothing has been read since: the restart sentence.
   bool expired = false;
 
-  /// No new half for [CameraPairScanDialog.glareHintAfter]: the glare hint.
+  /// Which half ran out while [expired]: picks the restart sentence's words.
+  TemCaptureStep? expiredHalf;
+
+  /// No new half for [TemCapture.glareHintAfter]: the glare hint.
   bool glare = false;
 
   Timer? _holdTimer;
@@ -264,7 +267,7 @@ class _CaptureDriver {
 
   void _armHint() {
     _hintTimer?.cancel();
-    _hintTimer = Timer(CameraPairScanDialog.glareHintAfter, () {
+    _hintTimer = Timer(TemCapture.glareHintAfter, () {
       glare = true;
       onChanged();
     });
@@ -277,6 +280,7 @@ class _CaptureDriver {
   }
 
   void _onExpired() {
+    expiredHalf = capture.lastExpired;
     capture.reset();
     expired = true;
     glare = false;
@@ -327,7 +331,7 @@ class _CaptureProgress extends StatelessWidget {
     final identity = capture.heldIdentity;
     final held = fields != null
         ? (l10n?.cameraPairHeldFields(fields.productCode ?? '–', fields.batch ?? '–', fields.quantity ?? '–') ??
-            'Fields symbol read: ${fields.productCode} · lot ${fields.batch ?? '–'} · qty ${fields.quantity}')
+            'Fields symbol read: ${fields.productCode ?? '–'} · lot ${fields.batch ?? '–'} · qty ${fields.quantity ?? '–'}')
         : identity != null
             ? (l10n?.cameraPairHeldIdentity(identity.id) ?? 'Bag symbol read: ${identity.id}')
             : null;
@@ -343,8 +347,11 @@ class _CaptureProgress extends StatelessWidget {
               container: true,
               liveRegion: true,
               child: Text(
-                l10n?.cameraPairHoldExpired ??
-                    'Time ran out holding the first symbol — scan this label again from the start.',
+                driver.expiredHalf == TemCaptureStep.holdingIdentity
+                    ? (l10n?.cameraPairHoldExpiredIdentity ??
+                        'Time ran out holding the bag symbol — scan this label again from the start.')
+                    : (l10n?.cameraPairHoldExpiredFields ??
+                        'Time ran out holding the fields symbol — scan this label again from the start.'),
                 key: expiredKey,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: AppColors.of(context).statusDanger,
@@ -520,10 +527,6 @@ class CameraPairScanDialog extends StatefulWidget {
   static const ValueKey<String> expiredKey = ValueKey<String>('camera-pair-expired');
   static const ValueKey<String> hintKey = ValueKey<String>('camera-pair-hint');
   static const ValueKey<String> torchKey = ValueKey<String>('camera-pair-torch');
-
-  /// How long the camera may go without taking a new half before the progress
-  /// line adds the glare hint. Shared by [CameraTemSessionDialog].
-  static const Duration glareHintAfter = Duration(seconds: 8);
 
   /// The one way out that changes nothing.
   static const String closeId = 'camera-pair-close';

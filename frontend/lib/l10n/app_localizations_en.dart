@@ -9242,8 +9242,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cameraPairHoldExpired =>
-      'Time ran out holding the first symbol — scan this label again from the start.';
+  String get cameraPairHoldExpiredFields =>
+      'Time ran out holding the fields symbol — scan this label again from the start.';
+
+  @override
+  String get cameraPairHoldExpiredIdentity =>
+      'Time ran out holding the bag symbol — scan this label again from the start.';
 
   @override
   String get cameraPairGlareHint =>

@@ -167,4 +167,37 @@ void main() {
     clock.advance(const Duration(seconds: 15));
     expect(capture.add(_fields), TemCaptureResult.expired);
   });
+
+  test('an expiry names the half that was held: the fields, or the identity', () {
+    expect(capture.lastExpired, isNull);
+
+    capture.add(_fields);
+    clock.advance(TemCapture.holdWindow);
+    expect(capture.add(_identity), TemCaptureResult.expired);
+    expect(capture.lastExpired, TemCaptureStep.holdingFields);
+
+    // The next half taken is a new hold: the old expiry is no longer news.
+    capture.add(_identity);
+    expect(capture.lastExpired, isNull);
+    clock.advance(TemCapture.holdWindow);
+    expect(capture.add(_fields), TemCaptureResult.expired);
+    expect(capture.lastExpired, TemCaptureStep.holdingIdentity);
+
+    capture.reset();
+    expect(capture.lastExpired, isNull);
+  });
+
+  test('expire() names the half it dropped, and an expire with nothing held leaves it unset', () {
+    expect(capture.expire(), isFalse);
+    expect(capture.lastExpired, isNull);
+
+    capture.add(_identity);
+    expect(capture.expire(), isTrue);
+    expect(capture.lastExpired, TemCaptureStep.holdingIdentity);
+
+    capture.add(_fields);
+    expect(capture.lastExpired, isNull);
+    expect(capture.expire(), isTrue);
+    expect(capture.lastExpired, TemCaptureStep.holdingFields);
+  });
 }

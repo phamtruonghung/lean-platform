@@ -9200,8 +9200,12 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get cameraPairHoldExpired =>
+  String get cameraPairHoldExpiredFields =>
       'Hết thời gian giữ mã hàng — quét lại nhãn này từ đầu.';
+
+  @override
+  String get cameraPairHoldExpiredIdentity =>
+      'Hết thời gian giữ mã bao — quét lại nhãn này từ đầu.';
 
   @override
   String get cameraPairGlareHint =>

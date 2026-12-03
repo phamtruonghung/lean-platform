@@ -165,7 +165,8 @@ Nếu bạn bắt đầu bằng mã nhỏ trước cũng được: màn hình gi
 giống nhau. Nếu cả hai mã cùng đọc được trong một lần thì nhãn xong ngay, không cần hai bước.
 
 **Mã đã đọc chỉ được giữ 45 giây.** Quá 45 giây mà chưa đọc được mã còn lại, màn hình báo
-**"Hết thời gian giữ mã hàng — quét lại nhãn này từ đầu."** và nhãn quay về Bước 1/2. Việc này để
+**"Hết thời gian giữ mã hàng — quét lại nhãn này từ đầu."** (nếu đang giữ mã lớn) hoặc
+**"Hết thời gian giữ mã bao — quét lại nhãn này từ đầu."** (nếu đang giữ mã nhỏ), và nhãn quay về Bước 1/2. Việc này để
 mã của bao này không bao giờ ghép nhầm với mã của bao khác. Cứ quét lại nhãn từ đầu.
 
 **Nhãn bóng bị hắt đèn.** Nhãn dán trên bao bóng dễ phản chiếu ánh đèn. Nếu khoảng 8 giây chưa đọc

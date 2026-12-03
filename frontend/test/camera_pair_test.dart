@@ -168,7 +168,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
     expect(find.byKey(CameraPairScanDialog.expiredKey), findsOneWidget);
     expect(
-      find.text('Time ran out holding the first symbol — scan this label again from the start.'),
+      find.text('Time ran out holding the fields symbol — scan this label again from the start.'),
       findsOneWidget,
     );
     expect(_progress(), 'STEP 1/2 — scan the fields symbol');
@@ -182,6 +182,27 @@ void main() {
     expect(find.byKey(CameraPairScanDialog.expiredKey), findsNothing);
   });
 
+  testWidgets('an identity half that expires names the bag symbol, not the fields symbol', (tester) async {
+    final frames = StreamController<List<String>>();
+    addTearDown(frames.close);
+    await _open(tester, frames.stream);
+
+    frames.add(<String>[_identity]);
+    await tester.pump();
+    await tester.pump(TemCapture.holdWindow);
+
+    expect(find.byKey(CameraPairScanDialog.expiredKey), findsOneWidget);
+    expect(
+      find.text('Time ran out holding the bag symbol — scan this label again from the start.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Time ran out holding the fields symbol — scan this label again from the start.'),
+      findsNothing,
+    );
+    expect(_progress(), 'STEP 1/2 — scan the fields symbol');
+  });
+
   testWidgets('with no new read for 8 seconds the progress line gains the glare hint', (tester) async {
     final frames = StreamController<List<String>>();
     addTearDown(frames.close);
@@ -189,7 +210,7 @@ void main() {
 
     // The quiet period starts when the dialog opens (its opening animation has
     // already run a little of it), so the boundaries are read with a second's slack.
-    await tester.pump(CameraPairScanDialog.glareHintAfter - const Duration(seconds: 1));
+    await tester.pump(TemCapture.glareHintAfter - const Duration(seconds: 1));
     expect(find.byKey(CameraPairScanDialog.hintKey), findsNothing);
 
     await tester.pump(const Duration(seconds: 1));
@@ -200,7 +221,7 @@ void main() {
     frames.add(<String>[_fields]);
     await tester.pump();
     expect(find.byKey(CameraPairScanDialog.hintKey), findsNothing);
-    await tester.pump(CameraPairScanDialog.glareHintAfter - const Duration(milliseconds: 1));
+    await tester.pump(TemCapture.glareHintAfter - const Duration(milliseconds: 1));
     expect(find.byKey(CameraPairScanDialog.hintKey), findsNothing);
     await tester.pump(const Duration(milliseconds: 1));
     expect(find.byKey(CameraPairScanDialog.hintKey), findsOneWidget);

@@ -360,7 +360,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
     expect(find.byKey(CameraTemSessionDialog.expiredKey), findsOneWidget);
     expect(
-      find.text('Time ran out holding the first symbol — scan this label again from the start.'),
+      find.text('Time ran out holding the fields symbol — scan this label again from the start.'),
       findsOneWidget,
     );
     expect(_progress(), 'STEP 1/2 — scan the fields symbol');
@@ -402,7 +402,7 @@ void main() {
     await _open(tester, carton: false);
 
     // The quiet period starts when the dialog opens: read with a second's slack.
-    await tester.pump(CameraPairScanDialog.glareHintAfter - const Duration(seconds: 1));
+    await tester.pump(TemCapture.glareHintAfter - const Duration(seconds: 1));
     expect(find.byKey(CameraTemSessionDialog.hintKey), findsNothing);
     await tester.pump(const Duration(seconds: 1));
     expect(find.byKey(CameraTemSessionDialog.hintKey), findsOneWidget);

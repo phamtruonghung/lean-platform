@@ -15412,11 +15412,17 @@ abstract class AppLocalizations {
   /// **'Bag symbol read: {serial}'**
   String cameraPairHeldIdentity(String serial);
 
-  /// Two-symbol dialog: the held half outlived its window and was dropped, so the label restarts at step 1.
+  /// Two-symbol dialog: the held fields half outlived its window and was dropped, so the label restarts at step 1.
   ///
   /// In en, this message translates to:
-  /// **'Time ran out holding the first symbol — scan this label again from the start.'**
-  String get cameraPairHoldExpired;
+  /// **'Time ran out holding the fields symbol — scan this label again from the start.'**
+  String get cameraPairHoldExpiredFields;
+
+  /// Two-symbol dialog: the held identity (bag) half outlived its window and was dropped, so the label restarts at step 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Time ran out holding the bag symbol — scan this label again from the start.'**
+  String get cameraPairHoldExpiredIdentity;
 
   /// Two-symbol dialog: shown after a few seconds with no new read, when glare is the likely cause.
   ///

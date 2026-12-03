@@ -76,16 +76,28 @@ class TemCapture {
   /// How long a held half is kept. The one number the hold's life depends on.
   static const Duration holdWindow = Duration(seconds: 45);
 
+  /// How long a camera may go without taking a new half before a dialog adds the
+  /// glare hint. Both dialogs share it, beside the hold it is read against.
+  static const Duration glareHintAfter = Duration(seconds: 8);
+
   final DateTime Function() _now;
 
   LabelScan? _fields;
   LabelIdentity? _identity;
+  TemCaptureStep? _lastExpired;
 
   /// When the held half was taken (or last replaced by a different symbol of
   /// the same kind). A re-read of the same symbol
   /// does not move it: a camera left pointing at a symbol reads it many times a
   /// second, and that must not keep a stale half alive.
   DateTime? _heldAt;
+
+  /// Which half was dropped by the last expiry ([TemCaptureStep.holdingFields]
+  /// or [TemCaptureStep.holdingIdentity] — the state the capture was in), or
+  /// `null` when nothing has expired since the capture was last reset or took a
+  /// half. Set by [addFrame] when it finds a stale hold and by [expire] when it
+  /// drops one; a dialog reads it to say *which* symbol ran out.
+  TemCaptureStep? get lastExpired => _lastExpired;
 
   /// Where the capture stands.
   TemCaptureStep get step {
@@ -122,6 +134,7 @@ class TemCapture {
   /// payload is [TemCaptureResult.ignored] until [reset].
   TemCaptureResult addFrame(Iterable<String> rawPayloads) {
     if (_isStale) {
+      _lastExpired = step;
       _clear();
       return TemCaptureResult.expired;
     }
@@ -142,6 +155,7 @@ class TemCapture {
         continue;
       }
       _heldAt = _now();
+      _lastExpired = null;
       held = true;
       if (step == TemCaptureStep.complete) return TemCaptureResult.completed;
     }
@@ -153,12 +167,16 @@ class TemCapture {
   /// is the caller's, so this does not look at the clock.
   bool expire() {
     final had = step == TemCaptureStep.holdingFields || step == TemCaptureStep.holdingIdentity;
+    if (had) _lastExpired = step;
     _clear();
     return had;
   }
 
   /// Forgets everything held: after a tem was posted, or the person cancelled.
-  void reset() => _clear();
+  void reset() {
+    _clear();
+    _lastExpired = null;
+  }
 
   bool get _isStale {
     final heldAt = _heldAt;

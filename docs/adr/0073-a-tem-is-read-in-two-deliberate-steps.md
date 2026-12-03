@@ -44,8 +44,11 @@ Two things are not the problem and are not changed: the server contract
    of a payload stays `LabelPair`'s.
 2. **The hold is bounded: `TemCapture.holdWindow`, 45 seconds.** One named
    constant, not a number in a widget. A held half that is as old as the window
-   is dropped, and the dialog says so in words a person can act on ("Hết thời
-   gian giữ mã hàng — quét lại nhãn này từ đầu."): the label restarts at step 1.
+   is dropped, and the dialog says so in words a person can act on, naming the
+   half that was held (`TemCapture.lastExpired`): "Hết thời gian giữ mã hàng — quét
+   lại nhãn này từ đầu." when the fields symbol was held, "Hết thời gian giữ mã bao
+   — quét lại nhãn này từ đầu." when the identity symbol was. The label restarts at
+   step 1.
    Each dialog owns a `Timer` so a half that is never followed by another frame
    still expires on screen, and a test can expire it by pumping time.
 3. **The order is symmetric; the prompt is not.** The owner's path is fields then
@@ -72,10 +75,12 @@ Two things are not the problem and are not changed: the server contract
    dialogs, only where the camera can switch a torch: on the web, the live video
    track must report `getCapabilities().torch === true` (switched with
    `applyConstraints({advanced: [{torch: on}]})`, in `tem_scan.js`, reached through
-   `TemCamera.torchAvailable` / `toggleTorch`); on the native builds,
+   `TemCamera.torchAvailable` / `toggleTorch`). The web path decides whether to
+   show the button from `getCapabilities().torch` alone — it never flashes the
+   light to probe — and calls `applyConstraints` only when the person toggles; on the native builds,
    `MobileScannerController` must report a torch state other than `unavailable`
    (`toggleTorch`). A device without it shows **no** button, never one that does
-   nothing. (b) After 8 seconds (`CameraPairScanDialog.glareHintAfter`) with no new
+   nothing. (b) After 8 seconds (`TemCapture.glareHintAfter`) with no new
    read, the progress line adds a hint to tilt the phone 30–45° or change the
    direction of the light. (c) **The reader is not changed**: the 1280 px frame
    and the `GlobalHistogram` binarizer stay as ADR-0070 measured them — at
@@ -88,7 +93,9 @@ Two things are not the problem and are not changed: the server contract
 - A held half whose age is **at least** `holdWindow` is dropped; younger is held.
 - A payload that arrives with a stale hold is **discarded** along with it: the
   frame that finds the expired half is not paired with it, and is not taken as a
-  new first half either. The label restarts from step 1.
+  new first half either. The label restarts from step 1. A frame that arrives
+  after expiry therefore restarts the label and is itself discarded; the next
+  frame is the first half.
 - **Re-reading the held symbol does not refresh its age.** A camera left pointing
   at a symbol reads it many times a second, and that must not keep a stale half
   alive.
