@@ -205,6 +205,7 @@ Widget _muteButton({
       ? (l10n?.cameraFeedbackUnmute ?? 'Turn scan sounds on')
       : (l10n?.cameraFeedbackMute ?? 'Mute scan sounds');
   return Semantics(
+    container: true,
     label: label,
     button: true,
     excludeSemantics: true,
