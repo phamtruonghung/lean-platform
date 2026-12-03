@@ -37,6 +37,12 @@ extension type _TemScanJs(JSObject _) implements JSObject {
   external JSPromise<JSArray<JSString>> decode();
 
   external void close();
+
+  /// Whether the live video track reports a torch in its capabilities.
+  external bool torchAvailable();
+
+  /// Applies the torch constraint; resolves to the state afterwards.
+  external JSPromise<JSBoolean> setTorch(bool on);
 }
 
 /// The value `open` resolves to: `{ok: true}` or `{ok: false, code}`.
@@ -143,6 +149,30 @@ class _WebTemCamera implements TemCamera {
   TemCodesListener? _onRead;
   bool _busy = false;
   bool _closed = false;
+  bool _torchOn = false;
+
+  @override
+  Future<bool> get torchAvailable async {
+    if (_closed) return false;
+    try {
+      return _temScan.torchAvailable();
+    } on Object {
+      return false;
+    }
+  }
+
+  @override
+  bool get torchOn => _torchOn;
+
+  @override
+  Future<void> toggleTorch() async {
+    if (_closed) return;
+    try {
+      _torchOn = (await _temScan.setTorch(!_torchOn).toDart).toDart;
+    } on Object {
+      // A torch the track refuses stays as it was.
+    }
+  }
 
   @override
   Widget get view => const HtmlElementView(viewType: _viewType);

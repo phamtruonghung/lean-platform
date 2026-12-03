@@ -15382,23 +15382,59 @@ abstract class AppLocalizations {
   /// **'Scan a tem'**
   String get cameraPairTitle;
 
-  /// Description of the two-symbol camera dialog.
+  /// Two-symbol dialog, nothing held: step 1 asks for the big fields symbol (the DataMatrix with the code, lot and quantity).
   ///
   /// In en, this message translates to:
-  /// **'Hold the phone over the tem until both codes are read.'**
-  String get cameraPairPointAtTem;
+  /// **'STEP 1/2 — scan the fields symbol'**
+  String get cameraPairStepFields;
 
-  /// Two-symbol dialog: nothing read yet.
+  /// Two-symbol dialog, the fields symbol is held: step 2 asks for the small identity symbol.
   ///
   /// In en, this message translates to:
-  /// **'No code read yet.'**
-  String get cameraPairNothingRead;
+  /// **'STEP 2/2 — move the phone to the bag symbol (small DataMatrix), 15–20 cm from the label'**
+  String get cameraPairStepIdentity;
 
-  /// Two-symbol dialog: one symbol read, waiting for the other.
+  /// Two-symbol dialog, the identity symbol is held: step 2 asks for the big fields symbol.
   ///
   /// In en, this message translates to:
-  /// **'One of the two codes read — hold still for the other.'**
-  String get cameraPairOneOfTwo;
+  /// **'STEP 2/2 — move the phone to the fields symbol (large DataMatrix)'**
+  String get cameraPairStepFieldsLast;
+
+  /// Two-symbol dialog: the held fields half, shown so a person sees it was taken.
+  ///
+  /// In en, this message translates to:
+  /// **'Fields symbol read: {code} · lot {batch} · qty {quantity}'**
+  String cameraPairHeldFields(String code, String batch, String quantity);
+
+  /// Two-symbol dialog: the held identity half (the serial), shown so a person sees it was taken.
+  ///
+  /// In en, this message translates to:
+  /// **'Bag symbol read: {serial}'**
+  String cameraPairHeldIdentity(String serial);
+
+  /// Two-symbol dialog: the held half outlived its window and was dropped, so the label restarts at step 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Time ran out holding the first symbol — scan this label again from the start.'**
+  String get cameraPairHoldExpired;
+
+  /// Two-symbol dialog: shown after a few seconds with no new read, when glare is the likely cause.
+  ///
+  /// In en, this message translates to:
+  /// **'Glossy labels reflect the light — tilt the phone 30–45° or change the direction of the light.'**
+  String get cameraPairGlareHint;
+
+  /// Tooltip and screen-reader label of the torch button on the camera preview, while the light is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the light on'**
+  String get cameraPairTorchOn;
+
+  /// Tooltip and screen-reader label of the torch button on the camera preview, while the light is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the light off'**
+  String get cameraPairTorchOff;
 
   /// Sidebar entry and tab title for the output Screen: what the person produced.
   ///

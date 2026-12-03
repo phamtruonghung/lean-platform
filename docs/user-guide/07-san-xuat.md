@@ -148,6 +148,31 @@ và "sản lượng của ai" là hai thông tin khác nhau.
 | **3.** Xem **Thùng của tôi** | Mỗi thùng hiện tiến độ bao, ví dụ **12/18**; đủ bao thì thùng tự hoàn tất | Biết còn thiếu bao nào |
 | **4.** Xem **Tổng của tôi** | Số **cái**, số **bao**, số **thùng** của bạn trong ngày | Chỉ tính phần bạn làm, không tính của đồng nghiệp |
 
+**Mỗi nhãn có hai mã DataMatrix — quét từng mã một.** Nhãn thùng và nhãn bao đều có **mã hàng**
+(DataMatrix lớn: mã, lô, số lượng) và **mã bao** (DataMatrix nhỏ: số seri). Nhãn chỉ tính là xong
+khi **đủ cả hai mã**, và thùng chỉ xong khi đủ hết nhãn của các bao. Bạn không cần giữ máy đứng yên
+để đọc cả hai cùng lúc:
+
+1. Màn hình hiện **BƯỚC 1/2 — quét mã hàng (DataMatrix lớn)**: hướng camera vào mã lớn.
+2. Khi đọc được, màn hình giữ lại mã đó và hiện dòng **Đã đọc mã hàng: mã · lô · SL**, rồi chuyển
+   sang **BƯỚC 2/2**: **xê máy sang mã bao** (DataMatrix nhỏ), cách nhãn khoảng 15–20 cm.
+3. Đọc được mã thứ hai thì nhãn được ghi ngay. **Chờ dấu tích / cập nhật bộ đếm rồi mới sang bao
+   tiếp theo** — nhãn kế tiếp lại bắt đầu từ Bước 1/2.
+4. Trong phiên quét thùng, bộ đếm hiện **n / số bao cần** (ví dụ **7 / 18 bao**). Thùng chỉ đóng khi
+   hệ thống báo đủ số bao in trên nhãn thùng, không phải khi bạn đã quét "đủ lần".
+
+Nếu bạn bắt đầu bằng mã nhỏ trước cũng được: màn hình giữ mã đó và xin mã lớn ở Bước 2/2; kết quả
+giống nhau. Nếu cả hai mã cùng đọc được trong một lần thì nhãn xong ngay, không cần hai bước.
+
+**Mã đã đọc chỉ được giữ 45 giây.** Quá 45 giây mà chưa đọc được mã còn lại, màn hình báo
+**"Hết thời gian giữ mã hàng — quét lại nhãn này từ đầu."** và nhãn quay về Bước 1/2. Việc này để
+mã của bao này không bao giờ ghép nhầm với mã của bao khác. Cứ quét lại nhãn từ đầu.
+
+**Nhãn bóng bị hắt đèn.** Nhãn dán trên bao bóng dễ phản chiếu ánh đèn. Nếu khoảng 8 giây chưa đọc
+thêm được mã nào, màn hình gợi ý: **nghiêng máy 30–45° hoặc đổi hướng đèn**. Nếu điện thoại có đèn
+pin, nút **Bật đèn** ở góc dưới bên phải khung camera (bấm lại là **Tắt đèn**). Điện thoại không có đèn
+thì không có nút này.
+
 **Hai cửa quét không lẫn nhau.** Số lượng in trên nhãn quyết định nhãn đó là thùng hay bao:
 nhãn **từ 100 cái trở xuống là nhãn bao**, nhãn **lớn hơn 100 cái là nhãn thùng**. Quét nhãn bao
 ở cửa **Bắt đầu quét thùng** thì màn hình báo ngay trong phiên quét "Tem này là tem bao … hãy quét

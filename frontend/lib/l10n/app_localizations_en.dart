@@ -9221,15 +9221,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cameraPairTitle => 'Scan a tem';
 
   @override
-  String get cameraPairPointAtTem =>
-      'Hold the phone over the tem until both codes are read.';
+  String get cameraPairStepFields => 'STEP 1/2 — scan the fields symbol';
 
   @override
-  String get cameraPairNothingRead => 'No code read yet.';
+  String get cameraPairStepIdentity =>
+      'STEP 2/2 — move the phone to the bag symbol (small DataMatrix), 15–20 cm from the label';
 
   @override
-  String get cameraPairOneOfTwo =>
-      'One of the two codes read — hold still for the other.';
+  String get cameraPairStepFieldsLast =>
+      'STEP 2/2 — move the phone to the fields symbol (large DataMatrix)';
+
+  @override
+  String cameraPairHeldFields(String code, String batch, String quantity) {
+    return 'Fields symbol read: $code · lot $batch · qty $quantity';
+  }
+
+  @override
+  String cameraPairHeldIdentity(String serial) {
+    return 'Bag symbol read: $serial';
+  }
+
+  @override
+  String get cameraPairHoldExpired =>
+      'Time ran out holding the first symbol — scan this label again from the start.';
+
+  @override
+  String get cameraPairGlareHint =>
+      'Glossy labels reflect the light — tilt the phone 30–45° or change the direction of the light.';
+
+  @override
+  String get cameraPairTorchOn => 'Turn the light on';
+
+  @override
+  String get cameraPairTorchOff => 'Turn the light off';
 
   @override
   String get navOutput => 'Output';

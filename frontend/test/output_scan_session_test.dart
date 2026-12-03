@@ -20,6 +20,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:lean_platform/platform/tem_capture.dart';
 import 'package:lean_platform/production/output_declaration_screen.dart';
 import 'package:lean_platform/widgets/app_camera_scan.dart';
 
@@ -98,10 +99,23 @@ List<(String, String, Map<String, dynamic>?)> _writesTo(FakeWire wire, String pa
 Finder _counter(String text) =>
     find.descendant(of: find.byKey(CameraTemSessionDialog.barKey), matching: find.text(text));
 
+String _progress() =>
+    (find.byKey(CameraTemSessionDialog.progressKey).evaluate().single.widget as Text).data!;
+
 bool _surfaceOpen() => find.byKey(CameraTemSessionDialog.cancelKey).evaluate().isNotEmpty;
 
 void main() {
   setUpAll(loadAppFonts);
+
+  testWidgets('a session with no camera of its own has no torch button', (tester) async {
+    final wire = _wire(openedExpectedBags: 3);
+    _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: true);
+
+    expect(_surfaceOpen(), isTrue);
+    expect(find.byKey(CameraTemSessionDialog.torchKey), findsNothing);
+  });
 
   testWidgets('a carton tem and two bags are read in one session: one carton request, two bag requests '
       'into the carton the server opened', (tester) async {
@@ -290,6 +304,112 @@ void main() {
     expect(bags[0].$3?.containsKey('cartonId'), isFalse);
     expect(bags[1].$3?['cartonId'], 'c1');
     expect(_counter('14 / 18 bags'), findsOneWidget);
+  });
+
+  testWidgets('the session asks for step 1 of 2, holds the first symbol, and is back at step 1 after the '
+      'accepted bag', (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: false);
+    expect(_progress(), 'STEP 1/2 — scan the fields symbol');
+
+    // The small symbol alone: held, and the session asks for the other half.
+    camera.add([_bagTem(15987101)[1]]);
+    await tester.pumpAndSettle();
+    expect(_progress(), startsWith('STEP 2/2 — move the phone to the fields symbol'));
+    expect(_writesTo(wire, _bagsPath), isEmpty);
+
+    // The big symbol arrives in a later frame: one tem, one request.
+    await _read(tester, camera, [_bagTem(15987101)[0]]);
+    expect(_writesTo(wire, _bagsPath), hasLength(1));
+    expect(_writesTo(wire, _bagsPath).single.$3?['codes'], _bagTem(15987101));
+
+    // After the accepted bag nothing is held and the next bag starts at step 1.
+    expect(_progress(), 'STEP 1/2 — scan the fields symbol');
+    expect(find.byKey(CameraTemSessionDialog.heldKey), findsNothing);
+  });
+
+  testWidgets('a held half of an accepted bag is not carried into the next bag', (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: false);
+
+    await _read(tester, camera, _bagTem(15987101));
+    // Only the next bag's fields symbol: held, not paired with anything.
+    await _read(tester, camera, [_bagTem(15987102)[0]]);
+    expect(_writesTo(wire, _bagsPath), hasLength(1));
+    expect(_progress(), startsWith('STEP 2/2 — move the phone to the bag symbol'));
+    expect(find.byKey(CameraTemSessionDialog.heldKey), findsOneWidget);
+  });
+
+  testWidgets('a held half that expires mid-session shows the restart sentence and posts nothing',
+      (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: false);
+
+    // `pump()`, not `pumpAndSettle`: the settle's own 100 ms would eat into the window.
+    camera.add([_bagTem(15987101)[0]]);
+    await tester.pump();
+    await tester.pump(TemCapture.holdWindow - const Duration(milliseconds: 1));
+    expect(find.byKey(CameraTemSessionDialog.expiredKey), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(find.byKey(CameraTemSessionDialog.expiredKey), findsOneWidget);
+    expect(
+      find.text('Time ran out holding the first symbol — scan this label again from the start.'),
+      findsOneWidget,
+    );
+    expect(_progress(), 'STEP 1/2 — scan the fields symbol');
+
+    // The identity of the next bag cannot pair with the stale fields half.
+    camera.add([_bagTem(15987102)[1]]);
+    await tester.pumpAndSettle();
+    expect(_writesTo(wire, _bagsPath), isEmpty);
+    expect(_writesTo(wire, _cartonPath), isEmpty);
+    expect(_surfaceOpen(), isTrue);
+  });
+
+  testWidgets('a carton of 20 bags never closes at 19 scans: the server\'s complete is the only end',
+      (tester) async {
+    final wire = _wire(openedExpectedBags: 20);
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: true);
+
+    await _read(tester, camera, _cartonTem);
+    for (var serial = 1; serial <= 19; serial++) {
+      await _read(tester, camera, _bagTem(15987200 + serial));
+    }
+    expect(_counter('19 / 20 bags'), findsOneWidget);
+    expect(_surfaceOpen(), isTrue);
+    expect(_writesTo(wire, _bagsPath), hasLength(19));
+
+    await _read(tester, camera, _bagTem(15987220));
+    await tester.pumpAndSettle();
+    expect(_surfaceOpen(), isFalse);
+    expect(_writesTo(wire, _bagsPath), hasLength(20));
+  });
+
+  testWidgets('with no new read for 8 seconds the session\'s progress line gains the glare hint',
+      (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: false);
+
+    // The quiet period starts when the dialog opens: read with a second's slack.
+    await tester.pump(CameraPairScanDialog.glareHintAfter - const Duration(seconds: 1));
+    expect(find.byKey(CameraTemSessionDialog.hintKey), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(CameraTemSessionDialog.hintKey), findsOneWidget);
+
+    camera.add([_bagTem(15987101)[0]]);
+    await tester.pumpAndSettle();
+    expect(find.byKey(CameraTemSessionDialog.hintKey), findsNothing);
   });
 
   group('the surface at the owner\'s tablet', () {

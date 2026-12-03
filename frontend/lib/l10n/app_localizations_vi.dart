@@ -9179,15 +9179,39 @@ class AppLocalizationsVi extends AppLocalizations {
   String get cameraPairTitle => 'Quét nhãn';
 
   @override
-  String get cameraPairPointAtTem =>
-      'Giữ điện thoại trước nhãn cho tới khi đọc được cả hai mã.';
+  String get cameraPairStepFields => 'BƯỚC 1/2 — quét mã hàng (DataMatrix lớn)';
 
   @override
-  String get cameraPairNothingRead => 'Chưa đọc được mã nào.';
+  String get cameraPairStepIdentity =>
+      'BƯỚC 2/2 — xê máy sang mã bao (DataMatrix nhỏ), cách nhãn 15–20 cm';
 
   @override
-  String get cameraPairOneOfTwo =>
-      'Đã đọc 1 trong 2 mã — giữ yên để đọc mã còn lại.';
+  String get cameraPairStepFieldsLast =>
+      'BƯỚC 2/2 — xê máy sang mã hàng (DataMatrix lớn)';
+
+  @override
+  String cameraPairHeldFields(String code, String batch, String quantity) {
+    return 'Đã đọc mã hàng: $code · lô $batch · SL $quantity';
+  }
+
+  @override
+  String cameraPairHeldIdentity(String serial) {
+    return 'Đã đọc mã bao: $serial';
+  }
+
+  @override
+  String get cameraPairHoldExpired =>
+      'Hết thời gian giữ mã hàng — quét lại nhãn này từ đầu.';
+
+  @override
+  String get cameraPairGlareHint =>
+      'Nhãn bóng dễ hắt đèn — nghiêng máy 30–45° hoặc đổi hướng đèn.';
+
+  @override
+  String get cameraPairTorchOn => 'Bật đèn';
+
+  @override
+  String get cameraPairTorchOff => 'Tắt đèn';
 
   @override
   String get navOutput => 'Sản lượng';

@@ -14,6 +14,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:lean_platform/platform/tem_capture.dart';
 import 'package:lean_platform/theme.dart';
 import 'package:lean_platform/widgets/app_camera_scan.dart';
 import 'package:lean_platform/widgets/app_dialog.dart';
@@ -23,6 +24,10 @@ const _identity = '*CX-40 X 30 X26*15987259*';
 const _printedSerial = 'S15987259';
 const _quantity = 'Q1800';
 const _lot = '7194-3475-3A';
+
+String _textOf(Key key) => (find.byKey(key).evaluate().single.widget as Text).data!;
+String _progress() => _textOf(CameraPairScanDialog.progressKey);
+String _held() => _textOf(CameraPairScanDialog.heldKey);
 
 const _invokerKey = ValueKey<String>('test-open-pair-scan');
 
@@ -74,7 +79,17 @@ void main() {
     expect(answer(), isNull);
   });
 
-  testWidgets('the fields symbol alone keeps the dialog open and says so', (tester) async {
+  testWidgets('before anything is read the dialog asks for step 1 of 2: the fields symbol', (tester) async {
+    final frames = StreamController<List<String>>();
+    addTearDown(frames.close);
+    await _open(tester, frames.stream);
+
+    expect(_progress(), 'STEP 1/2 — scan the fields symbol');
+    expect(find.byKey(CameraPairScanDialog.heldKey), findsNothing);
+  });
+
+  testWidgets('the fields symbol alone keeps the dialog open at step 2 of 2 and shows the held mã and lô',
+      (tester) async {
     final frames = StreamController<List<String>>();
     addTearDown(frames.close);
     final answer = await _open(tester, frames.stream);
@@ -84,9 +99,111 @@ void main() {
 
     expect(find.byType(CameraPairScanDialog), findsOneWidget);
     expect(answer(), isNull);
-    expect(find.byKey(CameraPairScanDialog.progressKey), findsOneWidget);
-    expect(find.textContaining('One of the two codes'), findsOneWidget);
-    expect(find.text(_fields), findsOneWidget);
+    expect(_progress(), startsWith('STEP 2/2 — move the phone to the bag symbol'));
+    expect(find.byKey(CameraPairScanDialog.heldKey), findsOneWidget);
+    expect(_held(), allOf(contains('PLAS8NN005TU120'), contains('095L-32824'), contains('1800')));
+  });
+
+  testWidgets('the identity symbol alone is held too, and step 2 of 2 asks for the fields symbol',
+      (tester) async {
+    final frames = StreamController<List<String>>();
+    addTearDown(frames.close);
+    final answer = await _open(tester, frames.stream);
+
+    frames.add(<String>[_identity]);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CameraPairScanDialog), findsOneWidget);
+    expect(answer(), isNull);
+    expect(_progress(), startsWith('STEP 2/2 — move the phone to the fields symbol'));
+    expect(_held(), contains('15987259'));
+  });
+
+  testWidgets('the identity first and the fields next hand back the same order: [fields, identity]',
+      (tester) async {
+    final frames = StreamController<List<String>>();
+    addTearDown(frames.close);
+    final answer = await _open(tester, frames.stream);
+
+    frames.add(<String>[_identity]);
+    await tester.pumpAndSettle();
+    expect(answer(), isNull);
+    // Unrelated payloads between the two reads change nothing.
+    frames.add(<String>[_quantity, _lot]);
+    await tester.pumpAndSettle();
+    expect(answer(), isNull);
+
+    frames.add(<String>[_fields]);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CameraPairScanDialog), findsNothing);
+    expect(answer(), <String>[_fields, _identity]);
+  });
+
+  testWidgets('both symbols in one frame finish the scan in that frame', (tester) async {
+    final frames = StreamController<List<String>>();
+    addTearDown(frames.close);
+    final answer = await _open(tester, frames.stream);
+
+    frames.add(<String>[_identity, _fields]);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CameraPairScanDialog), findsNothing);
+    expect(answer(), <String>[_fields, _identity]);
+  });
+
+  testWidgets('a held half expires at the window: the restart sentence, and the next symbol is a first half',
+      (tester) async {
+    final frames = StreamController<List<String>>();
+    addTearDown(frames.close);
+    final answer = await _open(tester, frames.stream);
+
+    // `pump()`, not `pumpAndSettle`: the settle's own 100 ms would eat into the window.
+    frames.add(<String>[_fields]);
+    await tester.pump();
+    await tester.pump(TemCapture.holdWindow - const Duration(milliseconds: 1));
+    expect(find.byKey(CameraPairScanDialog.expiredKey), findsNothing);
+    expect(_progress(), startsWith('STEP 2/2'));
+
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(find.byKey(CameraPairScanDialog.expiredKey), findsOneWidget);
+    expect(
+      find.text('Time ran out holding the first symbol — scan this label again from the start.'),
+      findsOneWidget,
+    );
+    expect(_progress(), 'STEP 1/2 — scan the fields symbol');
+    expect(find.byKey(CameraPairScanDialog.heldKey), findsNothing);
+
+    // The stale fields half is gone: the identity cannot complete with it.
+    frames.add(<String>[_identity]);
+    await tester.pumpAndSettle();
+    expect(answer(), isNull);
+    expect(find.byType(CameraPairScanDialog), findsOneWidget);
+    expect(find.byKey(CameraPairScanDialog.expiredKey), findsNothing);
+  });
+
+  testWidgets('with no new read for 8 seconds the progress line gains the glare hint', (tester) async {
+    final frames = StreamController<List<String>>();
+    addTearDown(frames.close);
+    await _open(tester, frames.stream);
+
+    // The quiet period starts when the dialog opens (its opening animation has
+    // already run a little of it), so the boundaries are read with a second's slack.
+    await tester.pump(CameraPairScanDialog.glareHintAfter - const Duration(seconds: 1));
+    expect(find.byKey(CameraPairScanDialog.hintKey), findsNothing);
+
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(CameraPairScanDialog.hintKey), findsOneWidget);
+    expect(find.textContaining('tilt the phone 30–45°'), findsOneWidget);
+
+    // A new read clears it, and it comes back after another quiet 8 seconds.
+    frames.add(<String>[_fields]);
+    await tester.pump();
+    expect(find.byKey(CameraPairScanDialog.hintKey), findsNothing);
+    await tester.pump(CameraPairScanDialog.glareHintAfter - const Duration(milliseconds: 1));
+    expect(find.byKey(CameraPairScanDialog.hintKey), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(find.byKey(CameraPairScanDialog.hintKey), findsOneWidget);
   });
 
   testWidgets('the two DataMatrix symbols finish the scan, and the quantity code is not handed on',
@@ -122,6 +239,15 @@ void main() {
 
     expect(find.byType(CameraPairScanDialog), findsNothing);
     expect(answer(), <String>[_fields, _printedSerial]);
+  });
+
+  testWidgets('a dialog with no camera of its own has no torch button — never one that does nothing',
+      (tester) async {
+    final frames = StreamController<List<String>>();
+    addTearDown(frames.close);
+    await _open(tester, frames.stream);
+
+    expect(find.byKey(CameraPairScanDialog.torchKey), findsNothing);
   });
 
   testWidgets('Close hands back nothing at all', (tester) async {

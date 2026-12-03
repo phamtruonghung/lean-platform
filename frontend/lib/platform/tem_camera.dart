@@ -27,6 +27,17 @@ abstract interface class TemCamera {
   /// The preview, sized by whatever holds it.
   Widget get view;
 
+  /// Whether the camera has a torch to switch. `false` on every device that
+  /// cannot — the dialog then shows no torch button at all.
+  Future<bool> get torchAvailable;
+
+  /// Whether the torch is lit right now (after the last [toggleTorch]).
+  bool get torchOn;
+
+  /// Switches the torch on if it is off and off if it is on. A no-op where the
+  /// camera has no torch.
+  Future<void> toggleTorch();
+
   /// Stops the camera and releases the video element.
   Future<void> close();
 }

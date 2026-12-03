@@ -27,7 +27,10 @@
  *     open(hostElement) -> Promise<{ok: true} | {ok: false, code}>
  *     decode()          -> Promise<string[]>   payloads in the current frame
  *     close()           -> void                stops the camera, detaches the video
+ *     torchAvailable()  -> boolean             the live video track reports a torch
+ *     setTorch(on)      -> Promise<boolean>    the torch state afterwards (false if refused)
  *
+ * The torch is a glare aid only: it never touches the frame size or the binarizer.
  * Every failure is reported as a value (`{ok: false, code}`), never as a rejected
  * promise, so the Dart side maps a refusal to its own sentence and no exception
  * crosses the interop boundary.
@@ -176,6 +179,38 @@
       });
   }
 
+  function liveTrack() {
+    if (!stream || !stream.getVideoTracks) return null;
+    var tracks = stream.getVideoTracks();
+    return tracks.length > 0 ? tracks[0] : null;
+  }
+
+  // A torch is offered only where the live track says it has one: Chrome on
+  // Android exposes `torch` in the track's capabilities; desktop webcams and
+  // iOS Safari do not, and for them there is no button at all.
+  function torchAvailable() {
+    try {
+      var track = liveTrack();
+      if (!track || !track.getCapabilities) return false;
+      return track.getCapabilities().torch === true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function setTorch(on) {
+    var track = liveTrack();
+    if (!track || !torchAvailable()) return Promise.resolve(false);
+    return track
+      .applyConstraints({ advanced: [{ torch: !!on }] })
+      .then(function () {
+        return !!on;
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
   function close() {
     try {
       if (stream) stream.getTracks().forEach(function (track) { track.stop(); });
@@ -192,5 +227,11 @@
     context = null;
   }
 
-  window.leanTemScan = { open: open, decode: decode, close: close };
+  window.leanTemScan = {
+    open: open,
+    decode: decode,
+    close: close,
+    torchAvailable: torchAvailable,
+    setTorch: setTorch
+  };
 })();
