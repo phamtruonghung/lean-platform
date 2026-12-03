@@ -810,11 +810,14 @@ test('an operator whose only Grant is a read-only Area, as account 900320 holds,
     assert.strictEqual(refused.body.code, 'OUTSIDE_GRANTED_ORG_UNITS');
   }
 
-  // The Section's own record is unchanged: the summary and the shift list stay
-  // behind a Grant at the Section, which only a supervisor holds.
+  // The shift list stays behind a Grant at the Section, which only a supervisor
+  // holds. The summary is filtered, not refused, for a Grant inside the Section
+  // (ADR-0072): he sees his own Area's people and no Section total.
   const summary = await get(areaOperator.token, `/outputs/summary?orgUnitId=${scopeSection.id}&date=${PRODUCTION_DATE}`);
-  assert.strictEqual(summary.status, 403);
-  assert.strictEqual(summary.body.code, 'OUTSIDE_GRANTED_ORG_UNITS');
+  assert.strictEqual(summary.status, 200, JSON.stringify(summary.body));
+  assert.strictEqual(summary.body.scope.restricted, true);
+  assert.deepStrictEqual(summary.body.rows.map((row) => row.employeeId), [String(employee.id)]);
+  assert.strictEqual(summary.body.unattributed, null);
   const list = await get(areaOperator.token, path);
   assert.strictEqual(list.status, 403);
   assert.strictEqual(list.body.code, 'OUTSIDE_GRANTED_ORG_UNITS');
@@ -1076,4 +1079,142 @@ test('findSectionOfEmployee is null, not an error, for an Employee with no Org U
   const outputs = require('../../src/modules/production/outputs');
   const employee = await insertEmployee({ firstName: 'No', lastName: 'Unit' });
   assert.strictEqual(await outputs.findSectionOfEmployee(employee.id, { at: new Date('2026-12-02T22:33:00Z') }), null);
+});
+
+// ---------------------------------------------------------------------------
+// A read reaches down from the Grant (#657, ADR-0072).
+// ---------------------------------------------------------------------------
+
+// Department PROD > Section SC > Areas MTU and PACK, plus a Section elsewhere.
+// Each Area has one Employee credited with one carton and one bag on the day.
+async function insertReachFixture() {
+  const prod = await insertOrgUnit(null, 'department', 'PROD reach');
+  const sc = await insertOrgUnit(prod.id, 'section', 'SC reach');
+  const mtu = await insertOrgUnit(sc.id, 'area', 'SC-CUTTING-MTU reach');
+  const pack = await insertOrgUnit(sc.id, 'area', 'SC-PACK reach');
+  const elsewhere = await insertOrgUnit(prod.id, 'section', 'Elsewhere reach');
+  const scShift = await insertShiftInstance(sc.id, insertedShiftDefinitionIds[0]);
+  const inMtu = await insertEmployee({ firstName: 'InMtu', lastName: `Reach${serial()}`, orgUnitId: mtu.id });
+  const inPack = await insertEmployee({ firstName: 'InPack', lastName: `Reach${serial()}`, orgUnitId: pack.id });
+  const nowhere = await insertEmployee({ firstName: 'NoUnit', lastName: `Reach${serial()}` });
+  for (const employee of [inMtu, inPack, nowhere]) {
+    await creditCarton(sc, scShift, employee);
+  }
+  return { prod, sc, mtu, pack, elsewhere, scShift, inMtu, inPack, nowhere };
+}
+
+async function creditCarton(unit, instance, employee) {
+  const { rows: [carton] } = await pool.query(
+    `INSERT INTO production_output_cartons
+       (site_id, org_unit_id, shift_instance_id, product_code, batch, declared_quantity,
+        expected_bags, label_id, label_raw, employee_id)
+     VALUES ($1, $2, $3, 'PLAS8NN005TU120', '095L-REACH', 100, 1, $4, 'raw', $5) RETURNING id`,
+    [site.id, unit.id, instance.id, `REACH${serial()}`, employee.id]
+  );
+  await pool.query(
+    `INSERT INTO production_output_bags
+       (carton_id, shift_instance_id, product_code, batch, quantity, label_id, label_raw, employee_id)
+     VALUES ($1, $2, 'PLAS8NN005TU120', '095L-REACH', 100, $3, 'raw', $4)`,
+    [carton.id, instance.id, `REACHBAG${serial()}`, employee.id]
+  );
+}
+
+function reachSummaryPath(fixture, format = '') {
+  return `/outputs/summary?orgUnitId=${fixture.sc.id}&date=${PRODUCTION_DATE}${format}`;
+}
+
+test('an Area supervisor reads the people of his own Area in the Section summary, and nobody else (#657)', async () => {
+  const fixture = await insertReachFixture();
+  const areaSupervisor = await insertAccount({ grants: [{ orgUnitId: fixture.mtu.id, write: false }] });
+  const { status, body } = await get(areaSupervisor.token, reachSummaryPath(fixture));
+  assert.strictEqual(status, 200, JSON.stringify(body));
+  assert.deepStrictEqual(body.rows.map((row) => row.employeeId), [String(fixture.inMtu.id)]);
+  assert.strictEqual(body.scope.restricted, true);
+  assert.deepStrictEqual(body.scope.orgUnits, [{ id: String(fixture.mtu.id), code: fixture.mtu.code, name: fixture.mtu.name }]);
+  assert.strictEqual(body.unattributed, null);
+});
+
+test('a Section supervisor reads every row and the unattributed total (#657)', async () => {
+  const fixture = await insertReachFixture();
+  const supervisor = await insertAccount({ grants: [{ orgUnitId: fixture.sc.id }] });
+  const { status, body } = await get(supervisor.token, reachSummaryPath(fixture));
+  assert.strictEqual(status, 200, JSON.stringify(body));
+  assert.strictEqual(body.rows.length, 3);
+  assert.deepStrictEqual(body.unattributed, { cartons: 0, bags: 0, pcs: 0 });
+  assert.deepStrictEqual(body.scope, { restricted: false, orgUnits: [] });
+});
+
+test('a Department manager reads every Section beneath, all rows, unrestricted (#657)', async () => {
+  const fixture = await insertReachFixture();
+  const manager = await insertAccount({ grants: [{ orgUnitId: fixture.prod.id, write: false }] });
+  const { status, body } = await get(manager.token, reachSummaryPath(fixture));
+  assert.strictEqual(status, 200, JSON.stringify(body));
+  assert.strictEqual(body.rows.length, 3);
+  assert.strictEqual(body.scope.restricted, false);
+  assert.notStrictEqual(body.unattributed, null);
+});
+
+test('a caller granted only in another Section is refused the summary, as JSON and as CSV (#657)', async () => {
+  const fixture = await insertReachFixture();
+  const stranger = await insertAccount({ grants: [{ orgUnitId: fixture.elsewhere.id }] });
+  for (const format of ['', '&format=csv']) {
+    const { status, body } = await get(stranger.token, reachSummaryPath(fixture, format));
+    assert.strictEqual(status, 403, format);
+    assert.strictEqual(body.code, 'OUTSIDE_GRANTED_ORG_UNITS', format);
+  }
+});
+
+test('the CSV of a restricted caller carries exactly the visible rows (#657)', async () => {
+  const fixture = await insertReachFixture();
+  const areaSupervisor = await insertAccount({ grants: [{ orgUnitId: fixture.mtu.id, write: false }] });
+  const response = await fetch(`${base}/api/production${reachSummaryPath(fixture, '&format=csv')}`, { headers: areaSupervisor.token });
+  assert.strictEqual(response.status, 200);
+  const csv = await response.text();
+  assert.ok(csv.includes(fixture.inMtu.display_name), csv);
+  assert.ok(!csv.includes(fixture.inPack.display_name), csv);
+  assert.ok(!csv.includes(fixture.nowhere.display_name), csv);
+  assert.strictEqual(csv.replace(/^\uFEFF/, '').trimEnd().split('\r\n').length, 2);
+});
+
+test('a linked Area supervisor reads a named person inside his Area, not one outside it (#657)', async () => {
+  const fixture = await insertReachFixture();
+  const own = await insertEmployee({ firstName: 'Area', lastName: `Supervisor${serial()}`, orgUnitId: fixture.mtu.id });
+  const areaSupervisor = await insertAccount({ grants: [{ orgUnitId: fixture.mtu.id, write: false }], employeeId: own.id });
+  const day = `date=${PRODUCTION_DATE}`;
+
+  const inside = await get(areaSupervisor.token, `/outputs/mine?employeeId=${fixture.inMtu.id}&${day}`);
+  assert.strictEqual(inside.status, 200, JSON.stringify(inside.body));
+  assert.strictEqual(inside.body.employee.id, String(fixture.inMtu.id));
+  assert.strictEqual(inside.body.cartons.length, 1);
+  assert.deepStrictEqual(inside.body.totals, { cartons: 1, bags: 1, pcs: 100 });
+
+  const outside = await get(areaSupervisor.token, `/outputs/mine?employeeId=${fixture.inPack.id}&${day}`);
+  assert.strictEqual(outside.status, 403);
+  assert.strictEqual(outside.body.code, 'OUTSIDE_GRANTED_ORG_UNITS');
+
+  const noWorkUnit = await get(areaSupervisor.token, `/outputs/mine?employeeId=${fixture.nowhere.id}&orgUnitId=${fixture.sc.id}&${day}`);
+  assert.strictEqual(noWorkUnit.status, 403);
+
+  const mine = await get(areaSupervisor.token, `/outputs/mine?${day}`);
+  assert.strictEqual(mine.status, 200, JSON.stringify(mine.body));
+  assert.strictEqual(mine.body.employee.id, String(own.id));
+
+  // A write still credits the caller, whoever employeeId names (#646).
+  const opened = await post(
+    areaSupervisor.token,
+    outputsPath(fixture.sc.id, fixture.scShift.id),
+    { ...scan({ tem: temPayload({ batch: `095L-REACHW${serial()}`, quantity: 100 }), id: idPayload() }), employeeId: String(fixture.inMtu.id) }
+  );
+  assert.strictEqual(opened.status, 201, JSON.stringify(opened.body));
+  assert.strictEqual(opened.body.carton.employeeId, String(own.id));
+});
+
+test('an Employee with no work Org Unit is absent for an Area supervisor and present for a Section supervisor (#657)', async () => {
+  const fixture = await insertReachFixture();
+  const areaSupervisor = await insertAccount({ grants: [{ orgUnitId: fixture.mtu.id, write: false }] });
+  const sectionSupervisor = await insertAccount({ grants: [{ orgUnitId: fixture.sc.id }] });
+  const restricted = await get(areaSupervisor.token, reachSummaryPath(fixture));
+  assert.ok(!restricted.body.rows.some((row) => row.employeeId === String(fixture.nowhere.id)));
+  const full = await get(sectionSupervisor.token, reachSummaryPath(fixture));
+  assert.ok(full.body.rows.some((row) => row.employeeId === String(fixture.nowhere.id)));
 });

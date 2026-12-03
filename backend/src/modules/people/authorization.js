@@ -270,6 +270,42 @@ async function writeReachOrgUnitIds({ account }) {
   return new Set(rows.map((row) => row.id));
 }
 
+// Every Org Unit the caller's Grants reach, read or write alike: the same query
+// as writeReachOrgUnitIds without the write filter. For a read that asks about a
+// person (Production's per-person output, ADR-0072): "is this person's work Org
+// Unit inside one of my granted Org Units". null for an administrator
+// ("everywhere"), else a Set of Org Unit ids as text.
+async function readReachOrgUnitIds({ account }) {
+  if (isAdmin(account)) return null;
+  const { rows } = await getPool().query(
+    `SELECT DISTINCT reached.id::text AS id
+       FROM app_user_org_units auo
+       JOIN org_units granted ON granted.id = auo.org_unit_id
+       JOIN org_units reached ON reached.path <@ granted.path
+      WHERE auo.app_user_id = $1`,
+    [account.id]
+  );
+  return new Set(rows.map((row) => row.id));
+}
+
+// The Org Units the caller is granted (any `can_write`) that sit at or inside
+// the given Org Unit, as [{ id, code, name }] with the id as text. Names what a
+// restricted reader of a Section does see (ADR-0072). Empty for a caller with
+// no Grant in there.
+async function grantedOrgUnitsWithin({ account, orgUnitId }) {
+  const { rows } = await getPool().query(
+    `SELECT DISTINCT granted.id::text AS id, granted.code, granted.name, granted.path
+       FROM app_user_org_units auo
+       JOIN org_units granted ON granted.id = auo.org_unit_id
+       JOIN org_units scope ON scope.id = $2
+      WHERE auo.app_user_id = $1
+        AND granted.path <@ scope.path
+      ORDER BY granted.path, granted.id::text`,
+    [account.id, orgUnitId]
+  );
+  return rows.map((row) => ({ id: row.id, code: row.code, name: row.name }));
+}
+
 // Issue #24: a grant reaches downward only (canAct's `target.path <@
 // granted.path`), so an Account granted a single deep Org Unit is invisible
 // at the Site's root level — none of the Site's roots are at or beneath
@@ -576,6 +612,8 @@ module.exports = {
   canSeeSite,
   safetyAuthorityOrgUnitIds,
   writeReachOrgUnitIds,
+  readReachOrgUnitIds,
+  grantedOrgUnitsWithin,
   grantedEntryPointIds,
   orgUnitScopeFor,
   permissionsForAccount,
