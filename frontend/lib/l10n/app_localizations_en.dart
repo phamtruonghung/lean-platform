@@ -9335,6 +9335,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outputDeclarationContinueBags => 'Keep scanning bags';
 
   @override
+  String get outputBagTypeLabel => 'Bag type';
+
+  @override
+  String get outputBagTypeStandard => 'Standard bag (100 pcs)';
+
+  @override
+  String get outputBagTypeBigBox => 'Big box / Full box';
+
+  @override
+  String get outputCartonBigBox => 'Big box';
+
+  @override
+  String outputErrorNotACarton(String quantity) {
+    return 'This is a bag tem ($quantity pcs). A carton must hold more than 100 pcs — scan the carton tem.';
+  }
+
+  @override
+  String get outputErrorBigBoxBagMismatch =>
+      'This is a big box: its bag must hold the whole carton. This bag tem does not match.';
+
+  @override
   String outputDeclarationCartonCompleteNamed(String carton) {
     return 'Carton $carton complete — every bag is scanned.';
   }
@@ -9357,7 +9378,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outputCartonCancelTitle => 'Cancel this carton?';
 
   @override
-  String get outputCartonCancelBody => 'The carton and its bags stay on record as cancelled, drop out of the totals, and their labels can be scanned again.';
+  String get outputCartonCancelBody =>
+      'The carton and its bags stay on record as cancelled, drop out of the totals, and their labels can be scanned again.';
 
   @override
   String get outputCartonCancelReason => 'Reason';
@@ -9374,5 +9396,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get outputCartonCancelSupervisorOnly => 'Only a supervisor with an edit Grant at this Section can cancel a carton. Ask your supervisor.';
+  String get outputCartonCancelSupervisorOnly =>
+      'Only a supervisor with an edit Grant at this Section can cancel a carton. Ask your supervisor.';
 }

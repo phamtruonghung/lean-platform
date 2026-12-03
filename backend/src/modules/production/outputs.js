@@ -341,7 +341,7 @@ async function openCarton({ shift, account, employeeId, tem, labelId, bagSize, b
   if (declared <= largestBag) {
     throw httpError(
       400,
-      `A carton tem holds more than a bag: this tem holds ${declared} ${tem.unit ?? DEFAULT_UOM}, ` +
+      `A carton tem holds more than a bag: this tem holds ${declared} pcs, ` +
         `so it is a bag tem. Scan it at the bag door, and scan the carton tem here.`,
       'NOT_A_CARTON'
     );
@@ -480,7 +480,7 @@ async function scanBag({ shift, account, employeeId, tem, labelId, cartonId }) {
   if (carton.bagType === BAG_TYPE_BIG_BOX && quantity !== carton.declaredQuantity) {
     throw httpError(
       409,
-      `This is a big box: its bag holds ${carton.declaredQuantity} ${tem.unit ?? DEFAULT_UOM}, this tem says ${quantity}`,
+      `This is a big box: its bag holds ${carton.declaredQuantity} pcs, this tem says ${quantity}`,
       'BIG_BOX_BAG_MISMATCH'
     );
   }

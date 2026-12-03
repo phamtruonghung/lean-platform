@@ -148,6 +148,19 @@ và "sản lượng của ai" là hai thông tin khác nhau.
 | **3.** Xem **Thùng của tôi** | Mỗi thùng hiện tiến độ bao, ví dụ **12/18**; đủ bao thì thùng tự hoàn tất | Biết còn thiếu bao nào |
 | **4.** Xem **Tổng của tôi** | Số **cái**, số **bao**, số **thùng** của bạn trong ngày | Chỉ tính phần bạn làm, không tính của đồng nghiệp |
 
+**Hai cửa quét không lẫn nhau.** Số lượng in trên nhãn quyết định nhãn đó là thùng hay bao:
+nhãn **từ 100 cái trở xuống là nhãn bao**, nhãn **lớn hơn 100 cái là nhãn thùng**. Quét nhãn bao
+ở cửa **Bắt đầu quét thùng** thì màn hình báo ngay trong phiên quét "Tem này là tem bao … hãy quét
+tem thùng" và không ghi gì cả — nhãn đó vẫn quét được như một bao. Ngược lại, nhãn thùng quét
+ở cửa bao bị từ chối vì lớn hơn một bao.
+
+**Loại bao (big box).** Trên nút quét có ô **Loại bao**: mặc định là **Bao thường (100 pcs)**.
+Với hàng big box (hay full box), chọn **Big box / Full box** *trước khi* quét nhãn thùng: mỗi
+thùng chỉ có **một bao** và bao đó chứa đúng số cái in trên nhãn thùng, nên thùng hoàn tất sau
+bao đầu tiên. Nhãn bao của big box phải ghi đúng số lượng của thùng, nếu không sẽ bị từ chối.
+Nền tảng không tự đoán loại bao từ nhãn — bạn chọn, và thùng big box có dấu **Big box** trong
+danh sách. Thùng 100 cái không hợp lệ kể cả khi chọn big box.
+
 **Khi bị từ chối.** Quét nhãn bao mà bạn **chưa mở thùng của mình** cho mã và lô đó thì
 nhận thông báo "bạn chưa có thùng đang mở": hãy quét nhãn thùng trước. Nền tảng không bao giờ
 tự bỏ bao của bạn vào thùng của người khác. Một nhãn đã quét rồi thì bị từ chối và cho biết đã

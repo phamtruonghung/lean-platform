@@ -130,6 +130,31 @@ void main() {
     expect(_surfaceOpen(), isTrue);
   });
 
+  testWidgets('a 100-pcs tem on the carton door is warned inside the session and posts nothing', (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: true);
+
+    await _read(tester, camera, _bagTem(15987301));
+
+    expect(
+      find.descendant(
+        of: find.byKey(CameraTemSessionDialog.messageKey),
+        matching: find.text('This is a bag tem (100 pcs). A carton must hold more than 100 pcs — scan the carton tem.'),
+      ),
+      findsOneWidget,
+    );
+    expect(_writesTo(wire, _cartonPath), isEmpty);
+    expect(_writesTo(wire, _bagsPath), isEmpty);
+    // The camera keeps running and the session still waits for a carton tem.
+    expect(_surfaceOpen(), isTrue);
+    expect(find.text('Scan carton label'), findsOneWidget);
+
+    await _read(tester, camera, _cartonTem);
+    expect(_writesTo(wire, _cartonPath), hasLength(1));
+  });
+
   testWidgets('the counter is the server\'s: 0 / 18 once the carton is open, then one more per accepted bag',
       (tester) async {
     final wire = _wire();

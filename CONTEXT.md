@@ -673,6 +673,8 @@ holds, and a bag holds 100 pcs unless the line says otherwise, so 2 000 pcs is
 twenty bags: the carton is complete only once every one of them has been
 scanned. Its own tem carries a serial beside the quantity, and that serial is
 what tells one carton from the next.
+A carton tem always prints more than a bag holds: a tem of 100 pcs or fewer is a
+bag's, never a carton's, and the carton door refuses it.
 _Avoid_: Box, case, pallet (a pallet holds cartons)
 
 **Bag**:
@@ -680,6 +682,15 @@ One bag of a carton, with its own tem: the same mã and lô as the carton it cam
 out of, its own quantity, and its own serial. A bag's serial is unique — the same
 bag scanned twice is a double count, not a correction.
 _Avoid_: Sack, pack, bundle
+
+**Big box**:
+A carton whose one bag holds the whole carton, so its bag tem prints the same
+quantity as the carton's and the carton completes on that single bag. It is the
+operator's choice before the carton is opened, because the label carries no field
+that says so; "full box" is the same thing under another name on the floor. A big
+box still prints more than 100 pcs — a 100-pcs tem is a bag, even in a big box.
+_Avoid_: Full box (say big box; the control's label may carry both words), jumbo,
+bulk bag
 
 **Tem serial**:
 The number an identity symbol prints on a tem, distinct from the tem's fields
