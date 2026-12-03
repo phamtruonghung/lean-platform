@@ -9275,6 +9275,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outputChangePerson => 'Change';
 
   @override
+  String get outputViewSomeoneElse => 'View someone else\'s day';
+
+  @override
+  String outputShowingDayOf(String name) {
+    return 'Showing $name\'s day';
+  }
+
+  @override
+  String get outputBackToMyDay => 'Back to my day';
+
+  @override
+  String outputSummaryRestrictedTo(String orgUnits) {
+    return 'Showing only the people in: $orgUnits';
+  }
+
+  @override
   String get outputMyCartons => 'My cartons';
 
   @override

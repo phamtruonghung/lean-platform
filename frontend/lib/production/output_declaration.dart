@@ -333,6 +333,42 @@ class OutputPersonRow {
       );
 }
 
+/// One Org Unit a restricted summary is limited to.
+class OutputScopeOrgUnit {
+  const OutputScopeOrgUnit({required this.id, required this.code, required this.name});
+
+  final String id;
+  final String code;
+  final String name;
+
+  factory OutputScopeOrgUnit.fromJson(Map<String, dynamic> json) => OutputScopeOrgUnit(
+        id: json['id'].toString(),
+        code: json['code'] as String? ?? '',
+        name: json['name'] as String? ?? '',
+      );
+}
+
+/// Which people the summary covers, as the server decided: [restricted] says the
+/// rows are only those whose work Org Unit is in [orgUnits]. A missing `scope`
+/// reads as unrestricted.
+class OutputScope {
+  const OutputScope({this.restricted = false, this.orgUnits = const <OutputScopeOrgUnit>[]});
+
+  final bool restricted;
+  final List<OutputScopeOrgUnit> orgUnits;
+
+  factory OutputScope.fromJsonOrNull(Object? json) {
+    if (json is! Map<String, dynamic>) return const OutputScope();
+    return OutputScope(
+      restricted: json['restricted'] == true,
+      orgUnits: [
+        for (final unit in (json['orgUnits'] as List<dynamic>? ?? const <dynamic>[]))
+          OutputScopeOrgUnit.fromJson(unit as Map<String, dynamic>),
+      ],
+    );
+  }
+}
+
 /// A Section's day per person (`GET /outputs/summary`): one row per Employee,
 /// and the rows stored before output was credited, counted apart.
 class OutputByPerson {
@@ -341,12 +377,17 @@ class OutputByPerson {
     required this.shift,
     required this.rows,
     required this.unattributed,
+    this.scope = const OutputScope(),
   });
 
   final String date;
   final OutputShift? shift;
   final List<OutputPersonRow> rows;
-  final OutputTotals unattributed;
+
+  /// The rows stored before output was credited; null when the summary is
+  /// restricted, because those belong to nobody the caller may see.
+  final OutputTotals? unattributed;
+  final OutputScope scope;
 
   factory OutputByPerson.fromJson(Map<String, dynamic> json) => OutputByPerson(
         date: json['date'] as String? ?? '',
@@ -355,7 +396,8 @@ class OutputByPerson {
           for (final row in (json['rows'] as List<dynamic>? ?? const <dynamic>[]))
             OutputPersonRow.fromJson(row as Map<String, dynamic>),
         ],
-        unattributed: OutputTotals.fromJson(json['unattributed']),
+        unattributed: json['unattributed'] == null ? null : OutputTotals.fromJson(json['unattributed']),
+        scope: OutputScope.fromJsonOrNull(json['scope']),
       );
 }
 

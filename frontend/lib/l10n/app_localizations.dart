@@ -15472,6 +15472,30 @@ abstract class AppLocalizations {
   /// **'Change'**
   String get outputChangePerson;
 
+  /// Button on the output Screen that reveals the Employee picker, so a person can read another Employee's day.
+  ///
+  /// In en, this message translates to:
+  /// **'View someone else\'s day'**
+  String get outputViewSomeoneElse;
+
+  /// Says whose day the output Screen shows when it is not the signed-in person's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {name}\'s day'**
+  String outputShowingDayOf(String name);
+
+  /// Button that returns the output Screen from another Employee's day to the signed-in person's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to my day'**
+  String get outputBackToMyDay;
+
+  /// Line above the By person table when the server limited it to the people of some Org Units; the names are the server's.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing only the people in: {orgUnits}'**
+  String outputSummaryRestrictedTo(String orgUnits);
+
   /// Heading of the person's own cartons.
   ///
   /// In en, this message translates to:

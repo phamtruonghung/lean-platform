@@ -9232,6 +9232,22 @@ class AppLocalizationsVi extends AppLocalizations {
   String get outputChangePerson => 'Đổi người';
 
   @override
+  String get outputViewSomeoneElse => 'Xem sản lượng người khác';
+
+  @override
+  String outputShowingDayOf(String name) {
+    return 'Đang xem sản lượng của $name';
+  }
+
+  @override
+  String get outputBackToMyDay => 'Về sản lượng của tôi';
+
+  @override
+  String outputSummaryRestrictedTo(String orgUnits) {
+    return 'Chỉ hiển thị nhân viên thuộc: $orgUnits';
+  }
+
+  @override
   String get outputMyCartons => 'Thùng của tôi';
 
   @override
