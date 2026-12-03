@@ -9293,6 +9293,27 @@ class AppLocalizationsVi extends AppLocalizations {
   String get outputDeclarationContinueBags => 'Quét tiếp bao';
 
   @override
+  String get outputBagTypeLabel => 'Loại bao';
+
+  @override
+  String get outputBagTypeStandard => 'Bao thường (100 pcs)';
+
+  @override
+  String get outputBagTypeBigBox => 'Big box / Full box';
+
+  @override
+  String get outputCartonBigBox => 'Big box';
+
+  @override
+  String outputErrorNotACarton(String quantity) {
+    return 'Tem này là tem bao ($quantity pcs). Thùng phải lớn hơn 100 pcs — hãy quét tem thùng.';
+  }
+
+  @override
+  String get outputErrorBigBoxBagMismatch =>
+      'Đây là big box: bao phải chứa đủ cả thùng. Tem bao này không khớp.';
+
+  @override
   String outputDeclarationCartonCompleteNamed(String carton) {
     return 'Đã đủ bao — thùng $carton hoàn tất.';
   }
@@ -9315,7 +9336,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get outputCartonCancelTitle => 'Hủy thùng này?';
 
   @override
-  String get outputCartonCancelBody => 'Thùng và các bao của nó vẫn được lưu lại với trạng thái đã hủy, không tính vào tổng, và có thể quét lại nhãn.';
+  String get outputCartonCancelBody =>
+      'Thùng và các bao của nó vẫn được lưu lại với trạng thái đã hủy, không tính vào tổng, và có thể quét lại nhãn.';
 
   @override
   String get outputCartonCancelReason => 'Lý do';
@@ -9332,5 +9354,6 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get outputCartonCancelSupervisorOnly => 'Chỉ giám sát có quyền sửa ở Bộ phận này mới hủy được thùng. Hãy báo giám sát của bạn.';
+  String get outputCartonCancelSupervisorOnly =>
+      'Chỉ giám sát có quyền sửa ở Bộ phận này mới hủy được thùng. Hãy báo giám sát của bạn.';
 }

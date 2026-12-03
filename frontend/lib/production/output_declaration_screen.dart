@@ -41,6 +41,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/app_localizations.dart';
 import '../people/people.dart' show Employee;
+import '../platform/label_scan.dart' show LabelPair;
 import '../status_tone.dart';
 import '../theme.dart';
 import '../widgets/app_banner.dart';
@@ -82,6 +83,7 @@ class OutputDeclarationScreen extends StatefulWidget {
   static const ValueKey<String> tabMineKey = ValueKey<String>('output-declaration-tab-mine');
   static const ValueKey<String> tabByPersonKey = ValueKey<String>('output-declaration-tab-by-person');
   static const ValueKey<String> shiftPickerKey = ValueKey<String>('output-declaration-shift-picker');
+  static const ValueKey<String> bagTypeKey = ValueKey<String>('output-declaration-bag-type');
   static const ValueKey<String> changePersonKey = ValueKey<String>('output-declaration-change-person');
   static const ValueKey<String> creditedToKey = ValueKey<String>('output-declaration-credited-to');
   static const ValueKey<String> byPersonKey = ValueKey<String>('output-declaration-by-person');
@@ -95,6 +97,8 @@ class OutputDeclarationScreen extends StatefulWidget {
   static ValueKey<String> cartonProgressKey(String id) =>
       ValueKey<String>('output-declaration-carton-$id-progress');
   static ValueKey<String> cartonStatusKey(String id) => ValueKey<String>('output-declaration-carton-$id-status');
+  static ValueKey<String> cartonBigBoxKey(String id) =>
+      ValueKey<String>('output-declaration-carton-$id-big-box');
   static ValueKey<String> cartonCancelKey(String id) =>
       ValueKey<String>('output-declaration-carton-$id-cancel');
   static ValueKey<String> cartonCancelledKey(String id) =>
@@ -368,7 +372,10 @@ class _OutputDeclarationScreenState extends State<OutputDeclarationScreen>
 String _refusalText(AppLocalizations l10n, OutputDeclarationLoaded state) =>
     _refusalSentence(l10n, state.refusalCode, state.refusal!);
 
-String _refusalSentence(AppLocalizations l10n, String? code, String message) => switch (code) {
+/// [quantity] is what the refused tem printed, for the sentences that name it.
+String _refusalSentence(AppLocalizations l10n, String? code, String message, {num? quantity}) => switch (code) {
+      'NOT_A_CARTON' when quantity != null => l10n.outputErrorNotACarton(_quantity(quantity)),
+      'BIG_BOX_BAG_MISMATCH' => l10n.outputErrorBigBoxBagMismatch,
       'EMPLOYEE_REQUIRED' => l10n.outputErrorEmployeeRequired,
       'EMPLOYEE_INVALID' => l10n.outputErrorEmployeeInvalid,
       'NO_OPEN_CARTON_FOR_EMPLOYEE' => l10n.outputErrorNoOpenCartonForEmployee,
@@ -502,12 +509,25 @@ class _ShiftLine extends StatelessWidget {
 /// a colleague's bags to add): it starts on bags and lets the server pick the
 /// oldest open carton of the tem's mã and lô. Full width, one under the other —
 /// never two equal buttons in a row for a thumb to choose between.
-class _ScanButtons extends StatelessWidget {
+///
+/// Above them sits the bag type (issue #663): what the carton opened next is
+/// filled with. It is the operator's choice, never read off a tem, and it rides
+/// on the next carton the session opens.
+class _ScanButtons extends StatefulWidget {
   const _ScanButtons({required this.state});
 
   final OutputDeclarationLoaded state;
 
   static const double buttonHeight = 72;
+
+  @override
+  State<_ScanButtons> createState() => _ScanButtonsState();
+}
+
+class _ScanButtonsState extends State<_ScanButtons> {
+  String _bagType = bagTypeStandard;
+
+  OutputDeclarationLoaded get state => widget.state;
 
   @override
   Widget build(BuildContext context) {
@@ -518,10 +538,24 @@ class _ScanButtons extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        DropdownButtonFormField<String>(
+          key: OutputDeclarationScreen.bagTypeKey,
+          initialValue: _bagType,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: l10n.outputBagTypeLabel, border: const OutlineInputBorder()),
+          items: [
+            DropdownMenuItem<String>(value: bagTypeStandard, child: Text(l10n.outputBagTypeStandard)),
+            DropdownMenuItem<String>(value: bagTypeBigBox, child: Text(l10n.outputBagTypeBigBox)),
+          ],
+          onChanged: (type) {
+            if (type != null) setState(() => _bagType = type);
+          },
+        ),
+        const SizedBox(height: Spacing.sm),
         FilledButton.icon(
           key: OutputDeclarationScreen.scanCartonKey,
           style: ButtonStyle(
-            minimumSize: const WidgetStatePropertyAll(Size.fromHeight(buttonHeight)),
+            minimumSize: const WidgetStatePropertyAll(Size.fromHeight(_ScanButtons.buttonHeight)),
             textStyle: WidgetStatePropertyAll(theme.textTheme.titleMedium),
           ),
           onPressed: ready ? () => _session(context, startsWithCarton: true) : null,
@@ -550,10 +584,23 @@ class _ScanButtons extends StatelessWidget {
       context,
       startsWithCarton: startsWithCarton,
       submit: (codes, {required carton, cartonId}) async {
-        final outcome = await bloc.submitScan(codes, carton: carton, cartonId: cartonId);
+        final quantity = _printedQuantity(codes);
+        // The carton door's pre-check: a tem of a bag's size or less is a bag,
+        // and posting it would only be refused. The server still decides.
+        if (carton && quantity != null && quantity <= defaultBagSize) {
+          return TemSessionStep.refused(l10n.outputErrorNotACarton(_quantity(quantity)));
+        }
+        final outcome = await bloc.submitScan(
+          codes,
+          carton: carton,
+          cartonId: cartonId,
+          bagType: carton ? _bagType : null,
+        );
         final answer = outcome.answer;
         if (answer == null) {
-          return TemSessionStep.refused(_refusalSentence(l10n, outcome.refusalCode, outcome.refusal!));
+          return TemSessionStep.refused(
+            _refusalSentence(l10n, outcome.refusalCode, outcome.refusal!, quantity: quantity),
+          );
         }
         final scanned = answer.carton;
         return TemSessionStep.accepted(
@@ -566,6 +613,13 @@ class _ScanButtons extends StatelessWidget {
       },
     );
   }
+}
+
+/// What a scan's fields symbol says it holds, read the way the server reads a
+/// tem; `null` when the scan has no readable quantity.
+num? _printedQuantity(List<String> codes) {
+  final quantity = LabelPair.read(codes).fields?.quantity;
+  return quantity == null ? null : num.tryParse(quantity.replaceAll(',', '.'));
 }
 
 /// The supervisor's table: one row per Employee, as the server summed them.
@@ -681,6 +735,12 @@ class _CartonCard extends StatelessWidget {
                           ? StatusTone.success
                           : StatusTone.info,
                 ),
+                if (carton.isBigBox)
+                  StatusChip(
+                    key: OutputDeclarationScreen.cartonBigBoxKey(carton.id),
+                    label: l10n.outputCartonBigBox,
+                    tone: StatusTone.neutral,
+                  ),
                 if (!cancelled)
                   Text(
                     l10n.outputDeclarationProgress(carton.scannedBags, carton.expectedBags),

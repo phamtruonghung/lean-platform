@@ -66,6 +66,15 @@ class OutputBag {
       );
 }
 
+/// The two things a carton's bags can be (issue #663). The label carries no
+/// field that says which, so the operator chooses before a carton is opened.
+const String bagTypeStandard = 'standard';
+const String bagTypeBigBox = 'big_box';
+
+/// What a standard bag holds, and so the most a bag tem can print: a tem above
+/// this is a carton's, at or below it a bag's (ADR-0070).
+const int defaultBagSize = 100;
+
 /// One carton and how far it has been filled.
 ///
 /// The bag count it is measured against is the server's `expectedBags`, written
@@ -85,6 +94,7 @@ class OutputCarton {
     required this.bags,
     this.declaredQuantity,
     this.bagSize,
+    this.bagType = bagTypeStandard,
     this.warehouseCode,
     this.openedAt,
     this.completedAt,
@@ -116,6 +126,10 @@ class OutputCarton {
 
   final num? declaredQuantity;
   final num? bagSize;
+
+  /// `standard` (bags of [bagSize] pcs) or `big_box`: one bag holds the whole
+  /// carton, so the carton completes on its first bag.
+  final String bagType;
   final String? warehouseCode;
   final String? openedAt;
   final String? completedAt;
@@ -139,6 +153,8 @@ class OutputCarton {
 
   bool get isCancelled => status == 'cancelled';
 
+  bool get isBigBox => bagType == bagTypeBigBox;
+
   /// How much of the carton is filled, for a progress bar. A carton whose
   /// expected count is zero cannot reach here — the server refuses to open one —
   /// but a screen must not divide by it either.
@@ -159,6 +175,7 @@ class OutputCarton {
         ],
         declaredQuantity: _num(json['declaredQuantity']),
         bagSize: _num(json['bagSize']),
+        bagType: json['bagType'] as String? ?? bagTypeStandard,
         warehouseCode: _string(json['warehouseCode']),
         openedAt: _string(json['openedAt']),
         completedAt: _string(json['completedAt']),

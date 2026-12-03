@@ -15574,6 +15574,42 @@ abstract class AppLocalizations {
   /// **'Keep scanning bags'**
   String get outputDeclarationContinueBags;
 
+  /// Label of the bag type selector above the scan buttons on the Output screen: what a carton opened next is filled with.
+  ///
+  /// In en, this message translates to:
+  /// **'Bag type'**
+  String get outputBagTypeLabel;
+
+  /// Bag type choice: bags of 100 pcs, the default.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard bag (100 pcs)'**
+  String get outputBagTypeStandard;
+
+  /// Bag type choice: one bag holds the whole carton. Big box and Full box are one stored value.
+  ///
+  /// In en, this message translates to:
+  /// **'Big box / Full box'**
+  String get outputBagTypeBigBox;
+
+  /// Chip on a carton of the big box bag type, so a supervisor sees why it completed with one bag.
+  ///
+  /// In en, this message translates to:
+  /// **'Big box'**
+  String get outputCartonBigBox;
+
+  /// Refusal NOT_A_CARTON, and the scan session's own check before posting: a tem of 100 pcs or less belongs to the bag door.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a bag tem ({quantity} pcs). A carton must hold more than 100 pcs — scan the carton tem.'**
+  String outputErrorNotACarton(String quantity);
+
+  /// Refusal BIG_BOX_BAG_MISMATCH.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a big box: its bag must hold the whole carton. This bag tem does not match.'**
+  String get outputErrorBigBoxBagMismatch;
+
   /// Banner after the scan session that filled a carton, naming it by product code and batch.
   ///
   /// In en, this message translates to:

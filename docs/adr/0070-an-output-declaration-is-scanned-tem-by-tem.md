@@ -144,3 +144,27 @@ from a Section's shift row; it is also a main-menu Destination, "Sản lượng"
 (`/production/outputs`), and the shift row's entry stays. Every carton and bag now
 also carries the Employee whose labour it is, beside the Account that scanned it —
 see ADR-0071.
+
+## Amended by issue #663: the two doors are disjoint, and a big box holds one bag
+
+Two rules are added and Decision 6's "a carton tem opens a carton, every other tem
+fills a bag" is made exact. **The quantity is the door.** A tem belongs to exactly
+one route: carton if its printed quantity is more than a bag holds (100 pcs, or the
+bag size the request names when that is larger), bag if it is at most a bag. The bag
+door already refused a carton tem (`NOT_A_BAG`); the carton door now refuses a bag
+tem (`NOT_A_CARTON`, 400) before anything is stored, so the label is not consumed
+and the same tem still scans as a bag. The guard lives in the output declaration's
+own domain code (`openCarton`), not the route, so every caller gets it; the Screen
+checks the same rule before posting, to keep the camera running, but the server is
+the authority.
+
+**A carton has a bag type.** `standard` (the default: bags of the bag size, 100) or
+`big_box`: one bag holds the whole carton, stored as `bag_size = declared_quantity`
+and `expected_bags = 1`, and the bag's tem must print exactly the carton's quantity
+(`BIG_BOX_BAG_MISMATCH`, 409). "Big box" and "full box" are one stored value. The
+label carries no field that says which, so the operator picks it on the Screen
+before a carton is opened and it is never inferred from a tem nor editable after;
+`production_output_cartons.bag_type` records it. A carton of 100 pcs or fewer is
+refused even as a big box. Totals are not re-derived: a big box is one bag and its
+pcs still come from its bag's quantity. Driving the bag type from SAP or a product
+master is not decided here.
