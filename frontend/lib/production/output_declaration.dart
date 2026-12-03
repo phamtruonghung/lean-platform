@@ -66,21 +66,21 @@ class OutputBag {
       );
 }
 
+/// The two things a carton's bags can be (issue #663). The label carries no
+/// field that says which, so the operator chooses before a carton is opened.
+const String bagTypeStandard = 'standard';
+const String bagTypeBigBox = 'big_box';
+
+/// What a standard bag holds, and so the most a bag tem can print: a tem above
+/// this is a carton's, at or below it a bag's (ADR-0070).
+const int defaultBagSize = 100;
+
 /// One carton and how far it has been filled.
 ///
 /// The bag count it is measured against is the server's `expectedBags`, written
 /// when the carton was opened from the quantity printed on its tem — this class
 /// never divides anything, so a change to the default bag size cannot make the
 /// Screen disagree with the record.
-/// The two things a carton's bags can be (issue #663). The label carries no
-/// field that says which, so the operator chooses before a carton is opened.
-const String bagTypeStandard = 'standard';
-
-/// What a standard bag holds, and so the most a bag tem can print: a tem above
-/// this is a carton's, at or below it a bag's (ADR-0070).
-const int defaultBagSize = 100;
-const String bagTypeBigBox = 'big_box';
-
 class OutputCarton {
   const OutputCarton({
     required this.id,
