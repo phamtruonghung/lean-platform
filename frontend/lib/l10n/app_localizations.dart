@@ -15442,6 +15442,18 @@ abstract class AppLocalizations {
   /// **'Turn the light off'**
   String get cameraPairTorchOff;
 
+  /// Tooltip and screen-reader label of the speaker button in the camera scan dialogs, while the scan sounds and vibration are on. Pressing it silences them for this dialog only.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute scan sounds'**
+  String get cameraFeedbackMute;
+
+  /// Tooltip and screen-reader label of the speaker button in the camera scan dialogs, while the scan sounds are muted.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn scan sounds on'**
+  String get cameraFeedbackUnmute;
+
   /// Sidebar entry and tab title for the output Screen: what the person produced.
   ///
   /// In en, this message translates to:
