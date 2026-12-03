@@ -9179,15 +9179,49 @@ class AppLocalizationsVi extends AppLocalizations {
   String get cameraPairTitle => 'Quét nhãn';
 
   @override
-  String get cameraPairPointAtTem =>
-      'Giữ điện thoại trước nhãn cho tới khi đọc được cả hai mã.';
+  String get cameraPairStepFields => 'BƯỚC 1/2 — quét mã hàng (DataMatrix lớn)';
 
   @override
-  String get cameraPairNothingRead => 'Chưa đọc được mã nào.';
+  String get cameraPairStepIdentity =>
+      'BƯỚC 2/2 — xê máy sang mã bao (DataMatrix nhỏ), cách nhãn 15–20 cm';
 
   @override
-  String get cameraPairOneOfTwo =>
-      'Đã đọc 1 trong 2 mã — giữ yên để đọc mã còn lại.';
+  String get cameraPairStepFieldsLast =>
+      'BƯỚC 2/2 — xê máy sang mã hàng (DataMatrix lớn)';
+
+  @override
+  String cameraPairHeldFields(String code, String batch, String quantity) {
+    return 'Đã đọc mã hàng: $code · lô $batch · SL $quantity';
+  }
+
+  @override
+  String cameraPairHeldIdentity(String serial) {
+    return 'Đã đọc mã bao: $serial';
+  }
+
+  @override
+  String get cameraPairHoldExpiredFields =>
+      'Hết thời gian giữ mã hàng — quét lại nhãn này từ đầu.';
+
+  @override
+  String get cameraPairHoldExpiredIdentity =>
+      'Hết thời gian giữ mã bao — quét lại nhãn này từ đầu.';
+
+  @override
+  String get cameraPairGlareHint =>
+      'Nhãn bóng dễ hắt đèn — nghiêng máy 30–45° hoặc đổi hướng đèn.';
+
+  @override
+  String get cameraPairTorchOn => 'Bật đèn';
+
+  @override
+  String get cameraPairTorchOff => 'Tắt đèn';
+
+  @override
+  String get cameraFeedbackMute => 'Tắt âm báo quét';
+
+  @override
+  String get cameraFeedbackUnmute => 'Bật âm báo quét';
 
   @override
   String get navOutput => 'Sản lượng';
@@ -9313,6 +9347,27 @@ class AppLocalizationsVi extends AppLocalizations {
   String get outputDeclarationContinueBags => 'Quét tiếp bao';
 
   @override
+  String get outputBagTypeLabel => 'Loại bao';
+
+  @override
+  String get outputBagTypeStandard => 'Bao thường (100 pcs)';
+
+  @override
+  String get outputBagTypeBigBox => 'Big box / Full box';
+
+  @override
+  String get outputCartonBigBox => 'Big box';
+
+  @override
+  String outputErrorNotACarton(String quantity) {
+    return 'Tem này là tem bao ($quantity pcs). Thùng phải lớn hơn 100 pcs — hãy quét tem thùng.';
+  }
+
+  @override
+  String get outputErrorBigBoxBagMismatch =>
+      'Đây là big box: bao phải chứa đủ cả thùng. Tem bao này không khớp.';
+
+  @override
   String outputDeclarationCartonCompleteNamed(String carton) {
     return 'Đã đủ bao — thùng $carton hoàn tất.';
   }
@@ -9335,7 +9390,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get outputCartonCancelTitle => 'Hủy thùng này?';
 
   @override
-  String get outputCartonCancelBody => 'Thùng và các bao của nó vẫn được lưu lại với trạng thái đã hủy, không tính vào tổng, và có thể quét lại nhãn.';
+  String get outputCartonCancelBody =>
+      'Thùng và các bao của nó vẫn được lưu lại với trạng thái đã hủy, không tính vào tổng, và có thể quét lại nhãn.';
 
   @override
   String get outputCartonCancelReason => 'Lý do';
@@ -9352,5 +9408,6 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get outputCartonCancelSupervisorOnly => 'Chỉ giám sát có quyền sửa ở Bộ phận này mới hủy được thùng. Hãy báo giám sát của bạn.';
+  String get outputCartonCancelSupervisorOnly =>
+      'Chỉ giám sát có quyền sửa ở Bộ phận này mới hủy được thùng. Hãy báo giám sát của bạn.';
 }

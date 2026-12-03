@@ -246,6 +246,26 @@ file also asserts, at text scale 1.3 and at both sizes, that nothing overflows a
 that the bar's rectangle and the cancel control's never intersect the preview's.
 No existing PNG changed.
 
+**Regenerated for the two-step tem capture (#665, ADR-0073).** Both
+`output_scan_session_800x1280.png` and `output_scan_session_1280x800.png` moved,
+and only in the progress line under the preview: `No code read yet.` became
+`STEP 1/2 — scan the fields symbol`, the step-named copy that replaces the old
+one-hold wording. The counter, the bar, the cancel control, the preview and the
+refusal sentence are pixel-for-pixel where they were, and the overflow and
+intersection assertions still pass at text scale 1.3. No other PNG changed.
+
+**Regenerated for the scan-sound mute (#667).** Both
+`output_scan_session_800x1280.png` and `output_scan_session_1280x800.png` moved,
+and only where the session bar gained its speaker button, just left of
+`Cancel scan`. Measured by decoding the PNGs before re-recording (7aabbad) and
+after, pixel by pixel: **210 changed pixels in a 19x18 box at +1097+24** in the
+landscape render and **210 in a 19x18 box at +617+24** in the portrait one — the
+same glyph at the same height, offset only by the width. The glyph draws as a
+hollow square, not a speaker: Material's icon font is not loaded here (see
+"Icons are a known, deliberate gap" below). The counter, the carton line, the
+cancel control, the preview, the refusal sentence and the step line are
+pixel-for-pixel where they were. No other PNG changed.
+
 ## Fonts: what these goldens can and cannot see
 
 By default, `flutter_test` substitutes a solid placeholder box for every

@@ -227,6 +227,92 @@ void main() {
     expect(write.$3?.containsKey('employeeId'), isFalse);
   });
 
+  testWidgets('the bag type selector defaults to the standard bag, and a carton opened without touching it '
+      'says standard', (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire, _outputsAddress);
+
+    expect(find.byKey(OutputDeclarationScreen.bagTypeKey), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(OutputDeclarationScreen.bagTypeKey),
+        matching: find.text('Standard bag (100 pcs)'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(OutputDeclarationScreen.scanCartonKey));
+    await tester.pumpAndSettle();
+    await _read(tester, camera, [_cartonTem, _cartonId]);
+
+    expect(wire.productionWrites.last.$3?['bagType'], 'standard');
+  });
+
+  testWidgets('choosing Big box / Full box rides on the carton request, and not on a bag request',
+      (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire, _outputsAddress);
+
+    await tester.tap(find.byKey(OutputDeclarationScreen.bagTypeKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Big box / Full box').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(OutputDeclarationScreen.scanCartonKey));
+    await tester.pumpAndSettle();
+    await _read(tester, camera, [_cartonTem, _cartonId]);
+    expect(wire.productionWrites.last.$3?['bagType'], 'big_box');
+    await _cancelSession(tester);
+
+    await tester.tap(find.byKey(OutputDeclarationScreen.scanBagKey));
+    await tester.pumpAndSettle();
+    await _read(tester, camera, [_bagTem, _bagId]);
+    expect(wire.productionWrites.last.$2, endsWith('/outputs/bags'));
+    expect(wire.productionWrites.last.$3?.containsKey('bagType'), isFalse);
+  });
+
+  testWidgets('the server\'s NOT_A_CARTON is shown as the bag-tem sentence in the session', (tester) async {
+    final wire = _wire(
+      scanStatus: 400,
+      scanCode: 'NOT_A_CARTON',
+      refusal: 'A carton tem holds more than a bag: this tem holds 1800 PC, so it is a bag tem.',
+    );
+    final camera = _camera();
+    await _pump(tester, wire, _outputsAddress);
+
+    await tester.tap(find.byKey(OutputDeclarationScreen.scanCartonKey));
+    await tester.pumpAndSettle();
+    await _read(tester, camera, [_cartonTem, _cartonId]);
+
+    expect(
+      find.descendant(
+        of: find.byKey(CameraTemSessionDialog.messageKey),
+        matching: find.text('This is a bag tem (1800 pcs). A carton must hold more than 100 pcs — scan the carton tem.'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(CameraTemSessionDialog.cancelKey), findsOneWidget);
+  });
+
+  testWidgets('a big box carton in the list carries a Big box chip, a standard one does not', (tester) async {
+    final wire = _wire(
+      mine: outputsMineJson(
+        shift: outputShiftJson(_shift),
+        cartons: [
+          outputCartonJson('c1', scannedBags: 12),
+          outputCartonJson('c2', bagType: 'big_box', bagSize: 1800, expectedBags: 1),
+        ],
+        totals: {'cartons': 2, 'bags': 13, 'pcs': 3000},
+      ),
+    );
+    await _pump(tester, wire, _outputsAddress);
+
+    expect(find.byKey(OutputDeclarationScreen.cartonBigBoxKey('c2')), findsOneWidget);
+    expect(find.byKey(OutputDeclarationScreen.cartonBigBoxKey('c1')), findsNothing);
+  });
+
   testWidgets('a bag scan goes to the bag route, and names no carton', (tester) async {
     final wire = _wire();
     final camera = _camera();

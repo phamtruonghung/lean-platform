@@ -673,6 +673,8 @@ holds, and a bag holds 100 pcs unless the line says otherwise, so 2 000 pcs is
 twenty bags: the carton is complete only once every one of them has been
 scanned. Its own tem carries a serial beside the quantity, and that serial is
 what tells one carton from the next.
+A carton tem always prints more than a bag holds: a tem of 100 pcs or fewer is a
+bag's, never a carton's, and the carton door refuses it.
 _Avoid_: Box, case, pallet (a pallet holds cartons)
 
 **Bag**:
@@ -680,6 +682,34 @@ One bag of a carton, with its own tem: the same mã and lô as the carton it cam
 out of, its own quantity, and its own serial. A bag's serial is unique — the same
 bag scanned twice is a double count, not a correction.
 _Avoid_: Sack, pack, bundle
+
+**Big box**:
+A carton whose one bag holds the whole carton, so its bag tem prints the same
+quantity as the carton's and the carton completes on that single bag. It is the
+operator's choice before the carton is opened, because the label carries no field
+that says so; "full box" is the same thing under another name on the floor. A big
+box still prints more than 100 pcs — a 100-pcs tem is a bag, even in a big box.
+_Avoid_: Full box (say big box; the control's label may carry both words), jumbo,
+bulk bag
+
+**Hold window**:
+How long the camera keeps the first symbol of a tem while the person moves the
+phone to the other: 45 seconds (`TemCapture.holdWindow`), one named constant. A
+symbol held for that long is dropped and the label restarts at step 1, so a half
+read from one bag is never paired with the identity of another read a minute
+later. Reading the held symbol again does not extend it.
+_Avoid_: Timeout (say hold window; a timeout is a request's), session length
+
+**Step 1/2, step 2/2, held half**:
+The names the scan dialog gives a tem read one symbol at a time. **Step 1/2** asks
+for the fields symbol (the large DataMatrix: mã, lô, quantity). **Step 2/2** asks
+for the other symbol — the bag's identity symbol (the small DataMatrix, the Tem
+serial) when the fields are held, the fields symbol when the identity was read
+first. The symbol already read is the **held half**, shown with its mã, lô and
+quantity (or serial) so a person sees it was taken. The tem is whole only when
+both halves are present, in one frame or two, and is posted as one request;
+neither half alone is ever accepted.
+_Avoid_: Partial scan, first scan / second scan (say which half is held)
 
 **Tem serial**:
 The number an identity symbol prints on a tem, distinct from the tem's fields

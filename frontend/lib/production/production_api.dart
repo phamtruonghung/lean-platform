@@ -225,14 +225,17 @@ class ProductionApi {
 
   /// Opens a carton from its tem's scan (`POST …/outputs`): both symbols the
   /// scan produced, and an optional bag size when a bag holds something other
-  /// than 100 pcs. [employeeId] names whose output it is when the Account has
-  /// no Employee link of its own; a linked Account's own link wins.
+  /// than 100 pcs. [bagType] is `standard` or `big_box` (one bag holds the whole
+  /// carton); the server treats a missing one as `standard`. [employeeId] names
+  /// whose output it is when the Account has no Employee link of its own; a
+  /// linked Account's own link wins.
   Future<OutputScanAnswer> openOutputCarton(
     String accessToken,
     String orgUnitId,
     String shiftInstanceId, {
     required List<String> codes,
     num? bagSize,
+    String? bagType,
     String? employeeId,
   }) =>
       _writeOutput(
@@ -241,6 +244,7 @@ class ProductionApi {
         {
           'codes': codes,
           'bagSize': ?bagSize,
+          'bagType': ?bagType,
           'employeeId': ?employeeId,
         },
       );

@@ -356,6 +356,145 @@ test('a scan carrying only one of the two symbols is refused rather than stored'
 });
 
 // ---------------------------------------------------------------------------
+// The two doors are disjoint by quantity (issue #663).
+// ---------------------------------------------------------------------------
+
+test('a 100-pcs bag tem on the carton door is refused as not a carton, stores nothing, and still scans as a bag', async () => {
+  const before = await get(operator.token, outputsPath());
+  const bagTem = temPayload({ batch: '095L-DOOR100', quantity: 100 });
+  const id = idPayload();
+
+  const refused = await openCarton(operator.token, scan({ tem: bagTem, id }));
+  assert.strictEqual(refused.status, 400, JSON.stringify(refused.body));
+  assert.strictEqual(refused.body.code, 'NOT_A_CARTON');
+  assert.match(refused.body.message, /bag tem/);
+  assert.match(refused.body.message, /100/);
+
+  const after = await get(operator.token, outputsPath());
+  assert.strictEqual(after.body.cartons.length, before.body.cartons.length, 'no carton row was stored');
+
+  // The refusal did not consume the label: the same tem is a bag of a real carton.
+  await openCartonForTest('095L-DOOR100', 200);
+  const asBag = await scanBag(operator.token, scan({ tem: bagTem, id }));
+  assert.strictEqual(asBag.status, 201, JSON.stringify(asBag.body));
+  assert.strictEqual(asBag.body.carton.scannedBags, 1);
+});
+
+test('the carton door opens from 101 pcs up, 1800 included', async () => {
+  const small = await openCarton(operator.token, scan({ tem: temPayload({ batch: '095L-DOOR101', quantity: 101 }), id: idPayload() }));
+  assert.strictEqual(small.status, 201, JSON.stringify(small.body));
+  assert.strictEqual(small.body.carton.declaredQuantity, 101);
+  assert.strictEqual(small.body.carton.expectedBags, 2);
+
+  const large = await openCarton(operator.token, scan({ tem: temPayload({ batch: '095L-DOOR1800', quantity: 1800 }), id: idPayload() }));
+  assert.strictEqual(large.status, 201, JSON.stringify(large.body));
+  assert.strictEqual(large.body.carton.expectedBags, 18);
+});
+
+test('a standard carton takes a 100-pcs bag and still refuses a 1800-pcs bag as not a bag', async () => {
+  const carton = await openCartonForTest('095L-DOORBAG', 1800);
+  const bag = await scanBag(operator.token, {
+    ...scan({ tem: temPayload({ batch: '095L-DOORBAG', quantity: 100 }), id: idPayload() }),
+    cartonId: carton.id
+  });
+  assert.strictEqual(bag.status, 201, JSON.stringify(bag.body));
+
+  const tooBig = await scanBag(operator.token, {
+    ...scan({ tem: temPayload({ batch: '095L-DOORBAG', quantity: 1800 }), id: idPayload() }),
+    cartonId: carton.id
+  });
+  assert.strictEqual(tooBig.status, 409);
+  assert.strictEqual(tooBig.body.code, 'NOT_A_BAG');
+});
+
+test('a bag size above 100 widens what the carton door refuses', async () => {
+  const refused = await openCarton(operator.token, {
+    ...scan({ tem: temPayload({ batch: '095L-DOORSIZE', quantity: 150 }), id: idPayload() }),
+    bagSize: 150
+  });
+  assert.strictEqual(refused.status, 400, JSON.stringify(refused.body));
+  assert.strictEqual(refused.body.code, 'NOT_A_CARTON');
+});
+
+test('a big box carton stores its bag type, one bag the size of the carton, and completes on that bag', async () => {
+  const opened = await openCarton(operator.token, {
+    ...scan({ tem: temPayload({ batch: '095L-BIG', quantity: 1800 }), id: idPayload() }),
+    bagType: 'big_box'
+  });
+  assert.strictEqual(opened.status, 201, JSON.stringify(opened.body));
+  const carton = opened.body.carton;
+  assert.strictEqual(carton.bagType, 'big_box');
+  assert.strictEqual(carton.bagSize, 1800);
+  assert.strictEqual(carton.expectedBags, 1);
+
+  const bag = await scanBag(operator.token, {
+    ...scan({ tem: temPayload({ batch: '095L-BIG', quantity: 1800 }), id: idPayload() }),
+    cartonId: carton.id
+  });
+  assert.strictEqual(bag.status, 201, JSON.stringify(bag.body));
+  assert.strictEqual(bag.body.cartonComplete, true);
+  assert.strictEqual(bag.body.carton.bagType, 'big_box');
+});
+
+test('a big box refuses a bag of any other quantity, a 100-pcs bag included', async () => {
+  const opened = await openCarton(operator.token, {
+    ...scan({ tem: temPayload({ batch: '095L-BIGMISMATCH', quantity: 1800 }), id: idPayload() }),
+    bagType: 'big_box'
+  });
+  assert.strictEqual(opened.status, 201, JSON.stringify(opened.body));
+
+  for (const quantity of [100, 900, 1801]) {
+    const refused = await scanBag(operator.token, {
+      ...scan({ tem: temPayload({ batch: '095L-BIGMISMATCH', quantity }), id: idPayload() }),
+      cartonId: opened.body.carton.id
+    });
+    assert.strictEqual(refused.status, 409, `${quantity}: ${JSON.stringify(refused.body)}`);
+    assert.strictEqual(refused.body.code, 'BIG_BOX_BAG_MISMATCH');
+    assert.match(refused.body.message, /big box/);
+  }
+});
+
+test('a 100-pcs carton tem is refused even as a big box', async () => {
+  const refused = await openCarton(operator.token, {
+    ...scan({ tem: temPayload({ batch: '095L-BIG100', quantity: 100 }), id: idPayload() }),
+    bagType: 'big_box'
+  });
+  assert.strictEqual(refused.status, 400, JSON.stringify(refused.body));
+  assert.strictEqual(refused.body.code, 'NOT_A_CARTON');
+});
+
+test('an unknown bag type is refused, and an omitted one is standard', async () => {
+  const giant = await openCarton(operator.token, {
+    ...scan({ tem: temPayload({ batch: '095L-GIANT', quantity: 1800 }), id: idPayload() }),
+    bagType: 'giant'
+  });
+  assert.strictEqual(giant.status, 400, JSON.stringify(giant.body));
+  assert.strictEqual(giant.body.code, 'BAG_TYPE_INVALID');
+
+  const plain = await openCarton(operator.token, scan({ tem: temPayload({ batch: '095L-PLAIN', quantity: 1800 }), id: idPayload() }));
+  assert.strictEqual(plain.status, 201, JSON.stringify(plain.body));
+  assert.strictEqual(plain.body.carton.bagType, 'standard');
+
+  const nulled = await openCarton(operator.token, {
+    ...scan({ tem: temPayload({ batch: '095L-NULLTYPE', quantity: 1800 }), id: idPayload() }),
+    bagType: null
+  });
+  assert.strictEqual(nulled.status, 201, JSON.stringify(nulled.body));
+  assert.strictEqual(nulled.body.carton.bagType, 'standard');
+});
+
+test('the list carries bagType on every carton and a big box counts one expected bag in the totals', async () => {
+  const read = await get(operator.token, outputsPath());
+  assert.strictEqual(read.status, 200);
+  for (const carton of read.body.cartons) {
+    assert.ok(['standard', 'big_box'].includes(carton.bagType), `carton ${carton.id}: ${carton.bagType}`);
+  }
+  const big = read.body.cartons.find((carton) => carton.batch === '095L-BIGMISMATCH');
+  assert.strictEqual(big.bagType, 'big_box');
+  assert.strictEqual(big.expectedBags, 1);
+});
+
+// ---------------------------------------------------------------------------
 // Filling it.
 // ---------------------------------------------------------------------------
 
@@ -410,14 +549,18 @@ test('the bags of a carton fill it, and the bag that reaches the count completes
 });
 
 test('a tem already stored is refused as itself, even after its carton was filled', async () => {
-  const carton = await openCartonForTest('095L-DUPCOMPLETE', 100); // one bag
+  const carton = await openCartonForTest('095L-DUPCOMPLETE', 200); // two bags
   const bag = {
     codes: [temPayload({ batch: '095L-DUPCOMPLETE', quantity: 100 }), idPayload()],
     cartonId: carton.id
   };
   const first = await scanBag(operator.token, bag);
   assert.strictEqual(first.status, 201, JSON.stringify(first.body));
-  assert.strictEqual(first.body.cartonComplete, true);
+  const second = await scanBag(operator.token, {
+    codes: [temPayload({ batch: '095L-DUPCOMPLETE', quantity: 100 }), idPayload()],
+    cartonId: carton.id
+  });
+  assert.strictEqual(second.body.cartonComplete, true);
 
   // The carton is complete and the tem is stored: the refusal the person
   // holding the bag needs is that the bag was already read, not that some
@@ -964,7 +1107,11 @@ test('cancelling an open carton keeps it and its bags, marked, and drops them fr
 });
 
 test('a complete carton can be cancelled too, and keeps when it completed', async () => {
-  const carton = await openCartonForTest('095L-CANCEL-DONE', 100);
+  const carton = await openCartonForTest('095L-CANCEL-DONE', 200);
+  await scanBag(operator.token, {
+    ...scan({ tem: temPayload({ batch: '095L-CANCEL-DONE', quantity: 100 }), id: idPayload() }),
+    cartonId: carton.id
+  });
   const filled = await scanBag(operator.token, {
     ...scan({ tem: temPayload({ batch: '095L-CANCEL-DONE', quantity: 100 }), id: idPayload() }),
     cartonId: carton.id
@@ -1203,7 +1350,7 @@ test('a linked Area supervisor reads a named person inside his Area, not one out
   const opened = await post(
     areaSupervisor.token,
     outputsPath(fixture.sc.id, fixture.scShift.id),
-    { ...scan({ tem: temPayload({ batch: `095L-REACHW${serial()}`, quantity: 100 }), id: idPayload() }), employeeId: String(fixture.inMtu.id) }
+    { ...scan({ tem: temPayload({ batch: `095L-REACHW${serial()}`, quantity: 200 }), id: idPayload() }), employeeId: String(fixture.inMtu.id) }
   );
   assert.strictEqual(opened.status, 201, JSON.stringify(opened.body));
   assert.strictEqual(opened.body.carton.employeeId, String(own.id));

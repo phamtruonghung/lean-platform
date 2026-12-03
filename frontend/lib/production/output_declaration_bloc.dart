@@ -109,11 +109,16 @@ class OutputScanRequested extends OutputDeclarationEvent {
     required this.carton,
     required this.done,
     this.cartonId,
+    this.bagType,
   });
 
   final List<String> codes;
   final bool carton;
   final String? cartonId;
+
+  /// Which bag type a carton opened by this scan has; only the carton door reads
+  /// it.
+  final String? bagType;
   final Completer<OutputScanOutcome> done;
 }
 
@@ -537,9 +542,10 @@ class OutputDeclarationBloc extends Bloc<OutputDeclarationEvent, OutputDeclarati
     List<String> codes, {
     required bool carton,
     String? cartonId,
+    String? bagType,
   }) {
     final done = Completer<OutputScanOutcome>();
-    add(OutputScanRequested(codes: codes, carton: carton, cartonId: cartonId, done: done));
+    add(OutputScanRequested(codes: codes, carton: carton, cartonId: cartonId, bagType: bagType, done: done));
     return done.future;
   }
 
@@ -578,6 +584,7 @@ class OutputDeclarationBloc extends Bloc<OutputDeclarationEvent, OutputDeclarati
               current.orgUnitId!,
               current.shiftInstanceId!,
               codes: event.codes,
+              bagType: event.bagType,
               employeeId: employeeId,
             )
           : await _api.scanOutputBag(

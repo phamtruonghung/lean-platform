@@ -9221,15 +9221,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cameraPairTitle => 'Scan a tem';
 
   @override
-  String get cameraPairPointAtTem =>
-      'Hold the phone over the tem until both codes are read.';
+  String get cameraPairStepFields => 'STEP 1/2 — scan the fields symbol';
 
   @override
-  String get cameraPairNothingRead => 'No code read yet.';
+  String get cameraPairStepIdentity =>
+      'STEP 2/2 — move the phone to the bag symbol (small DataMatrix), 15–20 cm from the label';
 
   @override
-  String get cameraPairOneOfTwo =>
-      'One of the two codes read — hold still for the other.';
+  String get cameraPairStepFieldsLast =>
+      'STEP 2/2 — move the phone to the fields symbol (large DataMatrix)';
+
+  @override
+  String cameraPairHeldFields(String code, String batch, String quantity) {
+    return 'Fields symbol read: $code · lot $batch · qty $quantity';
+  }
+
+  @override
+  String cameraPairHeldIdentity(String serial) {
+    return 'Bag symbol read: $serial';
+  }
+
+  @override
+  String get cameraPairHoldExpiredFields =>
+      'Time ran out holding the fields symbol — scan this label again from the start.';
+
+  @override
+  String get cameraPairHoldExpiredIdentity =>
+      'Time ran out holding the bag symbol — scan this label again from the start.';
+
+  @override
+  String get cameraPairGlareHint =>
+      'Glossy labels reflect the light — tilt the phone 30–45° or change the direction of the light.';
+
+  @override
+  String get cameraPairTorchOn => 'Turn the light on';
+
+  @override
+  String get cameraPairTorchOff => 'Turn the light off';
+
+  @override
+  String get cameraFeedbackMute => 'Mute scan sounds';
+
+  @override
+  String get cameraFeedbackUnmute => 'Turn scan sounds on';
 
   @override
   String get navOutput => 'Output';
@@ -9355,6 +9389,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outputDeclarationContinueBags => 'Keep scanning bags';
 
   @override
+  String get outputBagTypeLabel => 'Bag type';
+
+  @override
+  String get outputBagTypeStandard => 'Standard bag (100 pcs)';
+
+  @override
+  String get outputBagTypeBigBox => 'Big box / Full box';
+
+  @override
+  String get outputCartonBigBox => 'Big box';
+
+  @override
+  String outputErrorNotACarton(String quantity) {
+    return 'This is a bag tem ($quantity pcs). A carton must hold more than 100 pcs — scan the carton tem.';
+  }
+
+  @override
+  String get outputErrorBigBoxBagMismatch =>
+      'This is a big box: its bag must hold the whole carton. This bag tem does not match.';
+
+  @override
   String outputDeclarationCartonCompleteNamed(String carton) {
     return 'Carton $carton complete — every bag is scanned.';
   }
@@ -9377,7 +9432,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outputCartonCancelTitle => 'Cancel this carton?';
 
   @override
-  String get outputCartonCancelBody => 'The carton and its bags stay on record as cancelled, drop out of the totals, and their labels can be scanned again.';
+  String get outputCartonCancelBody =>
+      'The carton and its bags stay on record as cancelled, drop out of the totals, and their labels can be scanned again.';
 
   @override
   String get outputCartonCancelReason => 'Reason';
@@ -9394,5 +9450,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get outputCartonCancelSupervisorOnly => 'Only a supervisor with an edit Grant at this Section can cancel a carton. Ask your supervisor.';
+  String get outputCartonCancelSupervisorOnly =>
+      'Only a supervisor with an edit Grant at this Section can cancel a carton. Ask your supervisor.';
 }

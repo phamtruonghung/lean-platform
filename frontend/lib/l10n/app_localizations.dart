@@ -15382,23 +15382,77 @@ abstract class AppLocalizations {
   /// **'Scan a tem'**
   String get cameraPairTitle;
 
-  /// Description of the two-symbol camera dialog.
+  /// Two-symbol dialog, nothing held: step 1 asks for the big fields symbol (the DataMatrix with the code, lot and quantity).
   ///
   /// In en, this message translates to:
-  /// **'Hold the phone over the tem until both codes are read.'**
-  String get cameraPairPointAtTem;
+  /// **'STEP 1/2 — scan the fields symbol'**
+  String get cameraPairStepFields;
 
-  /// Two-symbol dialog: nothing read yet.
+  /// Two-symbol dialog, the fields symbol is held: step 2 asks for the small identity symbol.
   ///
   /// In en, this message translates to:
-  /// **'No code read yet.'**
-  String get cameraPairNothingRead;
+  /// **'STEP 2/2 — move the phone to the bag symbol (small DataMatrix), 15–20 cm from the label'**
+  String get cameraPairStepIdentity;
 
-  /// Two-symbol dialog: one symbol read, waiting for the other.
+  /// Two-symbol dialog, the identity symbol is held: step 2 asks for the big fields symbol.
   ///
   /// In en, this message translates to:
-  /// **'One of the two codes read — hold still for the other.'**
-  String get cameraPairOneOfTwo;
+  /// **'STEP 2/2 — move the phone to the fields symbol (large DataMatrix)'**
+  String get cameraPairStepFieldsLast;
+
+  /// Two-symbol dialog: the held fields half, shown so a person sees it was taken.
+  ///
+  /// In en, this message translates to:
+  /// **'Fields symbol read: {code} · lot {batch} · qty {quantity}'**
+  String cameraPairHeldFields(String code, String batch, String quantity);
+
+  /// Two-symbol dialog: the held identity half (the serial), shown so a person sees it was taken.
+  ///
+  /// In en, this message translates to:
+  /// **'Bag symbol read: {serial}'**
+  String cameraPairHeldIdentity(String serial);
+
+  /// Two-symbol dialog: the held fields half outlived its window and was dropped, so the label restarts at step 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Time ran out holding the fields symbol — scan this label again from the start.'**
+  String get cameraPairHoldExpiredFields;
+
+  /// Two-symbol dialog: the held identity (bag) half outlived its window and was dropped, so the label restarts at step 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Time ran out holding the bag symbol — scan this label again from the start.'**
+  String get cameraPairHoldExpiredIdentity;
+
+  /// Two-symbol dialog: shown after a few seconds with no new read, when glare is the likely cause.
+  ///
+  /// In en, this message translates to:
+  /// **'Glossy labels reflect the light — tilt the phone 30–45° or change the direction of the light.'**
+  String get cameraPairGlareHint;
+
+  /// Tooltip and screen-reader label of the torch button on the camera preview, while the light is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the light on'**
+  String get cameraPairTorchOn;
+
+  /// Tooltip and screen-reader label of the torch button on the camera preview, while the light is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the light off'**
+  String get cameraPairTorchOff;
+
+  /// Tooltip and screen-reader label of the speaker button in the camera scan dialogs, while the scan sounds and vibration are on. Pressing it silences them for this dialog only.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute scan sounds'**
+  String get cameraFeedbackMute;
+
+  /// Tooltip and screen-reader label of the speaker button in the camera scan dialogs, while the scan sounds are muted.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn scan sounds on'**
+  String get cameraFeedbackUnmute;
 
   /// Sidebar entry and tab title for the output Screen: what the person produced.
   ///
@@ -15603,6 +15657,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep scanning bags'**
   String get outputDeclarationContinueBags;
+
+  /// Label of the bag type selector above the scan buttons on the Output screen: what a carton opened next is filled with.
+  ///
+  /// In en, this message translates to:
+  /// **'Bag type'**
+  String get outputBagTypeLabel;
+
+  /// Bag type choice: bags of 100 pcs, the default.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard bag (100 pcs)'**
+  String get outputBagTypeStandard;
+
+  /// Bag type choice: one bag holds the whole carton. Big box and Full box are one stored value.
+  ///
+  /// In en, this message translates to:
+  /// **'Big box / Full box'**
+  String get outputBagTypeBigBox;
+
+  /// Chip on a carton of the big box bag type, so a supervisor sees why it completed with one bag.
+  ///
+  /// In en, this message translates to:
+  /// **'Big box'**
+  String get outputCartonBigBox;
+
+  /// Refusal NOT_A_CARTON, and the scan session's own check before posting: a tem of 100 pcs or less belongs to the bag door.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a bag tem ({quantity} pcs). A carton must hold more than 100 pcs — scan the carton tem.'**
+  String outputErrorNotACarton(String quantity);
+
+  /// Refusal BIG_BOX_BAG_MISMATCH.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a big box: its bag must hold the whole carton. This bag tem does not match.'**
+  String get outputErrorBigBoxBagMismatch;
 
   /// Banner after the scan session that filled a carton, naming it by product code and batch.
   ///

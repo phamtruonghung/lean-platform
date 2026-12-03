@@ -20,10 +20,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:lean_platform/platform/tem_capture.dart';
 import 'package:lean_platform/production/output_declaration_screen.dart';
 import 'package:lean_platform/widgets/app_camera_scan.dart';
 
 import 'harness.dart';
+import 'tem_feedback_recorder.dart';
 
 const _section = '30';
 const _shift = '500';
@@ -75,6 +77,14 @@ StreamController<List<String>> _camera() {
   return frames;
 }
 
+/// Routes the session's cues to a recorder for the test.
+RecordingFeedback _recorder() {
+  final feedback = RecordingFeedback();
+  AppCameraScan.feedbackFactory = () => feedback;
+  addTearDown(() => AppCameraScan.feedbackFactory = null);
+  return feedback;
+}
+
 /// Opens the session from the page's own button.
 Future<void> _open(WidgetTester tester, {required bool carton}) async {
   await tester.tap(
@@ -98,10 +108,23 @@ List<(String, String, Map<String, dynamic>?)> _writesTo(FakeWire wire, String pa
 Finder _counter(String text) =>
     find.descendant(of: find.byKey(CameraTemSessionDialog.barKey), matching: find.text(text));
 
+String _progress() =>
+    (find.byKey(CameraTemSessionDialog.progressKey).evaluate().single.widget as Text).data!;
+
 bool _surfaceOpen() => find.byKey(CameraTemSessionDialog.cancelKey).evaluate().isNotEmpty;
 
 void main() {
   setUpAll(loadAppFonts);
+
+  testWidgets('a session with no camera of its own has no torch button', (tester) async {
+    final wire = _wire(openedExpectedBags: 3);
+    _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: true);
+
+    expect(_surfaceOpen(), isTrue);
+    expect(find.byKey(CameraTemSessionDialog.torchKey), findsNothing);
+  });
 
   testWidgets('a carton tem and two bags are read in one session: one carton request, two bag requests '
       'into the carton the server opened', (tester) async {
@@ -128,6 +151,31 @@ void main() {
     expect(bags[0].$3?['codes'], _bagTem(15987101));
     // Still open: the carton wants a third bag.
     expect(_surfaceOpen(), isTrue);
+  });
+
+  testWidgets('a 100-pcs tem on the carton door is warned inside the session and posts nothing', (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: true);
+
+    await _read(tester, camera, _bagTem(15987301));
+
+    expect(
+      find.descendant(
+        of: find.byKey(CameraTemSessionDialog.messageKey),
+        matching: find.text('This is a bag tem (100 pcs). A carton must hold more than 100 pcs — scan the carton tem.'),
+      ),
+      findsOneWidget,
+    );
+    expect(_writesTo(wire, _cartonPath), isEmpty);
+    expect(_writesTo(wire, _bagsPath), isEmpty);
+    // The camera keeps running and the session still waits for a carton tem.
+    expect(_surfaceOpen(), isTrue);
+    expect(find.text('Scan carton label'), findsOneWidget);
+
+    await _read(tester, camera, _cartonTem);
+    expect(_writesTo(wire, _cartonPath), hasLength(1));
   });
 
   testWidgets('the counter is the server\'s: 0 / 18 once the carton is open, then one more per accepted bag',
@@ -265,6 +313,264 @@ void main() {
     expect(bags[0].$3?.containsKey('cartonId'), isFalse);
     expect(bags[1].$3?['cartonId'], 'c1');
     expect(_counter('14 / 18 bags'), findsOneWidget);
+  });
+
+  testWidgets('the session asks for step 1 of 2, holds the first symbol, and is back at step 1 after the '
+      'accepted bag', (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: false);
+    expect(_progress(), 'STEP 1/2 — scan the fields symbol');
+
+    // The small symbol alone: held, and the session asks for the other half.
+    camera.add([_bagTem(15987101)[1]]);
+    await tester.pumpAndSettle();
+    expect(_progress(), startsWith('STEP 2/2 — move the phone to the fields symbol'));
+    expect(_writesTo(wire, _bagsPath), isEmpty);
+
+    // The big symbol arrives in a later frame: one tem, one request.
+    await _read(tester, camera, [_bagTem(15987101)[0]]);
+    expect(_writesTo(wire, _bagsPath), hasLength(1));
+    expect(_writesTo(wire, _bagsPath).single.$3?['codes'], _bagTem(15987101));
+
+    // After the accepted bag nothing is held and the next bag starts at step 1.
+    expect(_progress(), 'STEP 1/2 — scan the fields symbol');
+    expect(find.byKey(CameraTemSessionDialog.heldKey), findsNothing);
+  });
+
+  testWidgets('a held half of an accepted bag is not carried into the next bag', (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: false);
+
+    await _read(tester, camera, _bagTem(15987101));
+    // Only the next bag's fields symbol: held, not paired with anything.
+    await _read(tester, camera, [_bagTem(15987102)[0]]);
+    expect(_writesTo(wire, _bagsPath), hasLength(1));
+    expect(_progress(), startsWith('STEP 2/2 — move the phone to the bag symbol'));
+    expect(find.byKey(CameraTemSessionDialog.heldKey), findsOneWidget);
+  });
+
+  testWidgets('a held half that expires mid-session shows the restart sentence and posts nothing',
+      (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: false);
+
+    // `pump()`, not `pumpAndSettle`: the settle's own 100 ms would eat into the window.
+    camera.add([_bagTem(15987101)[0]]);
+    await tester.pump();
+    await tester.pump(TemCapture.holdWindow - const Duration(milliseconds: 1));
+    expect(find.byKey(CameraTemSessionDialog.expiredKey), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(find.byKey(CameraTemSessionDialog.expiredKey), findsOneWidget);
+    expect(
+      find.text('Time ran out holding the fields symbol — scan this label again from the start.'),
+      findsOneWidget,
+    );
+    expect(_progress(), 'STEP 1/2 — scan the fields symbol');
+
+    // The identity of the next bag cannot pair with the stale fields half.
+    camera.add([_bagTem(15987102)[1]]);
+    await tester.pumpAndSettle();
+    expect(_writesTo(wire, _bagsPath), isEmpty);
+    expect(_writesTo(wire, _cartonPath), isEmpty);
+    expect(_surfaceOpen(), isTrue);
+  });
+
+  testWidgets('a carton of 20 bags never closes at 19 scans: the server\'s complete is the only end',
+      (tester) async {
+    final wire = _wire(openedExpectedBags: 20);
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: true);
+
+    await _read(tester, camera, _cartonTem);
+    for (var serial = 1; serial <= 19; serial++) {
+      await _read(tester, camera, _bagTem(15987200 + serial));
+    }
+    expect(_counter('19 / 20 bags'), findsOneWidget);
+    expect(_surfaceOpen(), isTrue);
+    expect(_writesTo(wire, _bagsPath), hasLength(19));
+
+    await _read(tester, camera, _bagTem(15987220));
+    await tester.pumpAndSettle();
+    expect(_surfaceOpen(), isFalse);
+    expect(_writesTo(wire, _bagsPath), hasLength(20));
+  });
+
+  testWidgets('with no new read for 8 seconds the session\'s progress line gains the glare hint',
+      (tester) async {
+    final wire = _wire();
+    final camera = _camera();
+    await _pump(tester, wire);
+    await _open(tester, carton: false);
+
+    // The quiet period starts when the dialog opens: read with a second's slack.
+    await tester.pump(TemCapture.glareHintAfter - const Duration(seconds: 1));
+    expect(find.byKey(CameraTemSessionDialog.hintKey), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(CameraTemSessionDialog.hintKey), findsOneWidget);
+
+    camera.add([_bagTem(15987101)[0]]);
+    await tester.pumpAndSettle();
+    expect(find.byKey(CameraTemSessionDialog.hintKey), findsNothing);
+  });
+
+  group('the cue a session gives', () {
+    testWidgets('a carton tem then a bag: accepted tems are each a tem-done cue', (tester) async {
+      final wire = _wire(openedExpectedBags: 3);
+      final camera = _camera();
+      final feedback = _recorder();
+      await _pump(tester, wire);
+      await _open(tester, carton: true);
+
+      await _read(tester, camera, _cartonTem);
+      await _read(tester, camera, _bagTem(15987101));
+
+      expect(feedback.cues, ['labelDone', 'labelDone']);
+    });
+
+    testWidgets('the last bag closing the carton is the carton cue and not the tem cue', (tester) async {
+      final wire = _wire(openedExpectedBags: 2);
+      final camera = _camera();
+      final feedback = _recorder();
+      await _pump(tester, wire);
+      await _open(tester, carton: true);
+
+      await _read(tester, camera, _cartonTem);
+      await _read(tester, camera, _bagTem(15987101));
+      feedback.cues.clear();
+      await _read(tester, camera, _bagTem(15987102));
+      await tester.pumpAndSettle();
+
+      expect(_surfaceOpen(), isFalse);
+      expect(feedback.cues, ['cartonDone']);
+      expect(feedback.closed, 1);
+    });
+
+    testWidgets('a server refusal is the refusal cue', (tester) async {
+      final wire = _wire();
+      final camera = _camera();
+      final feedback = _recorder();
+      await _pump(tester, wire);
+      await _open(tester, carton: false);
+
+      wire
+        ..outputScanStatus = 409
+        ..outputScanMessage = 'This bag tem was already scanned on 2026-05-05';
+      await _read(tester, camera, _bagTem(15987101));
+
+      expect(feedback.cues, ['refused']);
+    });
+
+    testWidgets('the host\'s own 100-pcs refusal on the carton door is the refusal cue', (tester) async {
+      final wire = _wire();
+      final camera = _camera();
+      final feedback = _recorder();
+      await _pump(tester, wire);
+      await _open(tester, carton: true);
+
+      await _read(tester, camera, _bagTem(15987301));
+
+      expect(feedback.cues, ['refused']);
+    });
+
+    testWidgets('a half symbol is held with one beep, and its re-read is silent', (tester) async {
+      final wire = _wire();
+      final camera = _camera();
+      final feedback = _recorder();
+      await _pump(tester, wire);
+      await _open(tester, carton: false);
+
+      camera.add([_bagTem(15987101)[0]]);
+      await tester.pumpAndSettle();
+      camera.add([_bagTem(15987101)[0]]);
+      await tester.pumpAndSettle();
+
+      expect(feedback.cues, ['symbolHeld']);
+    });
+
+    testWidgets('the same bag still under the camera is silent: it says "Already scanned" and nothing else',
+        (tester) async {
+      final wire = _wire();
+      final camera = _camera();
+      final feedback = _recorder();
+      await _pump(tester, wire);
+      await _open(tester, carton: false);
+
+      await _read(tester, camera, _bagTem(15987101));
+      feedback.cues.clear();
+      await _read(tester, camera, _bagTem(15987101));
+
+      expect(find.text('Already scanned'), findsOneWidget);
+      expect(feedback.cues, isEmpty);
+    });
+
+    testWidgets('a held half that runs out is the refusal cue, from the hold timer', (tester) async {
+      final wire = _wire();
+      final camera = _camera();
+      final feedback = _recorder();
+      await _pump(tester, wire);
+      await _open(tester, carton: false);
+
+      camera.add([_bagTem(15987101)[0]]);
+      await tester.pump();
+      await tester.pump(TemCapture.holdWindow);
+
+      expect(feedback.cues, ['symbolHeld', 'refused']);
+    });
+
+    testWidgets('muted: no cue for a held symbol or a finished bag, and the step text is still shown',
+        (tester) async {
+      final wire = _wire();
+      final camera = _camera();
+      final feedback = _recorder();
+      await _pump(tester, wire);
+      await _open(tester, carton: false);
+
+      expect(find.byKey(CameraTemSessionDialog.muteKey), findsOneWidget);
+      expect(tester.getSize(find.byKey(CameraTemSessionDialog.muteKey)).shortestSide, greaterThanOrEqualTo(48));
+      await tester.tap(find.byKey(CameraTemSessionDialog.muteKey));
+      await tester.pump();
+
+      camera.add([_bagTem(15987101)[0]]);
+      await tester.pumpAndSettle();
+      expect(_progress(), startsWith('STEP 2/2 — move the phone to the bag symbol'));
+      await _read(tester, camera, [_bagTem(15987101)[1]]);
+      expect(_counter('13 / 18 bags'), findsOneWidget);
+      expect(_progress(), 'STEP 1/2 — scan the fields symbol');
+
+      expect(feedback.cues, isEmpty);
+    });
+
+    testWidgets('a screen reader gets a mute button with a tap action, and performing it mutes',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      final wire = _wire();
+      _camera();
+      _recorder();
+      await _pump(tester, wire);
+      await _open(tester, carton: false);
+
+      Icon icon() => tester.widget<Icon>(
+          find.descendant(of: find.byKey(CameraTemSessionDialog.muteKey), matching: find.byType(Icon)));
+
+      final node = tester.getSemantics(find.bySemanticsLabel('Mute scan sounds'));
+      expect(node, isSemantics(isButton: true, hasTapAction: true, label: 'Mute scan sounds'));
+      expect(icon().icon, Icons.volume_up);
+
+      tester.semantics.tap(find.semantics.byLabel('Mute scan sounds'));
+      await tester.pump();
+
+      expect(icon().icon, Icons.volume_off);
+      expect(find.bySemanticsLabel('Turn scan sounds on'), findsOneWidget);
+      handle.dispose();
+    });
   });
 
   group('the surface at the owner\'s tablet', () {
