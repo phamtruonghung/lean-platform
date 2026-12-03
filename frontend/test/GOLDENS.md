@@ -246,6 +246,14 @@ file also asserts, at text scale 1.3 and at both sizes, that nothing overflows a
 that the bar's rectangle and the cancel control's never intersect the preview's.
 No existing PNG changed.
 
+**Regenerated for the two-step tem capture (#665, ADR-0073).** Both
+`output_scan_session_800x1280.png` and `output_scan_session_1280x800.png` moved,
+and only in the progress line under the preview: `No code read yet.` became
+`STEP 1/2 — scan the fields symbol`, the step-named copy that replaces the old
+one-hold wording. The counter, the bar, the cancel control, the preview and the
+refusal sentence are pixel-for-pixel where they were, and the overflow and
+intersection assertions still pass at text scale 1.3. No other PNG changed.
+
 ## Fonts: what these goldens can and cannot see
 
 By default, `flutter_test` substitutes a solid placeholder box for every

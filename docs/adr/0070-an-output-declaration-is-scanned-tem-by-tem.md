@@ -133,6 +133,17 @@ its fields symbol plus either its identity symbol or the printed `S15986227`).
   WebAssembly) from the app itself — once, in parallel with opening the camera,
   and only for someone who declares output.
 
+## Amended by ADR-0073
+
+The **capture protocol** is amended; the rule is not. A tem is still both symbols,
+posted as `codes: [fields, identity]`, and `LABEL_INCOMPLETE`, the serial's global
+uniqueness and the carton rule (Decision 6) stand. What changes is that the camera
+no longer needs both symbols in one hold: it reads one, holds it for at most
+`TemCapture.holdWindow` (45 s), asks for the other, and hands the tem back as
+`[fields, identity]` whichever came first. Both symbols in one frame still finish
+in that frame. A torch button and a glare hint were added; the reader (1280 px,
+`GlobalHistogram`) is unchanged — see ADR-0073.
+
 ## Amended by ADR-0071
 
 Two rules of this ADR are amended; the rest — one scan is one tem, the two tables,
