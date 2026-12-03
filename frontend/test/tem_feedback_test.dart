@@ -1,4 +1,4 @@
-/// The cue a tem scan gives at each moment (ADR-0073, #667): one symbol held, one
+/// The cue a tem scan gives at each moment (#667): one symbol held, one
 /// tem read, a refusal or a hold that ran out. A recorder stands in for the
 /// speaker and the buzz; what is asserted is the exact list of cues one scan
 /// produced, because "one cue per moment" is the whole rule.

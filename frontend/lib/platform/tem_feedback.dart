@@ -1,7 +1,7 @@
 /// The sound and the buzz a tem scan gives back.
 ///
 /// A person holding a phone over a glossy bag looks at the label, not the screen,
-/// so each moment of a read has its own cue (ADR-0073): one short beep when a
+/// so each moment of a read has its own cue (#667): one short beep when a
 /// symbol is held, two rising notes when a whole tem is read, three when the
 /// carton's last bag closes it, and a low flat tone when a read is refused or its
 /// hold runs out. On the web a cue is a tone on a Web Audio context plus
