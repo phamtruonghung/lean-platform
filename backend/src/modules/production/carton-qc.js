@@ -20,6 +20,11 @@
  * `production_carton_qc_checks_live_unique` is the backstop for two requests
  * that both got past the look, and its violation is mapped to the same 409.
  *
+ * **The matrix and the lookup** (issue #671, Q1/Q2) are reads over the same
+ * tables: `listMatrix` answers one production day, with the still-open cartons of
+ * earlier days carried to the top; `lookupBySerial` turns one scanned identity
+ * code into a carton id and answers with `getCartonDetail`.
+ *
  * `getCartonDetail` takes the connection to read with and a carton id and is
  * exported for the lookup route (a scanned serial resolves to a carton id and
  * returns this same body).
@@ -27,6 +32,7 @@
 
 const { getPool, withActor } = require('../../platform/db');
 const { httpError, parseId } = require('./errors');
+const { parseLabelId } = require('./labels');
 
 const RESULTS = ['pass', 'fail'];
 
@@ -190,6 +196,164 @@ async function getCartonDetail(db, cartonId, { scannedBagId } = {}) {
   return detail;
 }
 
+// ---------------------------------------------------------------------------
+// The matrix.
+// ---------------------------------------------------------------------------
+
+const DATE_FORMAT = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+
+function readDate(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const parsed = typeof value === 'string' && DATE_FORMAT.test(value) ? new Date(`${value}T00:00:00Z`) : null;
+  // A real calendar day: Date accepts 2026-02-30 by rolling over, so compare back.
+  const ok = parsed !== null && !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  if (!ok) throw httpError(400, 'date must be a production date written YYYY-MM-DD', 'DATE_INVALID');
+  return value;
+}
+
+function readFilterId(value, name) {
+  if (value === undefined || value === null || value === '') return null;
+  const id = parseId(value);
+  if (id === null) throw httpError(400, `${name} must be a positive whole number`, 'FILTER_INVALID');
+  return id;
+}
+
+// The plant's today when no date was asked for. The Site's own time zone is
+// used (`plant_date`, as outputs.plantToday does), never the session's UTC
+// `CURRENT_DATE`. A Section filter names the Site outright; without one the
+// matrix spans Sites, so the Site that most recently opened a carton speaks for
+// the plant, and the first Site if nothing was ever opened.
+async function plantDay(sectionId) {
+  const { rows } = await getPool().query(
+    `SELECT to_char((now() AT TIME ZONE COALESCE(s.timezone, 'UTC'))::date, 'YYYY-MM-DD') AS today
+       FROM sites s
+      WHERE s.id = COALESCE(
+              (SELECT ou.site_id FROM org_units ou WHERE ou.id = $1::bigint),
+              (SELECT c.site_id FROM production_output_cartons c ORDER BY c.opened_at DESC, c.id DESC LIMIT 1),
+              (SELECT MIN(id) FROM sites))`,
+    [sectionId]
+  );
+  return rows[0] ? rows[0].today : new Date().toISOString().slice(0, 10);
+}
+
+// The matrix of one production day. Shape:
+//
+//   { date: 'YYYY-MM-DD',
+//     carryOver: [tile],     open cartons of EARLIER production dates, oldest first
+//     shifts: [{ shift: { id, name, startTime }, cartons: [tile] }] }
+//
+// `shift.id` is the shift definition, so a shift is one group across Sections;
+// groups run by start time, cartons inside by `opened_at`. A tile:
+//
+//   { id, productCode, batch, scannedBags, expectedBags, status: 'open'|'complete',
+//     openedAt, productionDate, shiftInstanceId, shift: { id, name, startTime },
+//     sectionId, sectionName, qc: null|'pass'|'fail', hasMeasurement }
+//
+// Cancelled cartons are not shown. `shiftId` (a shift definition) and
+// `sectionId` filter both lists; Section is a filter, not a gate.
+async function listMatrix({ date, shiftId, sectionId } = {}) {
+  const day = readDate(date);
+  const shiftFilter = readFilterId(shiftId, 'shiftId');
+  const sectionFilter = readFilterId(sectionId, 'sectionId');
+  const resolved = day ?? (await plantDay(sectionFilter));
+
+  const { rows } = await getPool().query(
+    `SELECT c.id, c.product_code, c.batch, c.scanned_bags, c.expected_bags, c.status, c.opened_at,
+            to_char(si.production_date, 'YYYY-MM-DD') AS production_date, si.id AS shift_instance_id,
+            sd.id AS shift_id, sd.name AS shift_name, to_char(sd.start_time, 'HH24:MI') AS shift_start,
+            ou.id AS section_id, ou.name AS section_name,
+            (SELECT k.result FROM production_carton_qc_checks k
+              WHERE k.carton_id = c.id AND k.cancelled_at IS NULL LIMIT 1) AS qc,
+            EXISTS (SELECT 1 FROM production_bag_measurements m
+                     WHERE m.carton_id = c.id AND m.cancelled_at IS NULL) AS has_measurement
+       FROM production_output_cartons c
+       JOIN shift_instances si ON si.id = c.shift_instance_id
+       JOIN shift_definitions sd ON sd.id = si.shift_definition_id
+       JOIN org_units ou ON ou.id = c.org_unit_id
+      WHERE c.status <> 'cancelled'
+        AND (si.production_date = $1::date OR (c.status = 'open' AND si.production_date < $1::date))
+        AND ($2::bigint IS NULL OR sd.id = $2::bigint)
+        AND ($3::bigint IS NULL OR c.org_unit_id = $3::bigint)
+      ORDER BY si.production_date, sd.start_time, sd.id, c.opened_at, c.id`,
+    [resolved, shiftFilter, sectionFilter]
+  );
+
+  const carryOver = [];
+  const groups = new Map();
+  for (const row of rows) {
+    const shift = { id: row.shift_id, name: row.shift_name, startTime: row.shift_start };
+    const tile = {
+      id: row.id,
+      productCode: row.product_code,
+      batch: row.batch,
+      scannedBags: row.scanned_bags,
+      expectedBags: row.expected_bags,
+      status: row.status,
+      openedAt: row.opened_at,
+      productionDate: row.production_date,
+      shiftInstanceId: row.shift_instance_id,
+      shift,
+      sectionId: row.section_id,
+      sectionName: row.section_name,
+      qc: row.qc ?? null,
+      hasMeasurement: row.has_measurement
+    };
+    if (row.production_date < resolved) {
+      carryOver.push(tile);
+    } else {
+      if (!groups.has(row.shift_id)) groups.set(row.shift_id, { shift, cartons: [] });
+      groups.get(row.shift_id).cartons.push(tile);
+    }
+  }
+  for (const entry of groups.values()) {
+    entry.cartons.sort((a, b) => new Date(a.openedAt) - new Date(b.openedAt) || Number(a.id) - Number(b.id));
+  }
+  return { date: resolved, carryOver, shifts: [...groups.values()] };
+}
+
+// ---------------------------------------------------------------------------
+// The lookup by one scan.
+// ---------------------------------------------------------------------------
+
+// The serial a scan names: the printed `S…` form and the `*description*serial*`
+// pair come out through labels.parseLabelId; a pair whose serial is not the
+// plain run of digits the plant prints is still read by its second field, and
+// anything else is taken as typed.
+function serialOfScan(raw) {
+  const text = typeof raw === 'string' ? raw.replace(/^\uFEFF/, '').trim() : '';
+  if (text === '') throw httpError(400, 'serial is required: scan the carton or bag tem', 'SERIAL_REQUIRED');
+  const label = parseLabelId(text);
+  if (label !== null) return label.id;
+  if (text.includes('*')) {
+    const parts = text.split('*').map((part) => part.trim()).filter((part) => part !== '');
+    if (parts.length === 2) return parts[1];
+  }
+  return text;
+}
+
+// One scanned identity code to the carton it belongs to: its own serial, or the
+// serial of a bag in it. A cancelled carton, or a cancelled bag, is refused with
+// the one `CARTON_CANCELLED` answer.
+async function lookupBySerial(db, raw) {
+  const serial = serialOfScan(raw);
+
+  const { rows: cartons } = await db.query(
+    'SELECT id FROM production_output_cartons WHERE label_id = $1 LIMIT 1',
+    [serial]
+  );
+  if (cartons[0]) return getCartonDetail(db, cartons[0].id);
+
+  const { rows: bags } = await db.query(
+    'SELECT id, carton_id, cancelled_at FROM production_output_bags WHERE label_id = $1 LIMIT 1',
+    [serial]
+  );
+  if (bags[0]) {
+    if (bags[0].cancelled_at !== null) throw cartonCancelled();
+    return getCartonDetail(db, bags[0].carton_id, { scannedBagId: bags[0].id });
+  }
+  throw httpError(404, 'No carton or bag was found with that serial', 'SERIAL_NOT_FOUND');
+}
+
 // Validates a confirmation's own fields and returns them normalised.
 function readCheck({ result, note } = {}) {
   if (!RESULTS.includes(result)) {
@@ -300,6 +464,8 @@ async function cancelCheck({ account, checkId, reason }) {
 
 module.exports = {
   getCartonDetail,
+  listMatrix,
+  lookupBySerial,
   recordCheck,
   cancelCheck,
   cartonNotFound,

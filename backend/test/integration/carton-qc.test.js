@@ -488,3 +488,243 @@ test('an Account without DISPLAY is refused the detail', async () => {
   assert.strictEqual(status, 403);
   assert.strictEqual(body.permission, 'PRD_CARTON_QC_DISPLAY');
 });
+
+// ---------------------------------------------------------------------------
+// The lookup by one scan.
+// ---------------------------------------------------------------------------
+
+async function serialOf(carton) {
+  const { rows: [row] } = await pool.query('SELECT label_id FROM production_output_cartons WHERE id = $1', [carton.id]);
+  return row.label_id;
+}
+
+const lookupPath = (serial) => `/carton-qc/lookup?serial=${encodeURIComponent(serial)}`;
+
+test('a lookup by the carton serial and by a bag serial open the same carton, the bag one naming the bag', async () => {
+  const carton = await insertCarton({ status: 'open' });
+  const bag = await insertBag(carton);
+
+  const byCarton = await get(viewer, lookupPath(await serialOf(carton)));
+  assert.strictEqual(byCarton.status, 200, JSON.stringify(byCarton.body));
+  assert.strictEqual(byCarton.body.carton.id, String(carton.id));
+  assert.strictEqual(byCarton.body.scannedBag, undefined);
+
+  const byBag = await get(viewer, lookupPath(bag.label_id));
+  assert.strictEqual(byBag.status, 200, JSON.stringify(byBag.body));
+  assert.strictEqual(byBag.body.carton.id, String(carton.id));
+  assert.strictEqual(byBag.body.scannedBag, String(bag.id));
+  assert.strictEqual(byBag.body.bags.length, 1);
+});
+
+test('a lookup reads the pair form and ignores surrounding whitespace', async () => {
+  const carton = await insertCarton({ status: 'open' });
+  const serial = await serialOf(carton);
+
+  const pair = await get(viewer, lookupPath(`*CX-40 X 30 X26*${serial}*`));
+  assert.strictEqual(pair.status, 200, JSON.stringify(pair.body));
+  assert.strictEqual(pair.body.carton.id, String(carton.id));
+
+  const padded = await get(viewer, lookupPath(`  ${serial}\n`));
+  assert.strictEqual(padded.status, 200, JSON.stringify(padded.body));
+  assert.strictEqual(padded.body.carton.id, String(carton.id));
+});
+
+test('a lookup of a missing or blank serial is 400', async () => {
+  assert.strictEqual((await get(viewer, '/carton-qc/lookup')).status, 400);
+  const blank = await get(viewer, lookupPath('   '));
+  assert.strictEqual(blank.status, 400);
+  assert.strictEqual(blank.body.code, 'SERIAL_REQUIRED');
+});
+
+test('a lookup of an unknown serial is 404 SERIAL_NOT_FOUND', async () => {
+  const { status, body } = await get(viewer, lookupPath('NOSUCH-SERIAL-0'));
+  assert.strictEqual(status, 404);
+  assert.strictEqual(body.code, 'SERIAL_NOT_FOUND');
+});
+
+test('a lookup of a cancelled carton, or of a bag of one, is refused 409 CARTON_CANCELLED', async () => {
+  const carton = await insertCarton({ status: 'cancelled' });
+  const bag = await insertBag(carton);
+
+  const byCarton = await get(viewer, lookupPath(await serialOf(carton)));
+  assert.strictEqual(byCarton.status, 409);
+  assert.strictEqual(byCarton.body.code, 'CARTON_CANCELLED');
+
+  const byBag = await get(viewer, lookupPath(bag.label_id));
+  assert.strictEqual(byBag.status, 409);
+  assert.strictEqual(byBag.body.code, 'CARTON_CANCELLED');
+});
+
+test('a lookup of a cancelled bag in a live carton is refused 409 CARTON_CANCELLED', async () => {
+  const carton = await insertCarton({ status: 'open' });
+  const bag = await insertBag(carton);
+  await pool.query(
+    `UPDATE production_output_bags SET cancelled_at = now(), cancelled_by_account_id = $2, cancel_reason = 'seed' WHERE id = $1`,
+    [bag.id, recorder.id]
+  );
+  const { status, body } = await get(viewer, lookupPath(bag.label_id));
+  assert.strictEqual(status, 409);
+  assert.strictEqual(body.code, 'CARTON_CANCELLED');
+});
+
+test('an Account without DISPLAY is refused the lookup and the matrix', async () => {
+  const lookup = await get(nobody, lookupPath('anything'));
+  assert.strictEqual(lookup.status, 403);
+  assert.strictEqual(lookup.body.permission, 'PRD_CARTON_QC_DISPLAY');
+  const matrix = await get(nobody, `/carton-qc/cartons?date=${PRODUCTION_DATE}`);
+  assert.strictEqual(matrix.status, 403);
+  assert.strictEqual(matrix.body.permission, 'PRD_CARTON_QC_DISPLAY');
+});
+
+// ---------------------------------------------------------------------------
+// The matrix.
+// ---------------------------------------------------------------------------
+
+// A day of its own in a Section of its own, so assertions are about these
+// cartons only, whatever else is in the scratch database.
+async function freshDay(date, { shifts = 1 } = {}) {
+  const ownSection = await insertSection(site.id, 'Matrix Section');
+  // The helper's shift hours are fixed and a Section cannot hold two shifts at
+  // once, so each further shift (a definition of its own) sits in a Section of its own.
+  const instances = [await insertShiftInstance(site.id, ownSection.id, date)];
+  const sections = [ownSection];
+  for (let i = 1; i < shifts; i += 1) {
+    const extra = await insertSection(site.id, 'Matrix Section');
+    sections.push(extra);
+    instances.push(await insertShiftInstance(site.id, extra.id, date));
+  }
+  return { section: ownSection, sections, instances };
+}
+
+async function inSection(ownSection, fn) {
+  const saved = section;
+  section = ownSection;
+  try {
+    return await fn();
+  } finally {
+    section = saved;
+  }
+}
+
+const tilesOf = (body) => [...body.carryOver, ...body.shifts.flatMap((entry) => entry.cartons)];
+const idsOf = (tiles) => tiles.map((tile) => tile.id);
+
+test('the matrix shows status, scanned/expected bags, qc and measurement on each tile and hides cancelled cartons', async () => {
+  const day = await freshDay('2026-07-01');
+  const [shift] = day.instances;
+  const { open, complete, passed, failed, measured, cancelled } = await inSection(day.section, async () => ({
+    open: await insertCarton({ shift, status: 'open', expectedBags: 4 }),
+    complete: await insertCarton({ shift, status: 'complete' }),
+    passed: await insertCarton({ shift, status: 'complete' }),
+    failed: await insertCarton({ shift, status: 'open' }),
+    measured: await insertCarton({ shift, status: 'complete' }),
+    cancelled: await insertCarton({ shift, status: 'cancelled' })
+  }));
+  await insertCheck(passed, { result: 'pass' });
+  await insertCheck(passed, { result: 'fail', note: 'old', cancelled: true });
+  await insertCheck(failed, { result: 'fail', note: 'torn' });
+  const bag = await insertBag(measured, { shift });
+  await insertMeasurement(measured, bag);
+  const bag2 = await insertBag(open, { shift });
+  await insertMeasurement(open, bag2);
+  await pool.query(`UPDATE production_bag_measurements SET status = 'cancelled', cancelled_at = now(), cancelled_by_account_id = $2, cancel_reason = 'seed' WHERE carton_id = $1`, [open.id, recorder.id]);
+
+  const { status, body } = await get(viewer, `/carton-qc/cartons?date=2026-07-01&sectionId=${day.section.id}`);
+  assert.strictEqual(status, 200, JSON.stringify(body));
+  assert.strictEqual(body.date, '2026-07-01');
+  const byId = new Map(tilesOf(body).map((tile) => [tile.id, tile]));
+
+  assert.strictEqual(byId.has(String(cancelled.id)), false);
+  const tile = (carton) => byId.get(String(carton.id));
+  assert.strictEqual(tile(open).status, 'open');
+  assert.strictEqual(tile(open).expectedBags, 4);
+  assert.strictEqual(tile(open).productCode, 'PLAS8NN005TU120');
+  assert.strictEqual(tile(open).batch, '095L-QC');
+  assert.strictEqual(tile(open).qc, null);
+  assert.strictEqual(tile(open).hasMeasurement, false);
+  assert.strictEqual(tile(complete).status, 'complete');
+  assert.strictEqual(tile(complete).scannedBags, 3);
+  assert.strictEqual(tile(passed).qc, 'pass');
+  assert.strictEqual(tile(failed).qc, 'fail');
+  assert.strictEqual(tile(measured).hasMeasurement, true);
+});
+
+test('an open carton from an earlier date is carried over to the top; a complete one is not shown', async () => {
+  const day = await freshDay('2026-07-02');
+  const old = await freshDay('2026-07-01');
+  const [today] = day.instances;
+  const [yesterday] = old.instances;
+  const { todays, staleOpen, staleDone } = await inSection(day.section, async () => ({
+    todays: await insertCarton({ shift: today, status: 'open', openedAt: '2026-07-02T01:00:00Z' }),
+    staleOpen: await inSection(old.section, () => insertCarton({ shift: yesterday, status: 'open', openedAt: '2026-07-01T01:00:00Z' })),
+    staleDone: await inSection(old.section, () => insertCarton({ shift: yesterday, status: 'complete', openedAt: '2026-07-01T02:00:00Z' }))
+  }));
+
+  const { status, body } = await get(viewer, `/carton-qc/cartons?date=2026-07-02`);
+  assert.strictEqual(status, 200, JSON.stringify(body));
+  assert.ok(idsOf(body.carryOver).includes(String(staleOpen.id)));
+  assert.strictEqual(idsOf(tilesOf(body)).includes(String(staleDone.id)), false);
+  const todaysTiles = body.shifts.flatMap((entry) => entry.cartons);
+  assert.ok(idsOf(todaysTiles).includes(String(todays.id)));
+  assert.strictEqual(idsOf(todaysTiles).includes(String(staleOpen.id)), false);
+  // carry-over comes first in reading order
+  assert.ok(Object.keys(body).indexOf('carryOver') < Object.keys(body).indexOf('shifts'));
+});
+
+test('the matrix groups cartons by shift and orders each group by opened_at', async () => {
+  const day = await freshDay('2026-07-03', { shifts: 2 });
+  const [first, second] = day.instances;
+  const { late, early, other } = {
+    late: await inSection(day.sections[0], () => insertCarton({ shift: first, openedAt: '2026-07-03T03:00:00Z' })),
+    early: await inSection(day.sections[0], () => insertCarton({ shift: first, openedAt: '2026-07-03T01:00:00Z' })),
+    other: await inSection(day.sections[1], () => insertCarton({ shift: second, openedAt: '2026-07-03T00:30:00Z' }))
+  };
+
+  const { body } = await get(viewer, '/carton-qc/cartons?date=2026-07-03');
+  const groupOf = (carton) => body.shifts.find((entry) => idsOf(entry.cartons).includes(String(carton.id)));
+  assert.strictEqual(groupOf(late), groupOf(early));
+  assert.notStrictEqual(groupOf(late), groupOf(other));
+  const mine = new Set([String(early.id), String(late.id)]);
+  assert.deepStrictEqual(idsOf(groupOf(late).cartons).filter((id) => mine.has(id)), [String(early.id), String(late.id)]);
+  assert.ok(groupOf(late).shift.name);
+});
+
+test('the matrix filters by section and by shift', async () => {
+  const dayA = await freshDay('2026-07-04');
+  const dayB = await freshDay('2026-07-04');
+  const a = await inSection(dayA.section, () => insertCarton({ shift: dayA.instances[0] }));
+  const b = await inSection(dayB.section, () => insertCarton({ shift: dayB.instances[0] }));
+
+  const all = await get(viewer, '/carton-qc/cartons?date=2026-07-04');
+  assert.ok(idsOf(tilesOf(all.body)).includes(String(a.id)));
+  assert.ok(idsOf(tilesOf(all.body)).includes(String(b.id)));
+
+  const bySection = await get(viewer, `/carton-qc/cartons?date=2026-07-04&sectionId=${dayA.section.id}`);
+  assert.deepStrictEqual(idsOf(tilesOf(bySection.body)), [String(a.id)]);
+
+  const { rows: [{ shift_definition_id: definitionId }] } = await pool.query(
+    'SELECT shift_definition_id FROM shift_instances WHERE id = $1', [dayB.instances[0].id]
+  );
+  const byShift = await get(viewer, `/carton-qc/cartons?date=2026-07-04&shiftId=${definitionId}`);
+  assert.deepStrictEqual(idsOf(tilesOf(byShift.body)), [String(b.id)]);
+});
+
+test('the matrix refuses a malformed date or filter with 400, and defaults the date to a plant day', async () => {
+  for (const query of ['date=tomorrow', 'date=2026-13-45', 'date=2026-07-04&sectionId=abc', 'date=2026-07-04&shiftId=0']) {
+    const { status, body } = await get(viewer, `/carton-qc/cartons?${query}`);
+    assert.strictEqual(status, 400, query);
+    assert.ok(body.code, query);
+  }
+  const { status, body } = await get(viewer, '/carton-qc/cartons');
+  assert.strictEqual(status, 200, JSON.stringify(body));
+  assert.match(body.date, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('an Account with DISPLAY but not RECORD reads the matrix and the lookup', async () => {
+  const carton = await insertCarton({ status: 'open' });
+  const matrix = await get(viewer, `/carton-qc/cartons?date=${PRODUCTION_DATE}`);
+  assert.strictEqual(matrix.status, 200, JSON.stringify(matrix.body));
+  assert.ok(idsOf(tilesOf(matrix.body)).includes(String(carton.id)));
+  const lookup = await get(viewer, lookupPath(await serialOf(carton)));
+  assert.strictEqual(lookup.status, 200);
+});
