@@ -49,6 +49,21 @@ const CHECK_COLUMNS = `
   k.cancelled_by_account_id, canceller.display_name AS cancelled_by_name, k.cancel_reason
 `;
 
+// The columns and joins `toMeasurement` reads, shared by the carton detail and
+// the bag-measurement service (and the later list).
+const MEASUREMENT_COLUMNS = `
+  m.id, m.bag_id, m.carton_id, m.overlap_mm, m.length_mm, m.result, m.note, m.measured_at,
+  m.measured_by_account_id, measurer.display_name AS measured_by_name, m.status,
+  m.cancelled_at, m.cancelled_by_account_id, canceller.display_name AS cancelled_by_name,
+  m.cancel_reason
+`;
+
+const MEASUREMENT_FROM = `
+  production_bag_measurements m
+  LEFT JOIN app_users measurer ON measurer.id = m.measured_by_account_id
+  LEFT JOIN app_users canceller ON canceller.id = m.cancelled_by_account_id
+`;
+
 const CHECK_FROM = `
   production_carton_qc_checks k
   LEFT JOIN app_users checker ON checker.id = k.checked_by_account_id
@@ -76,13 +91,29 @@ function toCheck(row) {
   };
 }
 
+const round1 = (value) => Math.round(value * 10) / 10;
+
+// min, max and average of a group of readings, each to one decimal (spec Q5).
+function statsOf(values) {
+  const sum = values.reduce((total, value) => total + value, 0);
+  return {
+    min: round1(Math.min(...values)),
+    max: round1(Math.max(...values)),
+    avg: round1(sum / values.length)
+  };
+}
+
 function toMeasurement(row) {
+  const overlapMm = row.overlap_mm.map(Number);
+  const lengthMm = row.length_mm.map(Number);
   return {
     id: row.id,
     bagId: row.bag_id,
     cartonId: row.carton_id,
-    overlapMm: row.overlap_mm.map(Number),
-    lengthMm: row.length_mm.map(Number),
+    overlapMm,
+    lengthMm,
+    overlapStats: statsOf(overlapMm),
+    lengthStats: statsOf(lengthMm),
     result: row.result,
     note: row.note ?? null,
     measuredAt: row.measured_at,
@@ -159,13 +190,7 @@ async function getCartonDetail(db, cartonId, { scannedBagId } = {}) {
   );
 
   const { rows: measurementRows } = await db.query(
-    `SELECT m.id, m.bag_id, m.carton_id, m.overlap_mm, m.length_mm, m.result, m.note, m.measured_at,
-            m.measured_by_account_id, measurer.display_name AS measured_by_name, m.status,
-            m.cancelled_at, m.cancelled_by_account_id, canceller.display_name AS cancelled_by_name,
-            m.cancel_reason
-       FROM production_bag_measurements m
-       LEFT JOIN app_users measurer ON measurer.id = m.measured_by_account_id
-       LEFT JOIN app_users canceller ON canceller.id = m.cancelled_by_account_id
+    `SELECT ${MEASUREMENT_COLUMNS} FROM ${MEASUREMENT_FROM}
       WHERE m.carton_id = $1
       ORDER BY m.measured_at, m.id`,
     [carton.id]
@@ -470,5 +495,9 @@ module.exports = {
   cancelCheck,
   cartonNotFound,
   cartonCancelled,
-  readReason
+  readReason,
+  serialOfScan,
+  toMeasurement,
+  MEASUREMENT_COLUMNS,
+  MEASUREMENT_FROM
 };
