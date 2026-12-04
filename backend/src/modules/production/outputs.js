@@ -857,6 +857,7 @@ module.exports = {
   listMine,
   summariseByEmployee,
   summaryCsv,
+  csvCell,
   DEFAULT_BAG_SIZE,
   DEFAULT_UOM,
   findSection,
