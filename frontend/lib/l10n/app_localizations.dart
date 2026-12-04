@@ -15526,6 +15526,30 @@ abstract class AppLocalizations {
   /// **'Change'**
   String get outputChangePerson;
 
+  /// Button on the output Screen that reveals the Employee picker, so a person can read another Employee's day.
+  ///
+  /// In en, this message translates to:
+  /// **'View someone else\'s day'**
+  String get outputViewSomeoneElse;
+
+  /// Says whose day the output Screen shows when it is not the signed-in person's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {name}\'s day'**
+  String outputShowingDayOf(String name);
+
+  /// Button that returns the output Screen from another Employee's day to the signed-in person's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to my day'**
+  String get outputBackToMyDay;
+
+  /// Line above the By person table when the server limited it to the people of some Org Units; the names are the server's.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing only the people in: {orgUnits}'**
+  String outputSummaryRestrictedTo(String orgUnits);
+
   /// Heading of the person's own cartons.
   ///
   /// In en, this message translates to:
@@ -15615,6 +15639,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That carton belongs to another Employee.'**
   String get outputErrorCartonOfAnotherEmployee;
+
+  /// Refusal OUTSIDE_GRANTED_ORG_UNITS.
+  ///
+  /// In en, this message translates to:
+  /// **'That person works outside the Org Units you may act in.'**
+  String get outputErrorOutsideReach;
 
   /// The Output screen's one primary action: opens the scan session on the carton's own tem.
   ///

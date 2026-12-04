@@ -70,14 +70,16 @@ class OutputDeclarationReloaded extends OutputDeclarationEvent {
   const OutputDeclarationReloaded();
 }
 
-/// An Account with no Employee link chose who it is working as.
+/// A person was chosen: who an Account with no Employee link works as, or whose
+/// day a linked Account (whose reach allows it) looks at.
 class OutputEmployeePicked extends OutputDeclarationEvent {
   const OutputEmployeePicked(this.employee);
 
   final OutputEmployee employee;
 }
 
-/// An Account with no Employee link wants to work as somebody else.
+/// An unlinked Account wants to work as somebody else; a linked one is done
+/// looking at somebody's day and goes back to its own.
 class OutputEmployeeCleared extends OutputDeclarationEvent {
   const OutputEmployeeCleared();
 }
@@ -212,7 +214,8 @@ class OutputDeclarationLoaded extends OutputDeclarationState {
   /// else the Site's today.
   final String? date;
 
-  /// Who an unlinked Account is working as; null until they pick.
+  /// Who an unlinked Account is working as (null until they pick), or whose day
+  /// a linked Account is looking at (null is its own).
   final OutputEmployee? employee;
 
   /// The person's day; null while an unlinked Account has not picked yet.
@@ -408,21 +411,30 @@ class OutputDeclarationBloc extends Bloc<OutputDeclarationEvent, OutputDeclarati
   }
 
   /// Reads the person's day into [base]. A refusal keeps nothing on screen but
-  /// its message — except the one the server gives when the link is not there.
-  Future<void> _read(Emitter<OutputDeclarationState> emit, OutputDeclarationLoaded base) async {
+  /// its message — except the one the server gives when the link is not there,
+  /// and except when [fallback] is given: a person was just named, the server
+  /// refused them (`OUTSIDE_GRANTED_ORG_UNITS`, ...), and the state before the
+  /// pick comes back with the server's own sentence on it. Answers whether the
+  /// day was read.
+  Future<bool> _read(
+    Emitter<OutputDeclarationState> emit,
+    OutputDeclarationLoaded base, {
+    OutputDeclarationLoaded? fallback,
+  }) async {
     final token = _auth.currentAccessToken;
     if (token == null) {
       emit(const OutputDeclarationUnavailable(message: signedOutMessage));
-      return;
+      return false;
     }
     try {
       final mine = await _api.fetchMyOutputs(
         token,
         date: base.date,
         orgUnitId: base.pinnedOrgUnitId,
-        employeeId: base.accountLinked ? null : base.employee?.id,
+        employeeId: base.employee?.id,
       );
       emit(base.copyWith(mine: mine));
+      return true;
     } on ProductionApiException catch (error) {
       if (error.code == 'EMPLOYEE_REQUIRED' && base.accountLinked) {
         // The Account has no Employee link whatever the client believed.
@@ -438,26 +450,52 @@ class OutputDeclarationBloc extends Bloc<OutputDeclarationEvent, OutputDeclarati
           pinnedShiftInstanceId: base.pinnedShiftInstanceId,
           date: base.date,
         ));
-        return;
+        return false;
+      }
+      if (fallback != null) {
+        emit(fallback.copyWith(refusal: error.message, refusalCode: error.code));
+        return false;
       }
       emit(OutputDeclarationUnavailable(message: error.message));
+      return false;
     }
   }
 
   Future<void> _onEmployeePicked(OutputEmployeePicked event, Emitter<OutputDeclarationState> emit) async {
     final current = state;
-    if (current is! OutputDeclarationLoaded || current.accountLinked) return;
+    if (current is! OutputDeclarationLoaded) return;
     emit(const OutputDeclarationLoading());
-    await _read(
+    final read = await _read(
       emit,
       current.copyWith(employee: event.employee, clearRefusal: true, clearCompleted: true, clearSummary: true),
+      fallback: current,
     );
-    if (_summaryWanted) add(OutputSummaryRequested(shiftInstanceId: current.summaryShiftInstanceId, keepShift: true));
+    if (read && _summaryWanted) {
+      add(OutputSummaryRequested(shiftInstanceId: current.summaryShiftInstanceId, keepShift: true));
+    }
   }
 
-  void _onEmployeeCleared(OutputEmployeeCleared event, Emitter<OutputDeclarationState> emit) {
+  Future<void> _onEmployeeCleared(OutputEmployeeCleared event, Emitter<OutputDeclarationState> emit) async {
     final current = state;
-    if (current is! OutputDeclarationLoaded || current.accountLinked) return;
+    if (current is! OutputDeclarationLoaded) return;
+    if (current.accountLinked) {
+      // Back to the Account's own day: the read names nobody.
+      emit(const OutputDeclarationLoading());
+      final read = await _read(
+        emit,
+        current.copyWith(
+          clearEmployee: true,
+          clearRefusal: true,
+          clearCompleted: true,
+          clearSummary: true,
+          clearCsv: true,
+        ),
+      );
+      if (read && _summaryWanted) {
+        add(OutputSummaryRequested(shiftInstanceId: current.summaryShiftInstanceId, keepShift: true));
+      }
+      return;
+    }
     emit(current.copyWith(
       clearEmployee: true,
       clearMine: true,
@@ -570,7 +608,7 @@ class OutputDeclarationBloc extends Bloc<OutputDeclarationEvent, OutputDeclarati
         token,
         date: current.date,
         orgUnitId: current.pinnedOrgUnitId,
-        employeeId: employeeId,
+        employeeId: current.employee?.id,
       );
       emit(current.copyWith(
         mine: mine,
@@ -619,7 +657,7 @@ class OutputDeclarationBloc extends Bloc<OutputDeclarationEvent, OutputDeclarati
         token,
         date: current.date,
         orgUnitId: current.pinnedOrgUnitId,
-        employeeId: current.accountLinked ? null : current.employee?.id,
+        employeeId: current.employee?.id,
       );
       emit(current.copyWith(mine: mine, isMutating: false, clearSummary: true));
     } on ProductionApiException catch (error) {

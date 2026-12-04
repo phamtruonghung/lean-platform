@@ -9266,6 +9266,22 @@ class AppLocalizationsVi extends AppLocalizations {
   String get outputChangePerson => 'Đổi người';
 
   @override
+  String get outputViewSomeoneElse => 'Xem sản lượng người khác';
+
+  @override
+  String outputShowingDayOf(String name) {
+    return 'Đang xem sản lượng của $name';
+  }
+
+  @override
+  String get outputBackToMyDay => 'Về sản lượng của tôi';
+
+  @override
+  String outputSummaryRestrictedTo(String orgUnits) {
+    return 'Chỉ hiển thị nhân viên thuộc: $orgUnits';
+  }
+
+  @override
   String get outputMyCartons => 'Thùng của tôi';
 
   @override
@@ -9319,6 +9335,10 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get outputErrorCartonOfAnotherEmployee =>
       'Thùng này thuộc về nhân viên khác.';
+
+  @override
+  String get outputErrorOutsideReach =>
+      'Người này làm việc ngoài các Đơn vị tổ chức bạn được phép thao tác.';
 
   @override
   String get outputDeclarationStartCarton => 'Bắt đầu quét thùng';
