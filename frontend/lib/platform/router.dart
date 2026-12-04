@@ -176,6 +176,13 @@ import '../quality/quality_api.dart';
 import '../safety/body_parts_bloc.dart';
 import '../safety/body_parts_screen.dart';
 import '../safety/incident_classify_dialog.dart';
+import '../production/production.dart' show
+    CartonQcDetailBloc,
+    CartonQcDetailScreen,
+    CartonQcDetailStarted,
+    CartonQcMatrixBloc,
+    CartonQcMatrixScreen,
+    CartonQcMatrixStarted;
 import '../production/handover_acknowledge_dialog.dart';
 import '../production/output_declaration_bloc.dart';
 import '../production/output_declaration_screen.dart';
@@ -415,6 +422,12 @@ abstract final class Routes {
   /// running now; `?orgUnitId=`, `?shiftInstanceId=` and `?date=` pin them.
   static const String outputs = '/production/outputs';
 
+  /// The carton QC check (issue #673): the matrix of cartons, filed under
+  /// Quality. One carton's detail is a child address, `/production/carton-qc/
+  /// cartons/:cartonId`, reached from a tile or from a scanned code.
+  static const String cartonQc = '/production/carton-qc';
+  static String cartonQcCarton(String cartonId) => '$cartonQc/cartons/$cartonId';
+
   /// The KPI Module's Destinations (ADR-0055): the catalogue, and the daily
   /// KPI Review. One KPI's Targets are reached from a catalogue row and are not
   /// a Destination of their own — they need a `kpiId`. `selectedDestinationPath`
@@ -626,6 +639,8 @@ const Map<String, String> _screenTitles = <String, String>{
   '/production/sections/:orgUnitId/board': 'Shift handovers',
   '/production/sections/:orgUnitId/handover/:shiftInstanceId': 'Shift handover',
   '/production/outputs': 'Output',
+  '/production/carton-qc': 'Carton QC check',
+  '/production/carton-qc/cartons/:cartonId': 'Carton QC detail',
   '/production/sections/:orgUnitId/outputs/:shiftInstanceId': 'Output declaration',
   '/safety/incidents': 'Safety incidents',
   '/safety/incidents/:id': 'Safety incident',
@@ -716,6 +731,8 @@ String? _translatedScreenTitle(AppLocalizations l10n, String path) => switch (pa
       '/production/sections/:orgUnitId/board' => l10n.navShiftHandovers,
       '/production/sections/:orgUnitId/handover/:shiftInstanceId' => l10n.titleShiftHandover,
       '/production/outputs' => l10n.navOutput,
+      '/production/carton-qc' => l10n.navCartonQc,
+      '/production/carton-qc/cartons/:cartonId' => l10n.titleCartonQcDetail,
       '/production/sections/:orgUnitId/outputs/:shiftInstanceId' => l10n.titleOutputDeclaration,
       '/safety/incidents' => l10n.titleSafetyIncidents,
       '/safety/incidents/:id' => l10n.titleSafetyIncident,
@@ -2576,6 +2593,53 @@ GoRouter buildRouter({required AccountBloc accountBloc, String? initialLocation}
                     date: date,
                   )),
                 child: const OutputDeclarationScreen(),
+              );
+            },
+          ),
+          // The carton QC check (issue #673): the matrix of cartons and, one
+          // level down, one carton's detail. Opened by `PRD_CARTON_QC_DISPLAY`;
+          // an Account whose `/me` carried no codes at all is an older server,
+          // and the sidebar's role fallback decides then, so the address stays
+          // open and the server's own gate answers. The detail is told whether
+          // the Account may record (`PRD_CARTON_QC_RECORD`).
+          GoRoute(
+            path: Routes.cartonQc,
+            builder: (context, state) {
+              final account = context.watch<AccountBloc>().state;
+              if (account is! AccountApproved) return const AccessDeniedScreen();
+              final held = account.account.permissions;
+              if (held.isNotEmpty && !held.contains(destinationPermissions[Routes.cartonQc])) {
+                return const AccessDeniedScreen();
+              }
+              return BlocProvider<CartonQcMatrixBloc>(
+                create: (context) => CartonQcMatrixBloc(
+                  productionApi: context.read<ProductionApi>(),
+                  authGateway: context.read<AuthGateway>(),
+                )..add(const CartonQcMatrixStarted()),
+                child: const CartonQcMatrixScreen(),
+              );
+            },
+          ),
+          GoRoute(
+            path: '${Routes.cartonQc}/cartons/:cartonId',
+            builder: (context, state) {
+              final account = context.watch<AccountBloc>().state;
+              if (account is! AccountApproved) return const AccessDeniedScreen();
+              final held = account.account.permissions;
+              if (held.isNotEmpty && !held.contains(destinationPermissions[Routes.cartonQc])) {
+                return const AccessDeniedScreen();
+              }
+              final cartonId = state.pathParameters['cartonId']!;
+              return BlocProvider<CartonQcDetailBloc>(
+                key: ValueKey<String>('carton-qc|$cartonId'),
+                create: (context) => CartonQcDetailBloc(
+                  productionApi: context.read<ProductionApi>(),
+                  authGateway: context.read<AuthGateway>(),
+                )..add(CartonQcDetailStarted(cartonId: cartonId)),
+                child: CartonQcDetailScreen(
+                  cartonId: cartonId,
+                  mayRecord: held.isEmpty || held.contains(cartonQcRecordPermission),
+                ),
               );
             },
           ),

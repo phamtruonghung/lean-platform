@@ -120,6 +120,10 @@ const _pages = <_Page>[
   // own inset.
   _Page('/production/outputs?orgUnitId=30&shiftInstanceId=500&date=2026-05-05',
       'lib/production/output_declaration_screen.dart', 'Output', '2026-05-05 ·'),
+  // The carton QC matrix (issue #673): its title in the `AppPageHeader`, then
+  // the filters, the scan field and the tiles at the frame's own inset. It
+  // writes no description and its tiles are not cards.
+  _Page('/production/carton-qc', 'lib/production/carton_qc_screen.dart', 'Carton QC check', ''),
   // The KPI Module's three Screens (ADR-0055). Reached from Insights and from a
   // catalogue row; each sets its title and rows in the usual frame. The Review's
   // title names its day, which is the fixture's `review_date`, and the Targets'
@@ -274,6 +278,8 @@ const _excluded = <String, String>{
       "its title is the Employee's own name, not a page heading",
   'lib/maintenance/work_order_detail_screen.dart':
       "its title is the Work order's own number, not a page heading",
+  'lib/production/carton_qc_detail_screen.dart':
+      "its title is the carton's own product code and batch, not a page heading",
   'lib/maintenance/store_stock_screen.dart':
       "its title is the Store's own name, not a page heading",
   'lib/maintenance/floor_screen.dart': 'no page frame: a floor surface, not a page',
@@ -482,6 +488,9 @@ FakeWire _wire() => FakeWire(
       // Output (issue #644) reads the signed-in person's own day, so the Account
       // is linked to an Employee and the page is the populated one, not the picker.
       selfEmployeeId: '7',
+      cartonQcMatrix: cartonQcMatrixJson(shifts: [
+        cartonQcShiftGroupJson([cartonQcTileJson('1')]),
+      ]),
       outputsMine: outputsMineJson(
         shift: outputShiftJson('500'),
         cartons: [

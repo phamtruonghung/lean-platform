@@ -311,6 +311,20 @@ FakeWire _wire() => FakeWire(
       // Output (issue #644) reads the signed-in person's own day, so the Account
       // is linked to an Employee and the page is the populated one, not the picker.
       selfEmployeeId: '7',
+      // The carton QC check (issue #673): one tile of each colour, the lookup's
+      // own carton, and a carton's detail.
+      cartonQcMatrix: cartonQcMatrixJson(
+        carryOver: [cartonQcTileJson('9', productionDate: '2026-06-07')],
+        shifts: [
+          cartonQcShiftGroupJson([
+            cartonQcTileJson('1'),
+            cartonQcTileJson('2', status: 'complete', scannedBags: 18),
+            cartonQcTileJson('3', status: 'complete', scannedBags: 18, qc: 'pass', hasMeasurement: true),
+            cartonQcTileJson('4', qc: 'fail'),
+          ]),
+        ],
+      ),
+      cartonQcDetails: {'1': cartonQcDetailJson('1')},
       outputsMine: outputsMineJson(
         shift: outputShiftJson('500'),
         cartons: [
@@ -433,6 +447,10 @@ final List<_Screen> _screens = [
       route: '/production/sections/30/handover/500?date=2026-05-05'),
   const _Screen('OutputDeclarationScreen', 'lib/production/output_declaration_screen.dart',
       route: '/production/outputs?orgUnitId=30&shiftInstanceId=500&date=2026-05-05'),
+  const _Screen('CartonQcMatrixScreen', 'lib/production/carton_qc_screen.dart',
+      route: '/production/carton-qc'),
+  const _Screen('CartonQcDetailScreen', 'lib/production/carton_qc_detail_screen.dart',
+      route: '/production/carton-qc/cartons/1'),
   const _Screen('KpiCatalogueScreen', 'lib/kpi/kpi_catalogue_screen.dart', route: '/kpi'),
   const _Screen('KpiReviewScreen', 'lib/kpi/kpi_review_screen.dart', route: '/kpi/review'),
   const _Screen('KpiTargetsScreen', 'lib/kpi/kpi_targets_screen.dart', route: '/kpi/1/targets'),

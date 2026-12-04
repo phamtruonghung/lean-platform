@@ -9410,4 +9410,237 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get outputCartonCancelSupervisorOnly =>
       'Chỉ giám sát có quyền sửa ở Bộ phận này mới hủy được thùng. Hãy báo giám sát của bạn.';
+
+  @override
+  String get navCartonQc => 'Kiểm tra thùng (QC)';
+
+  @override
+  String get titleCartonQcDetail => 'Chi tiết thùng (QC)';
+
+  @override
+  String get cartonQcTitle => 'Kiểm tra thùng (QC)';
+
+  @override
+  String get cartonQcUnavailable => 'Không đọc được danh sách thùng';
+
+  @override
+  String get cartonQcDay => 'Ngày sản xuất';
+
+  @override
+  String get cartonQcShift => 'Ca';
+
+  @override
+  String get cartonQcAllShifts => 'Tất cả các ca';
+
+  @override
+  String get cartonQcSection => 'Bộ phận';
+
+  @override
+  String get cartonQcAllSections => 'Tất cả bộ phận';
+
+  @override
+  String get cartonQcCarryOver => 'Còn mở từ các ngày trước';
+
+  @override
+  String cartonQcShiftHeading(String name, String start) {
+    return '$name · $start';
+  }
+
+  @override
+  String get cartonQcEmptyTitle => 'Chưa có thùng';
+
+  @override
+  String get cartonQcEmptyBody =>
+      'Không có thùng nào được mở trong ngày này theo bộ lọc đã chọn.';
+
+  @override
+  String get cartonQcScanLabel => 'Quét tem';
+
+  @override
+  String get cartonQcScanHelper =>
+      'Một mã trên thùng, hoặc trên bất kỳ bao nào trong thùng, sẽ mở thùng đó.';
+
+  @override
+  String get cartonQcSerialNotFound =>
+      'Không có thùng hoặc bao nào mang số serial này.';
+
+  @override
+  String get cartonQcCartonCancelled =>
+      'Thùng này đã bị hủy nên không thể kiểm tra.';
+
+  @override
+  String cartonQcTileBatch(String batch) {
+    return 'Lô $batch';
+  }
+
+  @override
+  String cartonQcTileBags(int scanned, int expected) {
+    return '$scanned/$expected bao';
+  }
+
+  @override
+  String get cartonQcTileRuler => 'Có phiếu đo bao';
+
+  @override
+  String get cartonQcStatusOpen => 'Đang mở';
+
+  @override
+  String get cartonQcStatusComplete => 'Đủ bao';
+
+  @override
+  String get cartonQcStatusCancelled => 'Đã hủy';
+
+  @override
+  String get cartonQcResultPass => 'Đạt';
+
+  @override
+  String get cartonQcResultFail => 'Không đạt';
+
+  @override
+  String get cartonQcCheckStatusLive => 'Đang hiệu lực';
+
+  @override
+  String get cartonQcCheckStatusCancelled => 'Đã hủy';
+
+  @override
+  String get cartonQcDetailUnavailable => 'Không đọc được thùng';
+
+  @override
+  String get cartonQcDetailBack => 'Quay lại danh sách thùng';
+
+  @override
+  String get cartonQcHeaderProduct => 'Mã hàng';
+
+  @override
+  String get cartonQcHeaderBatch => 'Lô';
+
+  @override
+  String get cartonQcHeaderQuantity => 'Số lượng khai báo';
+
+  @override
+  String get cartonQcHeaderBags => 'Bao';
+
+  @override
+  String get cartonQcHeaderStatus => 'Trạng thái';
+
+  @override
+  String get cartonQcHeaderOpenedBy => 'Mở bởi';
+
+  @override
+  String get cartonQcHeaderOpenedAt => 'Mở lúc';
+
+  @override
+  String get cartonQcHeaderCompletedAt => 'Đủ bao lúc';
+
+  @override
+  String get cartonQcBagsTitle => 'Các bao';
+
+  @override
+  String get cartonQcBagSerial => 'Số serial';
+
+  @override
+  String get cartonQcBagQuantity => 'Số lượng';
+
+  @override
+  String get cartonQcBagScannedBy => 'Quét bởi';
+
+  @override
+  String get cartonQcBagScannedAt => 'Quét lúc';
+
+  @override
+  String get cartonQcBagCredited => 'Ghi cho';
+
+  @override
+  String get cartonQcBagScannedMark => 'Bao bạn vừa quét';
+
+  @override
+  String get cartonQcChecksTitle => 'Xác nhận QC';
+
+  @override
+  String get cartonQcNoChecks => 'Chưa có xác nhận QC nào cho thùng này.';
+
+  @override
+  String cartonQcCheckBy(String name, String time) {
+    return '$name · $time';
+  }
+
+  @override
+  String cartonQcCheckNote(String note) {
+    return 'Ghi chú: $note';
+  }
+
+  @override
+  String cartonQcCheckCancelledBy(String name, String time, String reason) {
+    return 'Đã hủy bởi $name lúc $time · $reason';
+  }
+
+  @override
+  String get cartonQcRecordPass => 'Xác nhận Đạt';
+
+  @override
+  String get cartonQcRecordFail => 'Xác nhận Không đạt';
+
+  @override
+  String get cartonQcCancelCheck => 'Hủy xác nhận';
+
+  @override
+  String get cartonQcReasonNotComplete => 'Thùng chưa đủ bao.';
+
+  @override
+  String get cartonQcReasonCancelFirst => 'Hãy hủy xác nhận hiện tại trước.';
+
+  @override
+  String get cartonQcReasonNoPermission =>
+      'Bạn không có quyền ghi xác nhận QC.';
+
+  @override
+  String get cartonQcPassDialogTitle => 'Xác nhận thùng này Đạt?';
+
+  @override
+  String cartonQcPassDialogBody(int scanned, int expected) {
+    return 'Xác nhận đủ $scanned/$expected bao. Bạn có thể hủy xác nhận sau này kèm lý do.';
+  }
+
+  @override
+  String get cartonQcPassNoteLabel => 'Ghi chú (không bắt buộc)';
+
+  @override
+  String get cartonQcFailDialogTitle => 'Xác nhận thùng này Không đạt?';
+
+  @override
+  String get cartonQcFailNoteLabel => 'Vì sao Không đạt';
+
+  @override
+  String get cartonQcFailNoteRequired => 'Không đạt cần ghi chú nêu lý do.';
+
+  @override
+  String get cartonQcCancelDialogTitle => 'Hủy xác nhận QC này?';
+
+  @override
+  String get cartonQcCancelDialogBody =>
+      'Xác nhận vẫn được giữ lại, đánh dấu đã hủy, kèm lý do của bạn.';
+
+  @override
+  String get cartonQcCancelReasonLabel => 'Lý do (3 đến 200 ký tự)';
+
+  @override
+  String get cartonQcCancelReasonInvalid => 'Hãy nêu lý do từ 3 đến 200 ký tự.';
+
+  @override
+  String get cartonQcConfirmAction => 'Xác nhận';
+
+  @override
+  String get cartonQcKeepAction => 'Giữ nguyên';
+
+  @override
+  String get cartonQcErrorNotComplete =>
+      'Chỉ xác nhận Đạt khi đã quét đủ các bao của thùng.';
+
+  @override
+  String get cartonQcErrorCheckAlreadyLive =>
+      'Thùng này đã có xác nhận QC đang hiệu lực: hãy hủy nó trước khi ghi xác nhận khác.';
+
+  @override
+  String get cartonQcErrorCheckAlreadyCancelled =>
+      'Xác nhận QC này đã bị hủy trước đó.';
 }

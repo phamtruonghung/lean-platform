@@ -709,6 +709,19 @@ const List<Destination> platformDestinations = [
     path: Routes.outputs,
     group: DestinationGroupNames.production,
   ),
+  // The carton QC check (issue #673, spec D1): one tile per carton, so a QC
+  // inspector sees the unfinished ones at a glance and confirms a carton's count
+  // from its tem. The data is Production's (cartons and bags); the Destination is
+  // Quality's, because the person who uses it is the Quality Inspector. Its door
+  // is `PRD_CARTON_QC_DISPLAY`, held by the inspector, team leader, manager and
+  // administrator roles and not by the standard or operator role, so no `roles`
+  // set is given: the permission table below decides.
+  Destination(
+    label: 'Carton QC check',
+    icon: Icons.inventory_outlined,
+    path: Routes.cartonQc,
+    group: DestinationGroupNames.quality,
+  ),
   // Approvals and Accounts administer the Platform itself — who may sign in,
   // and what they may reach — rather than the plant's workforce, so they sit
   // under Administration rather than People (#100, ADR-0020).
@@ -796,10 +809,17 @@ const Map<String, String> destinationPermissions = {
   Routes.bodyParts: 'SAF_BODY_PARTS_MAINTAIN',
   Routes.production: 'PRD_HANDOVER_DISPLAY',
   Routes.outputs: 'PRD_OUTPUT_DISPLAY',
+  Routes.cartonQc: 'PRD_CARTON_QC_DISPLAY',
   Routes.approvals: 'ADM_APPROVALS_DISPLAY',
   Routes.accounts: 'ADM_ACCOUNTS_DISPLAY',
   Routes.roles: rolesPermission,
 };
+
+/// The code that lets a person confirm a carton Đạt or Không đạt and cancel a
+/// confirmation (issue #673, spec D2). The detail Screen reads it to disable the
+/// buttons with a named reason; the backend's `PRD_CARTON_QC_RECORD` is the
+/// string it must match.
+const String cartonQcRecordPermission = 'PRD_CARTON_QC_RECORD';
 
 /// The code that opens the Roles Screen (issue #492).
 ///

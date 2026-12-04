@@ -66,6 +66,7 @@ String destinationLabel(AppLocalizations l10n, Destination destination) =>
       Routes.bodyParts => l10n.navBodyParts,
       Routes.production => l10n.navShiftHandovers,
       Routes.outputs => l10n.navOutput,
+      Routes.cartonQc => l10n.navCartonQc,
       Routes.approvals => l10n.navApprovals,
       Routes.accounts => l10n.navAccounts,
       Routes.roles => l10n.navRoles,
