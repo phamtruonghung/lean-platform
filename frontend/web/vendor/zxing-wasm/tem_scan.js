@@ -116,7 +116,7 @@
       video.setAttribute('playsinline', '');
       video.muted = true;
       video.autoplay = true;
-      video.style.cssText = 'width:100%;height:100%;object-fit:cover;background:#000;';
+      video.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;';
       host.textContent = '';
       host.appendChild(video);
       canvas = document.createElement('canvas');

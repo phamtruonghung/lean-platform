@@ -64,12 +64,18 @@ Future<TemCamera?> openTemCamera({
     return null;
   }
 
+  // One host and one view type per opened camera: a platform view that is
+  // reused across dialogs keeps a stale element, and the host clips its own
+  // `<video>` so it cannot paint outside the slot.
   final host = web.HTMLDivElement()
+    ..style.position = 'relative'
     ..style.width = '100%'
     ..style.height = '100%'
+    ..style.overflow = 'hidden'
+    ..style.setProperty('contain', 'paint')
     ..style.backgroundColor = '#000';
-  _host = host;
-  _ensureViewType();
+  final viewType = 'lean-tem-camera-${_opened++}';
+  ui_web.platformViewRegistry.registerViewFactory(viewType, (int _) => host);
 
   final _OpenResult result;
   try {
@@ -83,25 +89,13 @@ Future<TemCamera?> openTemCamera({
     return null;
   }
 
-  final camera = _WebTemCamera();
+  final camera = _WebTemCamera(viewType);
   camera.start(onRead);
   return camera;
 }
 
-/// The host the camera's `<video>` is appended to, for the one platform view
-/// this page registers. Only one tem dialog is open at a time.
-web.HTMLDivElement? _host;
-const String _viewType = 'lean-tem-camera';
-bool _viewRegistered = false;
-
-void _ensureViewType() {
-  if (_viewRegistered) return;
-  _viewRegistered = true;
-  ui_web.platformViewRegistry.registerViewFactory(
-    _viewType,
-    (int _) => _host ?? web.HTMLDivElement(),
-  );
-}
+/// How many cameras this page has opened; numbers each one's view type.
+int _opened = 0;
 
 Future<void>? _scriptLoading;
 
@@ -143,7 +137,9 @@ Future<void> _insertScript() {
 }
 
 class _WebTemCamera implements TemCamera {
-  _WebTemCamera();
+  _WebTemCamera(this._viewType);
+
+  final String _viewType;
 
   Timer? _timer;
   TemCodesListener? _onRead;
@@ -175,7 +171,7 @@ class _WebTemCamera implements TemCamera {
   }
 
   @override
-  Widget get view => const HtmlElementView(viewType: _viewType);
+  Widget get view => HtmlElementView(viewType: _viewType);
 
   /// One attempt every 250 ms: the reader costs tens of milliseconds a frame,
   /// and a person holding a tem still does not need a video-rate decode.

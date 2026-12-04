@@ -139,6 +139,14 @@ class AppCameraScan {
   /// them. `null` in the app — nothing in the app assigns to it.
   static TemFeedback Function()? feedbackFactory;
 
+  /// The camera a test opens instead of [openTemCamera] (and treats as
+  /// supported), so it can give the dialogs a preview of its own. `null` in the
+  /// app — nothing in the app assigns to it.
+  static Future<TemCamera?> Function({
+    required TemCodesListener onRead,
+    required TemCameraFailure onFailure,
+  })? cameraFactory;
+
   /// Opens a full-screen scan session and completes when it closes — because the
   /// host said the carton is complete, or because the person pressed `Hủy quét`.
   /// [submit] is awaited once per whole tem; see [TemSessionSubmit].
@@ -463,7 +471,9 @@ Widget _withTorch({
   return Stack(
     fit: StackFit.expand,
     children: [
-      preview,
+      // A web camera is a platform view whose `<video>` can paint outside its
+      // slot; the clip keeps it inside the preview box, off the bar and footer.
+      ClipRect(child: preview),
       Positioned(
         right: Spacing.xs,
         bottom: Spacing.xs,
@@ -660,7 +670,7 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
       _refusal = refusal;
       return;
     }
-    if (temCameraSupported) {
+    if (AppCameraScan.cameraFactory != null || temCameraSupported) {
       _open();
       return;
     }
@@ -678,7 +688,7 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
   }
 
   Future<void> _open() async {
-    final camera = await openTemCamera(
+    final camera = await (AppCameraScan.cameraFactory ?? openTemCamera)(
       onRead: _collect,
       onFailure: (code) {
         if (mounted && !_returned) setState(() => _refusal = _refusalFrom(code));
@@ -1040,7 +1050,7 @@ class _CameraTemSessionDialogState extends State<CameraTemSessionDialog> {
       _cameraRefusal = refusal;
       return;
     }
-    if (temCameraSupported) {
+    if (AppCameraScan.cameraFactory != null || temCameraSupported) {
       _open();
       return;
     }
@@ -1053,7 +1063,7 @@ class _CameraTemSessionDialogState extends State<CameraTemSessionDialog> {
   }
 
   Future<void> _open() async {
-    final camera = await openTemCamera(
+    final camera = await (AppCameraScan.cameraFactory ?? openTemCamera)(
       onRead: _collect,
       onFailure: (code) {
         if (mounted && !_closed) setState(() => _cameraRefusal = _CameraPairRefusal.from(code));
