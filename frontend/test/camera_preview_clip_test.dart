@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_platform/platform/tem_camera.dart';
 import 'package:lean_platform/theme.dart';
 import 'package:lean_platform/widgets/app_camera_scan.dart';
+import 'package:lean_platform/widgets/app_dialog.dart';
 
 import 'harness.dart' show loadAppFonts;
 import 'tem_feedback_recorder.dart';
@@ -55,7 +56,8 @@ TemCodesListener Function() _installCamera() {
   return () => listener!;
 }
 
-Future<void> _mount(WidgetTester tester, Size size, double textScale, Widget Function(BuildContext) dialog) async {
+Future<void> _mount(WidgetTester tester, Size size, double textScale, Widget Function(BuildContext) dialog,
+    {bool settle = true}) async {
   tester.view.devicePixelRatio = 1.5;
   tester.view.physicalSize = size * 1.5;
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
@@ -79,12 +81,30 @@ Future<void> _mount(WidgetTester tester, Size size, double textScale, Widget Fun
     ),
   );
   await tester.tap(find.byKey(const ValueKey<String>('open')));
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    // A real `MobileScanner` holds streams a widget test cannot settle; drive
+    // the clock by hand instead.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+  }
 }
 
 /// The view sits under a `ClipRect` that is exactly [preview] and nothing larger.
 void _expectClippedTo(WidgetTester tester, Rect preview) {
   final clips = find.ancestor(of: find.byKey(_viewKey), matching: find.byType(ClipRect));
+  expect(clips, findsWidgets);
+  expect(
+    [for (final clip in clips.evaluate()) tester.getRect(find.byElementPredicate((e) => e == clip))],
+    contains(preview),
+  );
+}
+
+/// A `ClipRect` inside the preview box [previewKey] that is exactly [preview]:
+/// the video may paint edge to edge of that box and not one pixel beyond it.
+void _expectPreviewClippedTo(WidgetTester tester, Key previewKey, Rect preview) {
+  final clips = find.descendant(of: find.byKey(previewKey), matching: find.byType(ClipRect));
   expect(clips, findsWidgets);
   expect(
     [for (final clip in clips.evaluate()) tester.getRect(find.byElementPredicate((e) => e == clip))],
@@ -135,4 +155,27 @@ void main() {
     expect(view, preview);
     _expectClippedTo(tester, preview);
   });
+
+  // The generic "Scan a code" dialog every picker opens. Its preview is a
+  // `MobileScanner` platform view too on the web, and it was the one surface
+  // #686 did not clip. There is no fake view here (the dialog builds the
+  // package's scanner, not `AppCameraScan.cameraFactory`), so what is pinned is
+  // the container: a `ClipRect` that is exactly the preview box.
+  for (final (name, size, scale) in [
+    ('1280x800 at 1.0', const Size(1280, 800), 1.0),
+    ('800x1280 at 2.0', const Size(800, 1280), 2.0),
+  ]) {
+    testWidgets('the scan dialog camera is clipped to its preview box: $name', (tester) async {
+      await _mount(tester, size, scale, (_) => const CameraScanDialog(), settle: false);
+
+      final preview = tester.getRect(find.byKey(CameraScanDialog.previewKey));
+      expect(preview.height, 280);
+      _expectPreviewClippedTo(tester, CameraScanDialog.previewKey, preview);
+      // The clip is the preview's own rectangle, not the dialog's: the box the
+      // person sees is the box the video may paint in, edge to edge.
+      final dialog = tester.getRect(find.byType(AppDialog));
+      expect(dialog.contains(preview.topLeft), isTrue);
+      expect(dialog.contains(preview.bottomRight - const Offset(0.01, 0.01)), isTrue);
+    });
+  }
 }
