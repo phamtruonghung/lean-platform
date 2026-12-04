@@ -25,7 +25,7 @@ enum CartonQcTileKind {
   /// Confirmed Đạt: blue, with a tick.
   pass(StatusTone.info),
 
-  /// Confirmed Không đạt: an amber outline with a cross, so it cannot be read
+  /// Confirmed Không đạt: an amber fill and outline with a cross, so it cannot be read
   /// as "not yet full".
   fail(StatusTone.warning);
 
@@ -43,7 +43,7 @@ enum CartonQcTileKind {
         fail => cartonQcFail,
       };
 
-  /// Whether the tile is drawn as an outline over the card rather than filled.
+  /// Whether the tile also carries a 2px outline in its tone, over its fill.
   bool get outlined => this == fail;
 }
 

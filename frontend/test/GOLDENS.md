@@ -287,6 +287,21 @@ tree with an empty `SizedBox` so the matrix's 30-second timer is cancelled and
 nothing is left pending. Each test also asserts that the render really is in its
 language before comparing pixels. No existing PNG changed.
 
+**Re-recorded: the QC marks drawn and the failed carton amber (#669).** The
+third re-record of these four PNGs today. The previous baseline recorded the
+defect: a hollow square for the check and cross marks, because the icon font was
+not loaded, and a white Không đạt tile whose orange-800 outline read as the same
+red family as an open carton. All four PNGs now draw real Material icons (the
+sidebar, the fields and the tile marks, `check_circle` and `cancel`), and the
+Không đạt tile is filled with the warning tint under its outline.
+Measured with ImageMagick `compare -metric AE` against the 7a612f6 PNGs:
+24,111 changed pixels in `carton_qc_matrix_en.png` and 24,071 in
+`carton_qc_matrix_vi.png` (the Không đạt tile's fill plus every icon glyph), and
+1,528 in each detail PNG (icons only — the detail has no tile). The re-record was
+checked by opening `carton_qc_matrix_vi.png`: the marks read as a tick and a
+cross, and the Không đạt tile is amber beside the pink of Đang mở. No other PNG
+changed: only `carton_qc_golden_test.dart` loads the icon font.
+
 ## Fonts: what these goldens can and cannot see
 
 By default, `flutter_test` substitutes a solid placeholder box for every
@@ -320,6 +335,11 @@ the icon's actual colour, at its actual place in the layout), so a colour or
 layout regression on an icon remains visible — only the glyph shape itself
 does not render, and a golden diff cannot distinguish one icon from another
 by eye.
+
+The one exception is `carton_qc_golden_test.dart`, which also calls
+`loadMaterialIconsFont()` (`harness.dart`) because the matrix's check and cross
+marks *are* its message. Other goldens are not migrated, because loading the icon
+font there would churn every PNG.
 
 This gap costs most on `shell_rail.png`, which is very nearly all icons: below
 the rail breakpoint the Shell renders Destinations as icons alone, with their

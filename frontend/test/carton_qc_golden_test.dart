@@ -47,6 +47,9 @@
 ///
 /// A real font is loaded (`harness.dart`'s `loadAppFonts`), as in every other
 /// golden here, so the Vietnamese diacritics are drawn by the bundled Roboto.
+/// Unlike the others, the Material icon font is loaded too
+/// (`loadMaterialIconsFont`), because the matrix's check and cross marks are
+/// its message: as placeholder boxes they read as the same hollow square.
 library;
 
 import 'package:flutter/material.dart';
@@ -144,7 +147,10 @@ Future<void> _dispose(WidgetTester tester) async {
 }
 
 void main() {
-  setUpAll(loadAppFonts);
+  setUpAll(() async {
+    await loadAppFonts();
+    await loadMaterialIconsFont();
+  });
 
   const matrixWindow = Size(1200, 800);
   const detailWindow = Size(1000, 1300);

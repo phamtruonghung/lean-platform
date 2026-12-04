@@ -104,6 +104,7 @@ void main() {
 
     expect(_tile(tester, '3').color, _palette(tester, '3').statusFill(StatusTone.info));
     expect(find.byKey(CartonQcMatrixScreen.tileCheckKey('3')), findsOneWidget);
+    expect(tester.widget<Icon>(find.byKey(CartonQcMatrixScreen.tileCheckKey('3'))).icon, Icons.check_circle);
     expect(find.byKey(CartonQcMatrixScreen.tileCrossKey('3')), findsNothing);
   });
 
@@ -115,10 +116,13 @@ void main() {
 
     final palette = _palette(tester, '4');
     final tile = _tile(tester, '4');
-    // An outline over the card, in the warning tone: not a fill, so it cannot be
-    // read as the red of a carton that is merely not full.
-    expect(tile.color, palette.card);
+    // A warning-tint fill under a warning outline: neither is the red of a
+    // carton that is merely not full.
+    expect(tile.color, palette.statusFill(StatusTone.warning));
+    expect(tile.color, isNot(palette.statusFill(StatusTone.danger)));
     expect(_outline(tile).color, palette.statusForeground(StatusTone.warning));
+    expect(_outline(tile).color, isNot(palette.statusForeground(StatusTone.danger)));
+    expect(tester.widget<Icon>(find.byKey(CartonQcMatrixScreen.tileCrossKey('4'))).icon, Icons.cancel);
     expect(_outline(tile).width, greaterThan(0));
     expect(find.byKey(CartonQcMatrixScreen.tileCrossKey('4')), findsOneWidget);
     expect(find.byKey(CartonQcMatrixScreen.tileCheckKey('4')), findsNothing);
