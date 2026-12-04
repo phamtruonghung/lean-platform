@@ -34,15 +34,27 @@
  * record: the handover is the transfer of responsibility at a shift boundary,
  * a declaration is what was produced during the shift, and neither writes the
  * other's tables.
+ *
+ * carton-qc-routes.js is the third door, added for the carton QC check (issue
+ * #671): a QC inspector's confirmation of a carton and, later, a measurement of
+ * one bag. It is its own route file rather than more of output-routes.js or
+ * handover-routes.js because it is a third act by a different person under a
+ * different gate: output-routes.js asks the Org Unit Grant of the operator or
+ * supervisor who scanned, handover-routes.js the Team Leaders who sign the
+ * boundary, while the inspector holds only `PRD_CARTON_QC_DISPLAY` /
+ * `PRD_CARTON_QC_RECORD` and usually no Section Grant at all. It reads the
+ * cartons and bags the output declaration wrote and writes only its own tables.
  */
 
 const express = require('express');
 const handoverRoutes = require('./handover-routes');
 const outputRoutes = require('./output-routes');
+const cartonQcRoutes = require('./carton-qc-routes');
 const kpiRegistry = require('./kpi-registry');
 
 const router = express.Router();
 router.use(handoverRoutes);
 router.use(outputRoutes);
+router.use(cartonQcRoutes);
 
 module.exports = { router, kpiRegistry };
