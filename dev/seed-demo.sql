@@ -971,4 +971,118 @@ SELECT ai.id,
   LEFT JOIN employees owner ON owner.employee_no = v.owner_no
 ON CONFLICT ON CONSTRAINT action_phases_unique DO NOTHING;
 
+-- -----------------------------------------------------------------------------
+-- Carton QC — one carton of each state the QC matrix shows, so the matrix
+-- (GET /api/production/carton-qc/cartons) is not empty on the demo stack.
+--
+-- Six cartons on Packaging Line 1, credited to Sam Okafor (DEMO-004), on the
+-- Day shift of the plant's today, for DEMO-PROD-1 on DEMO-PO-1:
+--   DEMO-QC-C1  open, 2 of 5 bags scanned                  -> red tile
+--   DEMO-QC-C2  complete, 5 of 5                            -> green tile
+--   DEMO-QC-C3  complete, live QC check "pass"              -> blue tick
+--   DEMO-QC-C4  complete, live QC check "fail" with a note  -> amber cross
+--   DEMO-QC-C5  cancelled (and its bags), the negative case -> not shown at all
+--   DEMO-QC-C6  complete, one live bag measurement (pass)   -> measured
+--
+-- DEMO-QC-C5 needs an Account to say who cancelled it (the schema requires one)
+-- and this file never inserts `app_users`, so it borrows the lowest-id
+-- Account with role 'admin'. On a brand-new volume `review.sh up` runs this seed
+-- BEFORE it provisions that administrator: DEMO-QC-C5 and its bags are then
+-- simply skipped, and appear on the next `review.sh seed`.
+--
+-- Dates. The rows land on the plant's today (the Site's own time zone, as the
+-- matrix computes it) at the first seed and are not moved afterwards, so on a
+-- later day pick that date in the matrix's date filter; the open carton still
+-- carries over to the top of the matrix.
+--
+-- Idempotency: each carton is guarded by NOT EXISTS on its fixed label_id
+-- whatever its status (the unique index does not cover a cancelled row), and
+-- bags, checks and measurements by NOT EXISTS on their own fixed identifiers.
+-- -----------------------------------------------------------------------------
+INSERT INTO production_output_cartons
+  (site_id, org_unit_id, shift_instance_id, product_code, batch, declared_quantity,
+   uom_code, bag_size, expected_bags, scanned_bags, status, label_id, label_raw,
+   opened_at, completed_at, employee_id,
+   cancelled_at, cancelled_by_account_id, cancel_reason)
+SELECT ou.id_site, ou.id, si.id, 'DEMO-PROD-1', 'DEMO-PO-1', 500,
+       'PC', 100, 5, v.scanned_bags, v.status, v.label_id,
+       '*DEMO-PROD-1 DEMO-PO-1 500 PC*' || v.label_id || '*',
+       now() - make_interval(mins => v.mins_ago),
+       CASE WHEN v.status = 'open' THEN NULL
+            ELSE now() - make_interval(mins => v.mins_ago) + interval '12 minutes' END,
+       e.id,
+       CASE WHEN v.status = 'cancelled' THEN now() - interval '5 minutes' END,
+       CASE WHEN v.status = 'cancelled' THEN adm.id END,
+       CASE WHEN v.status = 'cancelled'
+            THEN 'Quét nhầm nhãn thùng, khai báo lại' END
+  FROM (VALUES
+    ('DEMO-QC-C1', 'open',      2, 150),
+    ('DEMO-QC-C2', 'complete',  5, 120),
+    ('DEMO-QC-C3', 'complete',  5,  90),
+    ('DEMO-QC-C4', 'complete',  5,  60),
+    ('DEMO-QC-C5', 'cancelled', 2,  45),
+    ('DEMO-QC-C6', 'complete',  5,  30)
+  ) AS v(label_id, status, scanned_bags, mins_ago)
+  JOIN (SELECT o.id, o.site_id AS id_site, s.timezone
+          FROM org_units o JOIN sites s ON s.id = o.site_id
+         WHERE s.code = 'DEMO' AND o.code = 'PKG-L1') ou ON TRUE
+  JOIN shift_definitions sd ON sd.site_id = ou.id_site AND sd.code = 'D'
+  JOIN shift_instances si ON si.org_unit_id = ou.id
+   AND si.shift_definition_id = sd.id
+   AND si.production_date = (now() AT TIME ZONE ou.timezone)::date
+  JOIN employees e ON e.employee_no = 'DEMO-004'
+  LEFT JOIN LATERAL (SELECT a.id FROM app_users a WHERE a.role = 'admin'
+                      ORDER BY a.id LIMIT 1) adm ON TRUE
+ WHERE (v.status <> 'cancelled' OR adm.id IS NOT NULL)
+   AND NOT EXISTS (
+     SELECT 1 FROM production_output_cartons c WHERE c.label_id = v.label_id
+   );
+
+-- Bags: 100 pcs each, one per scanned_bags of the carton. A cancelled carton's
+-- bags are cancelled together with it, by the same Account and for the same
+-- reason.
+INSERT INTO production_output_bags
+  (carton_id, shift_instance_id, product_code, batch, quantity, uom_code,
+   label_id, label_raw, scanned_at, employee_id,
+   cancelled_at, cancelled_by_account_id, cancel_reason)
+SELECT c.id, c.shift_instance_id, c.product_code, c.batch, 100, 'PC',
+       c.label_id || '-B' || lpad(gs.n::text, 2, '0'),
+       '*DEMO-PROD-1 DEMO-PO-1 100 PC*' || c.label_id || '-B' || lpad(gs.n::text, 2, '0') || '*',
+       c.opened_at + make_interval(mins => gs.n),
+       c.employee_id,
+       c.cancelled_at, c.cancelled_by_account_id, c.cancel_reason
+  FROM production_output_cartons c
+  JOIN generate_series(1, 5) AS gs(n) ON gs.n <= c.scanned_bags
+ WHERE c.label_id IN ('DEMO-QC-C1', 'DEMO-QC-C2', 'DEMO-QC-C3',
+                      'DEMO-QC-C4', 'DEMO-QC-C5', 'DEMO-QC-C6')
+   AND NOT EXISTS (
+     SELECT 1 FROM production_output_bags b
+      WHERE b.label_id = c.label_id || '-B' || lpad(gs.n::text, 2, '0')
+   );
+
+-- The two confirmations: Đạt on C3, Không đạt (with its reason) on C4.
+INSERT INTO production_carton_qc_checks (carton_id, result, note, checked_at)
+SELECT c.id, v.result, v.note, now() - interval '10 minutes'
+  FROM (VALUES
+    ('DEMO-QC-C3', 'pass', NULL),
+    ('DEMO-QC-C4', 'fail', 'Thiếu nhãn trên 1 bao, đã báo tổ trưởng')
+  ) AS v(label_id, result, note)
+  JOIN production_output_cartons c ON c.label_id = v.label_id
+ WHERE NOT EXISTS (
+   SELECT 1 FROM production_carton_qc_checks k WHERE k.carton_id = c.id
+ );
+
+-- One measurement of the third bag of C6: 2 overlap and 8 length samples, mm.
+INSERT INTO production_bag_measurements
+  (bag_id, carton_id, overlap_mm, length_mm, result, note, measured_at)
+SELECT b.id, c.id, ARRAY[12.5, 13.0]::numeric(6,1)[],
+       ARRAY[600.0, 599.5, 600.5, 600.0, 601.0, 599.0, 600.0, 600.5]::numeric(7,1)[],
+       'pass', 'Đạt, trong dung sai', now() - interval '5 minutes'
+  FROM production_output_cartons c
+  JOIN production_output_bags b ON b.label_id = 'DEMO-QC-C6-B03' AND b.carton_id = c.id
+ WHERE c.label_id = 'DEMO-QC-C6'
+   AND NOT EXISTS (
+     SELECT 1 FROM production_bag_measurements m WHERE m.carton_id = c.id
+   );
+
 COMMIT;
