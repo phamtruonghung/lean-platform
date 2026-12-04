@@ -453,6 +453,24 @@ class _CaptureProgress extends StatelessWidget {
   }
 }
 
+/// The preview rectangle, and nothing outside it.
+///
+/// A web camera is a platform view: its `<video>` is a real DOM element drawn
+/// beside the CanvasKit canvas, not a Flutter layer, and nothing on the way up
+/// from it — `video → host div → flt-platform-view → slot` — clips (#686
+/// measured the escape on a tablet: the video painted over the dialog's
+/// footer). A Flutter clip is the one that applies, and it has to be exactly
+/// the preview's own rectangle: a wider clip simply moves the escape to a
+/// different edge.
+class _ClippedPreview extends StatelessWidget {
+  const _ClippedPreview({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ClipRect(child: child);
+}
+
 /// The preview with a torch button on its edge, when the camera has a torch.
 ///
 /// A glossy label throws the phone's own reflection back, and a light the person
@@ -471,9 +489,7 @@ Widget _withTorch({
   return Stack(
     fit: StackFit.expand,
     children: [
-      // A web camera is a platform view whose `<video>` can paint outside its
-      // slot; the clip keeps it inside the preview box, off the bar and footer.
-      ClipRect(child: preview),
+      _ClippedPreview(child: preview),
       Positioned(
         right: Spacing.xs,
         bottom: Spacing.xs,
@@ -1478,15 +1494,17 @@ class _CameraScanDialogState extends State<CameraScanDialog> {
       child: refusal != null
           ? null
           : SizedBox(
+              key: CameraScanDialog.previewKey,
               height: 280,
-              child: Semantics(
-                label: l10n?.cameraScanTitle ?? 'Scan a code',
-                child: MobileScanner(
-                  key: CameraScanDialog.previewKey,
-                  controller: _controller!,
-                  fit: BoxFit.cover,
-                  onDetect: _handOver,
-                  errorBuilder: (context, error) => _refused(l10n, error),
+              child: _ClippedPreview(
+                child: Semantics(
+                  label: l10n?.cameraScanTitle ?? 'Scan a code',
+                  child: MobileScanner(
+                    controller: _controller!,
+                    fit: BoxFit.cover,
+                    onDetect: _handOver,
+                    errorBuilder: (context, error) => _refused(l10n, error),
+                  ),
                 ),
               ),
             ),

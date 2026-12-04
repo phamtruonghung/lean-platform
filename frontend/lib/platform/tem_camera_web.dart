@@ -23,6 +23,7 @@ import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
 import 'tem_camera.dart';
+import 'tem_camera_view_types.dart';
 
 /// `window.leanTemScan`, defined by `frontend/web/vendor/zxing-wasm/tem_scan.js`.
 @JS('leanTemScan')
@@ -64,9 +65,14 @@ Future<TemCamera?> openTemCamera({
     return null;
   }
 
-  // One host and one view type per opened camera: a platform view that is
-  // reused across dialogs keeps a stale element, and the host clips its own
-  // `<video>` so it cannot paint outside the slot.
+  // A platform view is one view type and one host element per open camera, and
+  // the registry keeps both until the page reloads (it has no unregister), so
+  // the type comes from a pool a closed camera gives back: see
+  // `tem_camera_view_types.dart`. The factory reads the host for its type at
+  // build time, so a reused type returns the session that owns it now rather
+  // than the detached div of a closed one. The host clips its own `<video>` too
+  // — belt to the dialog's `ClipRect` braces.
+  final lease = _viewTypes.acquire();
   final host = web.HTMLDivElement()
     ..style.position = 'relative'
     ..style.width = '100%'
@@ -74,17 +80,22 @@ Future<TemCamera?> openTemCamera({
     ..style.overflow = 'hidden'
     ..style.setProperty('contain', 'paint')
     ..style.backgroundColor = '#000';
-  final viewType = 'lean-tem-camera-${_opened++}';
-  ui_web.platformViewRegistry.registerViewFactory(viewType, (int _) => host);
+  final viewType = lease.viewType;
+  _hosts[viewType] = host;
+  if (lease.mustRegister) {
+    ui_web.platformViewRegistry.registerViewFactory(viewType, (int _) => _hosts[viewType]!);
+  }
 
   final _OpenResult result;
   try {
     result = _OpenResult(await _temScan.open(host).toDart);
   } on Object {
+    _viewTypes.release(viewType);
     onFailure('failed');
     return null;
   }
   if (!result.ok) {
+    _viewTypes.release(viewType);
     onFailure(result.code ?? 'failed');
     return null;
   }
@@ -94,8 +105,14 @@ Future<TemCamera?> openTemCamera({
   return camera;
 }
 
-/// How many cameras this page has opened; numbers each one's view type.
-int _opened = 0;
+/// The view types this page has registered, and the bound on how many it ever
+/// will be: one per camera open at once, not one per session opened.
+final _viewTypes = TemCameraViewTypes();
+
+/// The host element each registered view type's factory returns. One entry per
+/// registered type — the map is bounded by [_viewTypes]'s pool, not by the
+/// number of sessions — and its element is replaced on every acquire.
+final _hosts = <String, web.HTMLDivElement>{};
 
 Future<void>? _scriptLoading;
 
@@ -208,5 +225,8 @@ class _WebTemCamera implements TemCamera {
     } on Object {
       // The element is going away with the dialog either way.
     }
+    // The registry keeps the type for the page's life; the pool is what keeps
+    // that count at the cameras open at once rather than the sessions opened.
+    _viewTypes.release(_viewType);
   }
 }
