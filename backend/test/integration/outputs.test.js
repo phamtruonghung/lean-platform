@@ -1017,6 +1017,70 @@ test('canActWithinOrgUnit: a Grant at, above or inside the Org Unit passes; a si
   );
   // canAct itself keeps its direction: the Area Grant does not reach the Section.
   assert.strictEqual(await people.canAct({ account: { id: atArea.id, role: 'operator' }, orgUnitId: scopeSection.id }), false);
+
+  // The `write` option (owner rule 2026-12-04) keeps only can_write Grants.
+  const writeAtArea = await insertAccount({ grants: [{ orgUnitId: scopeArea.id, write: true }] });
+  const askWrite = (account, orgUnitId = scopeSection.id) =>
+    people.canActWithinOrgUnit({ account: { id: account.id, role: 'operator' }, orgUnitId, write: true });
+  assert.strictEqual(await askWrite(writeAtArea), true, 'a write Grant inside the Org Unit');
+  assert.strictEqual(await askWrite(atArea), false, 'a read-only Grant inside, write asked');
+  assert.strictEqual(await askWrite(atSection), false, 'a read-only Grant at the Org Unit, write asked');
+  assert.strictEqual(await askWrite(atSibling), false, 'a write Grant at a sibling Section');
+});
+
+test('a write Grant in the area may cancel a carton; a sibling Section or a read-only Grant may not (2026-12-04)', async () => {
+  const { scopeSection, scopeArea, scopeShift, siblingSection } = await insertScopeFixture();
+  // An Employee links to at most one Account, so each Account gets its own.
+  const operatorEmployee = await insertEmployee({ firstName: 'Cancel', lastName: 'Operator', orgUnitId: scopeArea.id });
+  const writerEmployee = await insertEmployee({ firstName: 'Cancel', lastName: 'Writer', orgUnitId: scopeArea.id });
+  const siblingEmployee = await insertEmployee({ firstName: 'Cancel', lastName: 'Sibling', orgUnitId: siblingSection.id });
+  const areaOperator = await insertAccount({
+    grants: [{ orgUnitId: scopeArea.id, write: false }],
+    employeeId: operatorEmployee.id
+  });
+  const areaWriter = await insertAccount({
+    grants: [{ orgUnitId: scopeArea.id, write: true }],
+    employeeId: writerEmployee.id
+  });
+  const siblingWriter = await insertAccount({
+    grants: [{ orgUnitId: siblingSection.id, write: true }],
+    employeeId: siblingEmployee.id
+  });
+  const path = outputsPath(scopeSection.id, scopeShift.id);
+  const mineUrl = `/outputs/mine?orgUnitId=${scopeSection.id}`;
+
+  const opened = await post(
+    areaOperator.token,
+    path,
+    scan({ tem: temPayload({ batch: `095L-AREAW${serial()}`, quantity: 200 }), id: idPayload() })
+  );
+  assert.strictEqual(opened.status, 201, JSON.stringify(opened.body));
+  const cartonId = opened.body.carton.id;
+  const cancelUrl = `${path}/cartons/${cartonId}/cancel`;
+
+  const readOnly = await get(areaOperator.token, mineUrl);
+  assert.strictEqual(readOnly.body.canCancelCartons, false);
+  const refusedReadOnly = await post(areaOperator.token, cancelUrl, { reason: 'read only' });
+  assert.strictEqual(refusedReadOnly.status, 403, JSON.stringify(refusedReadOnly.body));
+  assert.strictEqual(refusedReadOnly.body.code, 'OUTSIDE_GRANTED_ORG_UNITS');
+
+  const sibling = await get(siblingWriter.token, mineUrl);
+  assert.strictEqual(sibling.status, 403, JSON.stringify(sibling.body));
+  const refusedSibling = await post(siblingWriter.token, cancelUrl, { reason: 'wrong section' });
+  assert.strictEqual(refusedSibling.status, 403, JSON.stringify(refusedSibling.body));
+  assert.strictEqual(refusedSibling.body.code, 'OUTSIDE_GRANTED_ORG_UNITS');
+
+  const writer = await get(areaWriter.token, mineUrl);
+  assert.strictEqual(writer.status, 200, JSON.stringify(writer.body));
+  assert.strictEqual(writer.body.canCancelCartons, true);
+  const cancelled = await post(areaWriter.token, cancelUrl, { reason: 'wrong box' });
+  assert.strictEqual(cancelled.status, 200, JSON.stringify(cancelled.body));
+  const { rows } = await pool.query(
+    'SELECT cancelled_by_account_id, cancel_reason FROM production_output_cartons WHERE id = $1',
+    [cartonId]
+  );
+  assert.strictEqual(String(rows[0].cancelled_by_account_id), String(areaWriter.id));
+  assert.strictEqual(rows[0].cancel_reason, 'wrong box');
 });
 
 test('GET /outputs/mine says whether the Account may cancel a carton, as the cancel route would answer (#651)', async () => {

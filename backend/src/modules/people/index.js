@@ -142,7 +142,9 @@
  *     resolves the Org Unit first, exactly as it already does for a write.
  *   - canActWithinOrgUnit — #646, ADR-0071: whether the caller holds a Grant at
  *     an Org Unit, above it, or anywhere inside it, with no regard to
- *     `can_write`. It is canAct's comparison inverted, for one purpose: a
+ *     `can_write` unless `write: true` is passed (default false), which
+ *     restricts it to write Grants — carton cancel, owner rule 2026-12-04: a
+ *     write Grant in the area is enough to cancel. It is canAct's comparison inverted, for one purpose: a
  *     person's own output (an Account linked to an Employee) is declared where they work, and an operator's Grant
  *     is the Area inside the Section the output is recorded at. It crosses
  *     this boundary for the same reason canAct does — which Org Units a Grant
