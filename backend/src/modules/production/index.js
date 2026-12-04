@@ -44,17 +44,25 @@
  * boundary, while the inspector holds only `PRD_CARTON_QC_DISPLAY` /
  * `PRD_CARTON_QC_RECORD` and usually no Section Grant at all. It reads the
  * cartons and bags the output declaration wrote and writes only its own tables.
+ *
+ * bag-measurement-routes.js is the fourth door, added for the bag measurement
+ * (issue #672): recording and cancelling one measurement sheet of a bag, under
+ * the same two permissions as carton-qc-routes.js. It is its own file because
+ * the measurement is its own record with its own service (bag-measurements.js);
+ * the list and CSV of the next part are added there, not to the carton QC file.
  */
 
 const express = require('express');
 const handoverRoutes = require('./handover-routes');
 const outputRoutes = require('./output-routes');
 const cartonQcRoutes = require('./carton-qc-routes');
+const bagMeasurementRoutes = require('./bag-measurement-routes');
 const kpiRegistry = require('./kpi-registry');
 
 const router = express.Router();
 router.use(handoverRoutes);
 router.use(outputRoutes);
 router.use(cartonQcRoutes);
+router.use(bagMeasurementRoutes);
 
 module.exports = { router, kpiRegistry };
