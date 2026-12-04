@@ -52,8 +52,9 @@
  *   - The shift's list, which shows colleagues' cartons, stays
  *     `canAct(Section, read)`: a Grant at the Section or above it (ADR-0061).
  *
- * Cancelling a carton is the supervisor's gate (an edit Grant at the Section), not
- * the operator's. So the page can say so before the tap, `GET /outputs/mine`
+ * Cancelling a carton is the supervisor's gate, not the operator's: a WRITE Grant
+ * in the area (owner rule, 2026-12-04) — at the Section, above it, or, for an
+ * Account linked to an Employee, at an Org Unit inside it. So the page can say so before the tap, `GET /outputs/mine`
  * carries one top-level boolean, `canCancelCartons`, for the Section it reports:
  * the same question the cancel route asks (`mayCancelCartons`).
  *
@@ -84,11 +85,15 @@ async function requireScope(account, orgUnitId, { write }) {
   }
 }
 
-// Whether an Account may cancel a carton of a Section: an edit Grant at the
-// Section or above it. The one place that question is asked, so the cancel route's
-// refusal and the `canCancelCartons` flag on `GET /outputs/mine` cannot drift.
+// Whether an Account may cancel a carton of a Section: a WRITE Grant in that
+// area (owner rule, 2026-12-04) — at the Section, above it, or (for an Account
+// linked to an Employee) at an Org Unit inside it. An unlinked Account keeps the
+// Section rule (canAct write). The one place that question is asked, so the cancel
+// route's refusal and the `canCancelCartons` flag on `GET /outputs/mine` cannot drift.
 function mayCancelCartons(account, orgUnitId) {
-  return people.canAct({ account, orgUnitId, write: true });
+  const linked = account.employeeId !== undefined && account.employeeId !== null;
+  if (!linked) return people.canAct({ account, orgUnitId, write: true });
+  return people.canActWithinOrgUnit({ account, orgUnitId, write: true });
 }
 
 // The scope of a person's OWN output: a Grant where they work, at the Section or
@@ -463,3 +468,5 @@ router.post(
 );
 
 module.exports = router;
+// For unit tests only; the router stays the module's export.
+module.exports.mayCancelCartons = mayCancelCartons;

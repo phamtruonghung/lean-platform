@@ -165,12 +165,17 @@ async function canAct({ account, orgUnitId, write = false, quality = false, safe
 // Like canAct there is no Site test: Org Unit paths are one tree and an id is
 // global.
 //
-// It does NOT look at `can_write`: that flag is the Platform-wide write
-// authority and the operator's Grants are all read-only. The function that
+// By default it does NOT look at `can_write`: that flag is the Platform-wide
+// write authority and the operator's Grants are all read-only. The function that
 // gates the act is the role's permission (PRD_OUTPUT_CHANGE), asked by the
 // route. canAct is unchanged and still answers every question about a place
 // (a colleague's cartons, the Section summary).
-async function canActWithinOrgUnit({ account, orgUnitId }) {
+//
+// `write: true` (owner rule, 2026-12-04: a Supervisor or an area-level person
+// may cancel a carton whenever they hold a WRITE Grant in that area) restricts
+// the same comparison to `can_write = TRUE` Grants, mirroring canAct's `write`
+// option. Default false, so every existing caller is unchanged.
+async function canActWithinOrgUnit({ account, orgUnitId, write = false }) {
   if (isAdmin(account)) return true;
   if (orgUnitId === null || orgUnitId === undefined) return false;
 
@@ -181,6 +186,7 @@ async function canActWithinOrgUnit({ account, orgUnitId }) {
        JOIN org_units granted ON granted.id = auo.org_unit_id
       WHERE target.id = $2
         AND (target.path <@ granted.path OR granted.path <@ target.path)
+        ${write ? 'AND auo.can_write = TRUE' : ''}
       LIMIT 1`,
     [account.id, orgUnitId]
   );
