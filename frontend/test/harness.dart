@@ -3328,6 +3328,15 @@ class FakeWire {
   final Map<String, Map<String, dynamic>> cartonQcLookups;
   final Set<String> cartonQcCancelledSerials = {};
 
+  /// `GET /api/production/carton-qc/measurements` — the measurement list, as
+  /// [cartonQcMeasurementRowJson] builds each row. The fake filters them by
+  /// `productCode` and `batch` as the server does, refuses a read with neither
+  /// `from` nor `to` (400 `DATE_RANGE_REQUIRED`), and answers
+  /// [cartonQcMeasurementsCsv] for `format=csv`. Every read is in
+  /// [productionReads].
+  final List<Map<String, dynamic>> cartonQcMeasurementRows = [];
+  String cartonQcMeasurementsCsv = 'serial,result\r\n';
+
   /// When set, the next `POST /carton-qc/...` write is refused with this status
   /// and `{message, code}` and changes nothing (a 409 race, say). Cleared once
   /// used. Every write's body is recorded in [productionWrites].
@@ -3399,6 +3408,72 @@ class FakeWire {
         (detail['checks'] as List).add(check);
         return http.Response(jsonEncode(check), 201, headers: qcHeaders);
       }
+      if (segments.length == 2 && segments[1] == 'measurements') {
+        // Record a bag measurement (201, the measurement): the serial must be a
+        // bag of a scripted carton, else 404, as the server answers.
+        final serial = body?['serial'] as String?;
+        for (final entry in cartonQcDetails.entries) {
+          for (final bag in entry.value['bags'] as List) {
+            if ((bag as Map<String, dynamic>)['serial'] != serial) continue;
+            List<num> readings(Object? value) => [for (final n in value as List) n as num];
+            Map<String, num> stats(List<num> values) {
+              num round1(num n) => (n * 10).round() / 10;
+              return {
+                'min': round1(values.reduce((a, b) => a < b ? a : b)),
+                'max': round1(values.reduce((a, b) => a > b ? a : b)),
+                'avg': round1(values.reduce((a, b) => a + b) / values.length),
+              };
+            }
+
+            final overlap = readings(body?['overlapMm']);
+            final length = readings(body?['lengthMm']);
+            final measurement = {
+              ...cartonQcMeasurementJson(
+                '${_cartonQcCheckIds++}',
+                bagId: bag['id'] as String,
+                cartonId: entry.key,
+                result: body?['result'] as String? ?? 'pass',
+                note: body?['note'] as String?,
+                overlapMm: overlap,
+                lengthMm: length,
+              ),
+              'overlapStats': stats(overlap),
+              'lengthStats': stats(length),
+            };
+            (entry.value['measurements'] as List).add(measurement);
+            return http.Response(jsonEncode(measurement), 201, headers: qcHeaders);
+          }
+        }
+        return http.Response(
+          jsonEncode({'message': 'No bag has that serial', 'code': 'SERIAL_NOT_FOUND'}),
+          404,
+          headers: qcHeaders,
+        );
+      }
+      if (segments.length == 4 && segments[1] == 'measurements' && segments[3] == 'cancel') {
+        for (final detail in cartonQcDetails.values) {
+          final measurements = detail['measurements'] as List;
+          for (var i = 0; i < measurements.length; i++) {
+            final measurement = measurements[i] as Map<String, dynamic>;
+            if (measurement['id'] != segments[2]) continue;
+            final cancelled = {
+              ...measurement,
+              'status': 'cancelled',
+              'cancelledAt': '2026-06-08T04:00:00.000Z',
+              'cancelledByAccountId': '9',
+              'cancelledByName': 'Quynh Inspector',
+              'cancelReason': body?['reason'],
+            };
+            measurements[i] = cancelled;
+            return http.Response(jsonEncode(cancelled), 200, headers: qcHeaders);
+          }
+        }
+        return http.Response(
+          jsonEncode({'message': 'No measurement', 'code': 'MEASUREMENT_NOT_FOUND'}),
+          404,
+          headers: qcHeaders,
+        );
+      }
       if (segments.length == 4 && segments[1] == 'checks' && segments[3] == 'cancel') {
         for (final detail in cartonQcDetails.values) {
           final checks = detail['checks'] as List;
@@ -3435,6 +3510,30 @@ class FakeWire {
           200,
           headers: qcHeaders,
         );
+      }
+      if (segments.length == 2 && segments[1] == 'measurements') {
+        final query = request.url.queryParameters;
+        if (query['from'] == null && query['to'] == null) {
+          return http.Response(
+            jsonEncode({'message': 'Give a date range', 'code': 'DATE_RANGE_REQUIRED'}),
+            400,
+            headers: qcHeaders,
+          );
+        }
+        if (query['format'] == 'csv') {
+          return http.Response.bytes(
+            [0xEF, 0xBB, 0xBF, ...utf8.encode(cartonQcMeasurementsCsv)],
+            200,
+            headers: {'content-type': 'text/csv; charset=utf-8'},
+          );
+        }
+        final rows = [
+          for (final row in cartonQcMeasurementRows)
+            if ((query['productCode'] == null || row['productCode'] == query['productCode']) &&
+                (query['batch'] == null || row['batch'] == query['batch']))
+              row,
+        ];
+        return http.Response(jsonEncode({'rows': rows}), 200, headers: qcHeaders);
       }
       if (segments.length == 2 && segments[1] == 'lookup') {
         final serial = request.url.queryParameters['serial'] ?? '';
@@ -12209,6 +12308,60 @@ Map<String, dynamic> cartonQcCheckJson(
       'cancelReason': cancelReason,
     };
 
+/// One bag measurement, as `toMeasurement` sends it: 2 overlap and 8 length
+/// readings with each group's stats.
+Map<String, dynamic> cartonQcMeasurementJson(
+  String id, {
+  String bagId = '10',
+  String cartonId = '2',
+  String result = 'pass',
+  String? note,
+  String status = 'live',
+  String? cancelReason,
+  String measuredAt = '2026-06-08T03:00:00.000Z',
+  List<num> overlapMm = const [20.5, 21.5],
+  List<num> lengthMm = const [100, 101, 102, 103, 104, 105, 106, 107],
+}) =>
+    {
+      'id': id,
+      'bagId': bagId,
+      'cartonId': cartonId,
+      'overlapMm': overlapMm,
+      'lengthMm': lengthMm,
+      'overlapStats': {'min': 20.5, 'max': 21.5, 'avg': 21},
+      'lengthStats': {'min': 100, 'max': 107, 'avg': 103.5},
+      'result': result,
+      'note': note,
+      'measuredAt': measuredAt,
+      'measuredByAccountId': '9',
+      'measuredByName': 'Quynh Inspector',
+      'status': status,
+      'cancelledAt': status == 'cancelled' ? '2026-06-08T04:00:00.000Z' : null,
+      'cancelledByAccountId': status == 'cancelled' ? '9' : null,
+      'cancelledByName': status == 'cancelled' ? 'Quynh Inspector' : null,
+      'cancelReason': cancelReason,
+    };
+
+/// One row of the measurement list, as `GET /carton-qc/measurements` sends it:
+/// a measurement with its carton, bag, product and batch.
+Map<String, dynamic> cartonQcMeasurementRowJson(
+  String id, {
+  String cartonSerial = 'C-0001',
+  String bagSerial = 'B-0001',
+  String productCode = 'PE-01',
+  String batch = 'L240601',
+  String result = 'pass',
+  String status = 'live',
+  String? cancelReason,
+}) =>
+    {
+      ...cartonQcMeasurementJson(id, result: result, status: status, cancelReason: cancelReason),
+      'cartonSerial': cartonSerial,
+      'bagSerial': bagSerial,
+      'productCode': productCode,
+      'batch': batch,
+    };
+
 /// One bag of a carton's detail, as `getCartonDetail` sends it. [cancelledAt]
 /// is not sent by the server today (it lists live bags only); it is here to
 /// prove the Screen would draw one as cancelled.
@@ -12266,7 +12419,8 @@ Map<String, dynamic> cartonQcDetailJson(
       'bags': bags,
       // Growable: the fake's record and cancel writes edit it in place.
       'checks': [...checks],
-      'measurements': measurements,
+      // Growable: the fake's measurement cancel edits it in place.
+      'measurements': [...measurements],
       'scannedBag': ?scannedBag,
     };
 

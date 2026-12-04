@@ -182,7 +182,10 @@ import '../production/production.dart' show
     CartonQcDetailStarted,
     CartonQcMatrixBloc,
     CartonQcMatrixScreen,
-    CartonQcMatrixStarted;
+    CartonQcMatrixStarted,
+    CartonQcMeasurementsBloc,
+    CartonQcMeasurementsScreen,
+    CartonQcMeasurementsStarted;
 import '../production/handover_acknowledge_dialog.dart';
 import '../production/output_declaration_bloc.dart';
 import '../production/output_declaration_screen.dart';
@@ -428,6 +431,9 @@ abstract final class Routes {
   static const String cartonQc = '/production/carton-qc';
   static String cartonQcCarton(String cartonId) => '$cartonQc/cartons/$cartonId';
 
+  /// The bag measurement list, a child address of the carton QC matrix.
+  static const String cartonQcMeasurements = '$cartonQc/measurements';
+
   /// The KPI Module's Destinations (ADR-0055): the catalogue, and the daily
   /// KPI Review. One KPI's Targets are reached from a catalogue row and are not
   /// a Destination of their own — they need a `kpiId`. `selectedDestinationPath`
@@ -641,6 +647,7 @@ const Map<String, String> _screenTitles = <String, String>{
   '/production/outputs': 'Output',
   '/production/carton-qc': 'Carton QC check',
   '/production/carton-qc/cartons/:cartonId': 'Carton QC detail',
+  '/production/carton-qc/measurements': 'Bag measurements',
   '/production/sections/:orgUnitId/outputs/:shiftInstanceId': 'Output declaration',
   '/safety/incidents': 'Safety incidents',
   '/safety/incidents/:id': 'Safety incident',
@@ -733,6 +740,7 @@ String? _translatedScreenTitle(AppLocalizations l10n, String path) => switch (pa
       '/production/outputs' => l10n.navOutput,
       '/production/carton-qc' => l10n.navCartonQc,
       '/production/carton-qc/cartons/:cartonId' => l10n.titleCartonQcDetail,
+      '/production/carton-qc/measurements' => l10n.titleCartonQcMeasurementList,
       '/production/sections/:orgUnitId/outputs/:shiftInstanceId' => l10n.titleOutputDeclaration,
       '/safety/incidents' => l10n.titleSafetyIncidents,
       '/safety/incidents/:id' => l10n.titleSafetyIncident,
@@ -2640,6 +2648,27 @@ GoRouter buildRouter({required AccountBloc accountBloc, String? initialLocation}
                   cartonId: cartonId,
                   mayRecord: held.isEmpty || held.contains(cartonQcRecordPermission),
                 ),
+              );
+            },
+          ),
+          // The bag measurement list (issue #674): a static sibling of the carton
+          // detail's `cartons/:cartonId`, so the param route cannot swallow it.
+          // Gated by the same display permission as the matrix.
+          GoRoute(
+            path: Routes.cartonQcMeasurements,
+            builder: (context, state) {
+              final account = context.watch<AccountBloc>().state;
+              if (account is! AccountApproved) return const AccessDeniedScreen();
+              final held = account.account.permissions;
+              if (held.isNotEmpty && !held.contains(destinationPermissions[Routes.cartonQc])) {
+                return const AccessDeniedScreen();
+              }
+              return BlocProvider<CartonQcMeasurementsBloc>(
+                create: (context) => CartonQcMeasurementsBloc(
+                  productionApi: context.read<ProductionApi>(),
+                  authGateway: context.read<AuthGateway>(),
+                )..add(const CartonQcMeasurementsStarted()),
+                child: const CartonQcMeasurementsScreen(),
               );
             },
           ),

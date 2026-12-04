@@ -29,6 +29,7 @@ import '../widgets/skeleton_list.dart';
 import '../widgets/status_chip.dart';
 import 'carton_qc.dart';
 import 'carton_qc_detail_bloc.dart';
+import 'carton_qc_measurement_dialog.dart';
 import 'handover_format.dart';
 
 class CartonQcDetailScreen extends StatelessWidget {
@@ -64,6 +65,10 @@ class CartonQcDetailScreen extends StatelessWidget {
   static const ValueKey<String> bagListKey = ValueKey<String>('carton-qc-detail-bag-list');
   static const ValueKey<String> checkListKey = ValueKey<String>('carton-qc-detail-check-list');
   static const ValueKey<String> noChecksKey = ValueKey<String>('carton-qc-detail-no-checks');
+  static const ValueKey<String> measurementListKey = ValueKey<String>('carton-qc-detail-measurement-list');
+  static const ValueKey<String> noMeasurementsKey = ValueKey<String>('carton-qc-detail-no-measurements');
+  static const ValueKey<String> measureKey = ValueKey<String>('carton-qc-detail-measure');
+  static const ValueKey<String> measureReasonKey = ValueKey<String>('carton-qc-detail-measure-reason');
 
   /// The dialogs' own fields and actions.
   static const ValueKey<String> failNoteFieldKey = ValueKey<String>('carton-qc-detail-fail-note');
@@ -75,6 +80,16 @@ class CartonQcDetailScreen extends StatelessWidget {
 
   static ValueKey<String> bagKey(String id) => ValueKey<String>('carton-qc-detail-bag-$id');
   static ValueKey<String> bagCancelledKey(String id) => ValueKey<String>('carton-qc-detail-bag-cancelled-$id');
+  static ValueKey<String> measurementKey(String id) => ValueKey<String>('carton-qc-detail-measurement-$id');
+  static ValueKey<String> measurementBagKey(String id) => ValueKey<String>('carton-qc-detail-measurement-bag-$id');
+  static ValueKey<String> measurementResultKey(String id) =>
+      ValueKey<String>('carton-qc-detail-measurement-result-$id');
+  static ValueKey<String> measurementStatusKey(String id) =>
+      ValueKey<String>('carton-qc-detail-measurement-status-$id');
+  static ValueKey<String> measurementCancelKey(String id) =>
+      ValueKey<String>('carton-qc-detail-measurement-cancel-$id');
+  static ValueKey<String> measurementCancelledKey(String id) =>
+      ValueKey<String>('carton-qc-detail-measurement-cancelled-$id');
   static ValueKey<String> checkKey(String id) => ValueKey<String>('carton-qc-detail-check-$id');
   static ValueKey<String> checkResultKey(String id) => ValueKey<String>('carton-qc-detail-check-result-$id');
   static ValueKey<String> checkStatusKey(String id) => ValueKey<String>('carton-qc-detail-check-status-$id');
@@ -166,6 +181,8 @@ class CartonQcDetailScreen extends StatelessWidget {
               _Bags(detail: detail),
               const SizedBox(height: Spacing.md),
               _Checks(detail: detail, mayRecord: mayRecord, busy: loaded.busy),
+              const SizedBox(height: Spacing.md),
+              _Measurements(detail: detail, mayRecord: mayRecord, busy: loaded.busy),
             ],
           ),
         ),
@@ -252,7 +269,11 @@ class _Controls extends StatelessWidget {
                       : () async {
                           final reason = await showDialog<String>(
                             context: context,
-                            builder: (_) => const _CancelDialog(),
+                            builder: (_) => _CancelDialog(
+                              title: l10n.cartonQcCancelDialogTitle,
+                              description: l10n.cartonQcCancelDialogBody,
+                              actionLabel: l10n.cartonQcCancelCheck,
+                            ),
                           );
                           if (reason != null) {
                             bloc.add(CartonQcCheckCancelRequested(checkId: live.id, reason: reason));
@@ -385,10 +406,14 @@ class _FailDialogState extends State<_FailDialog> {
   }
 }
 
-/// The cancel-the-check dialog: a reason of 3 to 200 characters once trimmed.
-/// Pops with the trimmed reason.
+/// The cancel dialog, for a check or a measurement: a reason of 3 to 200
+/// characters once trimmed. Pops with the trimmed reason.
 class _CancelDialog extends StatefulWidget {
-  const _CancelDialog();
+  const _CancelDialog({required this.title, required this.description, required this.actionLabel});
+
+  final String title;
+  final String description;
+  final String actionLabel;
 
   static const int minReason = 3;
   static const int maxReason = 200;
@@ -412,8 +437,8 @@ class _CancelDialogState extends State<_CancelDialog> {
     final reason = _reason.text.trim();
     final valid = reason.length >= _CancelDialog.minReason && reason.length <= _CancelDialog.maxReason;
     return AppDialog(
-      title: l10n.cartonQcCancelDialogTitle,
-      description: l10n.cartonQcCancelDialogBody,
+      title: widget.title,
+      description: widget.description,
       size: AppDialogSize.form,
       actions: [
         AppDialogAction(
@@ -424,7 +449,7 @@ class _CancelDialogState extends State<_CancelDialog> {
         ),
         AppDialogAction(
           id: 'carton-qc-cancel',
-          label: l10n.cartonQcCancelCheck,
+          label: widget.actionLabel,
           kind: AppDialogActionKind.destructive,
           onPressed: valid ? () => Navigator.of(context).pop(reason) : null,
         ),
@@ -607,6 +632,213 @@ class _CheckRow extends StatelessWidget {
                     check.cancelReason ?? '—',
                   ),
                   key: CartonQcDetailScreen.checkCancelledKey(check.id),
+                  style: muted,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The measurement sheet (Phiếu đo): every bag measurement of the carton, oldest
+/// first, the live ones and the cancelled ones kept on the record.
+class _Measurements extends StatelessWidget {
+  const _Measurements({required this.detail, required this.mayRecord, required this.busy});
+
+  final CartonQcDetail detail;
+  final bool mayRecord;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final ordered = [...detail.measurements]..sort((a, b) {
+        final left = DateTime.tryParse(a.measuredAt ?? '');
+        final right = DateTime.tryParse(b.measuredAt ?? '');
+        if (left == null || right == null) return 0;
+        return left.compareTo(right);
+      });
+    final serials = {for (final bag in detail.bags) bag.id: bag.serial};
+    return AppDetailSection(
+      key: CartonQcDetailScreen.measurementListKey,
+      title: l10n.cartonQcMeasurementsTitle,
+      children: [
+        _MeasureControl(detail: detail, mayRecord: mayRecord, busy: busy),
+        if (ordered.isEmpty)
+          Text(l10n.cartonQcNoMeasurements, key: CartonQcDetailScreen.noMeasurementsKey)
+        else
+          AppListCard(
+            rows: [
+              for (final measurement in ordered)
+                _MeasurementRow(
+                  measurement: measurement,
+                  bagSerial: serials[measurement.bagId] ?? measurement.bagId,
+                  mayRecord: mayRecord,
+                  busy: busy,
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// Đo bao: opens the measurement dialog, disabled with a named reason where the
+/// API would refuse (no permission, a cancelled carton, no live bag to measure).
+class _MeasureControl extends StatelessWidget {
+  const _MeasureControl({required this.detail, required this.mayRecord, required this.busy});
+
+  final CartonQcDetail detail;
+  final bool mayRecord;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final reason = !mayRecord
+        ? l10n.cartonQcReasonNoPermission
+        : detail.carton.status == cartonQcCancelled
+            ? l10n.cartonQcCartonCancelled
+            : (detail.bags.every((bag) => bag.isCancelled) ? l10n.cartonQcMeasureReasonNoBags : null);
+    final bloc = context.read<CartonQcDetailBloc>();
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: _Control(
+        button: FilledButton(
+          key: CartonQcDetailScreen.measureKey,
+          onPressed: busy || reason != null
+              ? null
+              : () => showDialog<void>(
+                    context: context,
+                    builder: (_) => BlocProvider.value(
+                      value: bloc,
+                      child: CartonQcMeasurementDialog(detail: detail),
+                    ),
+                  ),
+          child: Text(l10n.cartonQcMeasureBag),
+        ),
+        reason: reason,
+        reasonKey: CartonQcDetailScreen.measureReasonKey,
+      ),
+    );
+  }
+}
+
+class _MeasurementRow extends StatelessWidget {
+  const _MeasurementRow({
+    required this.measurement,
+    required this.bagSerial,
+    required this.mayRecord,
+    required this.busy,
+  });
+
+  final CartonQcMeasurement measurement;
+  final String bagSerial;
+  final bool mayRecord;
+  final bool busy;
+
+  static String _mm(num value) => value.toStringAsFixed(1);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: AppColors.of(context).textMuted);
+    final live = measurement.isLive;
+    final id = measurement.id;
+    String stats(CartonQcStats value) =>
+        l10n.cartonQcMeasurementStats(_mm(value.min), _mm(value.max), _mm(value.avg));
+    return Opacity(
+      key: CartonQcDetailScreen.measurementKey(id),
+      opacity: live ? 1 : 0.7,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: Spacing.sm,
+              runSpacing: Spacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  l10n.cartonQcMeasurementBag(bagSerial),
+                  key: CartonQcDetailScreen.measurementBagKey(id),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    decoration: live ? null : TextDecoration.lineThrough,
+                  ),
+                ),
+                StatusChip(
+                  key: CartonQcDetailScreen.measurementResultKey(id),
+                  label: cartonQcResultLabel(l10n, measurement.result),
+                  tone: measurement.isPass ? StatusTone.info : StatusTone.warning,
+                ),
+                StatusChip(
+                  key: CartonQcDetailScreen.measurementStatusKey(id),
+                  label: cartonQcCheckStatusLabel(l10n, measurement.status),
+                  tone: live ? StatusTone.success : StatusTone.neutral,
+                ),
+                Text(
+                  l10n.cartonQcCheckBy(measurement.measuredByName ?? '—', formatClock(measurement.measuredAt)),
+                  style: muted,
+                ),
+                if (live && mayRecord)
+                  TextButton(
+                    key: CartonQcDetailScreen.measurementCancelKey(id),
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            final bloc = context.read<CartonQcDetailBloc>();
+                            final reason = await showDialog<String>(
+                              context: context,
+                              builder: (_) => _CancelDialog(
+                                title: l10n.cartonQcCancelMeasurementDialogTitle,
+                                description: l10n.cartonQcCancelMeasurementDialogBody,
+                                actionLabel: l10n.cartonQcCancelMeasurement,
+                              ),
+                            );
+                            if (reason != null) {
+                              bloc.add(CartonQcMeasurementCancelRequested(measurementId: id, reason: reason));
+                            }
+                          },
+                    child: Text(l10n.cartonQcCancelMeasurement),
+                  ),
+              ],
+            ),
+            if (measurement.note != null && measurement.note!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: Spacing.xs),
+                child: Text(l10n.cartonQcCheckNote(measurement.note!), style: theme.textTheme.bodyMedium),
+              ),
+            Padding(
+              padding: const EdgeInsets.only(top: Spacing.xs),
+              child: Text(
+                '${l10n.cartonQcMeasurementOverlap}: ${measurement.overlapMm.map(_mm).join(' · ')}\n'
+                '${stats(measurement.overlapStats)}',
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: Spacing.xs),
+              child: Text(
+                '${l10n.cartonQcMeasurementLength}: ${measurement.lengthMm.map(_mm).join(' · ')}\n'
+                '${stats(measurement.lengthStats)}',
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+            if (!live)
+              Padding(
+                padding: const EdgeInsets.only(top: Spacing.xs),
+                child: Text(
+                  l10n.cartonQcCheckCancelledBy(
+                    measurement.cancelledByName ?? '—',
+                    formatClock(measurement.cancelledAt),
+                    measurement.cancelReason ?? '—',
+                  ),
+                  key: CartonQcDetailScreen.measurementCancelledKey(id),
                   style: muted,
                 ),
               ),

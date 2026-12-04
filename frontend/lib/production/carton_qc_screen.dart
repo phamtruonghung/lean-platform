@@ -64,6 +64,7 @@ class CartonQcMatrixScreen extends StatefulWidget {
   static const ValueKey<String> shiftFilterKey = ValueKey<String>('carton-qc-shift-filter');
   static const ValueKey<String> sectionFilterKey = ValueKey<String>('carton-qc-section-filter');
   static const ValueKey<String> scanFieldKey = ValueKey<String>('carton-qc-scan');
+  static const ValueKey<String> measurementsKey = ValueKey<String>('carton-qc-measurements-open');
   static const ValueKey<String> lookupRefusalKey = ValueKey<String>('carton-qc-lookup-refusal');
 
   static const String dateFieldName = 'carton-qc-day';
@@ -147,6 +148,14 @@ class _CartonQcMatrixScreenState extends State<CartonQcMatrixScreen> {
             children: [
               AppPageHeader(
                 title: l10n.cartonQcTitle,
+                actions: [
+                  OutlinedButton.icon(
+                    key: CartonQcMatrixScreen.measurementsKey,
+                    onPressed: () => context.push(Routes.cartonQcMeasurements),
+                    icon: const Icon(Icons.straighten),
+                    label: Text(l10n.cartonQcMeasurementListOpen),
+                  ),
+                ],
                 below: AppToolbar(
                   filters: [
                     SizedBox(

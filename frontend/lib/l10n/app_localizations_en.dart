@@ -9686,4 +9686,149 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cartonQcErrorCheckAlreadyCancelled =>
       'That QC check was already cancelled.';
+
+  @override
+  String get cartonQcMeasurementsTitle => 'Measurements';
+
+  @override
+  String get cartonQcNoMeasurements =>
+      'No bag has been measured for this carton.';
+
+  @override
+  String cartonQcMeasurementBag(String serial) {
+    return 'Bag $serial';
+  }
+
+  @override
+  String get cartonQcMeasurementOverlap => 'Overlap (mm)';
+
+  @override
+  String get cartonQcMeasurementLength => 'Length (mm)';
+
+  @override
+  String cartonQcMeasurementStats(String min, String max, String avg) {
+    return 'min $min · max $max · avg $avg';
+  }
+
+  @override
+  String get cartonQcCancelMeasurement => 'Cancel measurement';
+
+  @override
+  String get cartonQcCancelMeasurementDialogTitle => 'Cancel this measurement?';
+
+  @override
+  String get cartonQcCancelMeasurementDialogBody =>
+      'The measurement stays on the record, marked cancelled, with your reason.';
+
+  @override
+  String get cartonQcMeasureBag => 'Measure a bag';
+
+  @override
+  String get cartonQcMeasureDialogTitle => 'Measure a bag';
+
+  @override
+  String get cartonQcMeasureReasonNoBags =>
+      'This carton has no bag to measure yet.';
+
+  @override
+  String get cartonQcMeasureScanLabel => 'Scan the bag\'s tem';
+
+  @override
+  String get cartonQcMeasureScanHelper =>
+      'Scan or type the serial and press Enter. The readings open once a bag of this carton is chosen.';
+
+  @override
+  String cartonQcMeasureBagNotInCarton(String serial) {
+    return 'Bag $serial is not one of this carton\'s bags.';
+  }
+
+  @override
+  String get cartonQcMeasureNoBag =>
+      'Choose a bag first: scan its tem and press Enter.';
+
+  @override
+  String cartonQcMeasureOverlapCell(int index) {
+    return 'Overlap $index';
+  }
+
+  @override
+  String cartonQcMeasureLengthCell(int index) {
+    return 'Length $index';
+  }
+
+  @override
+  String cartonQcMeasureCellEmpty(String cell) {
+    return '$cell is empty';
+  }
+
+  @override
+  String cartonQcMeasureCellInvalid(String cell) {
+    return '$cell must be a number above 0 with at most 1 decimal';
+  }
+
+  @override
+  String get cartonQcMeasureResultLabel => 'Result';
+
+  @override
+  String get cartonQcMeasureSave => 'Save measurement';
+
+  @override
+  String get cartonQcMeasureErrorOverlap =>
+      'The overlap readings were refused: 2 numbers above 0, at most 1 decimal each.';
+
+  @override
+  String get cartonQcMeasureErrorLength =>
+      'The length readings were refused: 8 numbers above 0, at most 1 decimal each.';
+
+  @override
+  String get titleCartonQcMeasurementList => 'Bag measurements';
+
+  @override
+  String get cartonQcMeasurementListOpen => 'Bag measurements';
+
+  @override
+  String get cartonQcMeasurementListFrom => 'From';
+
+  @override
+  String get cartonQcMeasurementListTo => 'To';
+
+  @override
+  String get cartonQcMeasurementListUnavailable =>
+      'The measurements could not be read';
+
+  @override
+  String get cartonQcMeasurementListEmptyTitle => 'No measurements';
+
+  @override
+  String get cartonQcMeasurementListEmptyBody =>
+      'No bag was measured in this window for this product code and batch.';
+
+  @override
+  String get cartonQcMeasurementListColWhen => 'Measured at';
+
+  @override
+  String get cartonQcMeasurementListColCarton => 'Carton serial';
+
+  @override
+  String get cartonQcMeasurementListColBag => 'Bag serial';
+
+  @override
+  String get cartonQcMeasurementListColResult => 'Result';
+
+  @override
+  String get cartonQcMeasurementListColOverlapAvg => 'Overlap avg';
+
+  @override
+  String get cartonQcMeasurementListColLengthAvg => 'Length avg';
+
+  @override
+  String get cartonQcMeasurementListColBy => 'Measured by';
+
+  @override
+  String get cartonQcMeasurementListExportCsv => 'Export CSV';
+
+  @override
+  String cartonQcMeasurementListExported(String filename) {
+    return 'Saved $filename';
+  }
 }

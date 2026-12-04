@@ -9,5 +9,7 @@ library;
 export 'carton_qc_bloc.dart' show CartonQcMatrixBloc, CartonQcMatrixStarted;
 export 'carton_qc_detail_bloc.dart' show CartonQcDetailBloc, CartonQcDetailStarted;
 export 'carton_qc_detail_screen.dart' show CartonQcDetailScreen;
+export 'carton_qc_measurements_bloc.dart' show CartonQcMeasurementsBloc, CartonQcMeasurementsStarted;
+export 'carton_qc_measurements_screen.dart' show CartonQcMeasurementsScreen;
 export 'carton_qc_screen.dart' show CartonQcMatrixScreen;
 export 'production_api.dart' show ProductionApi, ProductionApiException;

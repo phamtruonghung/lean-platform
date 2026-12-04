@@ -124,6 +124,10 @@ const _pages = <_Page>[
   // the filters, the scan field and the tiles at the frame's own inset. It
   // writes no description and its tiles are not cards.
   _Page('/production/carton-qc', 'lib/production/carton_qc_screen.dart', 'Carton QC check', ''),
+  // The bag measurement list (issue #674): a child of the matrix, its title in
+  // the `AppPageHeader`, then the filters and the table at the frame's own inset.
+  _Page('/production/carton-qc/measurements', 'lib/production/carton_qc_measurements_screen.dart',
+      'Bag measurements', ''),
   // The KPI Module's three Screens (ADR-0055). Reached from Insights and from a
   // catalogue row; each sets its title and rows in the usual frame. The Review's
   // title names its day, which is the fixture's `review_date`, and the Targets'

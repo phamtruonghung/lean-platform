@@ -330,9 +330,29 @@ class CartonQcCheck {
       );
 }
 
+/// The min, max and average of one group of readings, as the server computed
+/// them (`statsOf`): read as sent, never recomputed here.
+class CartonQcStats {
+  const CartonQcStats({required this.min, required this.max, required this.avg});
+
+  final num min;
+  final num max;
+  final num avg;
+
+  factory CartonQcStats.fromJson(Object? json) {
+    final map = json is Map<String, dynamic> ? json : const <String, dynamic>{};
+    return CartonQcStats(
+      min: _num(map['min']) ?? 0,
+      max: _num(map['max']) ?? 0,
+      avg: _num(map['avg']) ?? 0,
+    );
+  }
+}
+
 /// One bag measurement, live or cancelled (`toMeasurement`): 2 overlap and 8
-/// length values in mm. The recording routes are the next slice's; the detail
-/// already carries them, so they are read now.
+/// length values in mm, with each group's min, max and average, the inspector's
+/// result and note. A cancelled one stays on the record with who cancelled it,
+/// when and why (D3).
 class CartonQcMeasurement {
   const CartonQcMeasurement({
     required this.id,
@@ -340,6 +360,8 @@ class CartonQcMeasurement {
     required this.cartonId,
     required this.overlapMm,
     required this.lengthMm,
+    required this.overlapStats,
+    required this.lengthStats,
     required this.result,
     required this.status,
     this.note,
@@ -357,11 +379,17 @@ class CartonQcMeasurement {
   final String cartonId;
   final List<num> overlapMm;
   final List<num> lengthMm;
+  final CartonQcStats overlapStats;
+  final CartonQcStats lengthStats;
+
+  /// `pass` or `fail`.
   final String result;
   final String? note;
   final String? measuredAt;
   final String? measuredByAccountId;
   final String? measuredByName;
+
+  /// `live` or `cancelled`.
   final String status;
   final String? cancelledAt;
   final String? cancelledByAccountId;
@@ -369,6 +397,7 @@ class CartonQcMeasurement {
   final String? cancelReason;
 
   bool get isLive => status == cartonQcCheckLive;
+  bool get isPass => result == cartonQcPass;
 
   factory CartonQcMeasurement.fromJson(Map<String, dynamic> json) => CartonQcMeasurement(
         id: json['id'].toString(),
@@ -376,6 +405,8 @@ class CartonQcMeasurement {
         cartonId: json['cartonId'].toString(),
         overlapMm: [for (final value in json['overlapMm'] as List<dynamic>? ?? const []) _num(value) ?? 0],
         lengthMm: [for (final value in json['lengthMm'] as List<dynamic>? ?? const []) _num(value) ?? 0],
+        overlapStats: CartonQcStats.fromJson(json['overlapStats']),
+        lengthStats: CartonQcStats.fromJson(json['lengthStats']),
         result: json['result'] as String? ?? '',
         note: _string(json['note']),
         measuredAt: _string(json['measuredAt']),
@@ -386,6 +417,32 @@ class CartonQcMeasurement {
         cancelledByAccountId: _string(json['cancelledByAccountId']),
         cancelledByName: _string(json['cancelledByName']),
         cancelReason: _string(json['cancelReason']),
+      );
+}
+
+/// One row of the measurement list (`GET /carton-qc/measurements`): the
+/// measurement with the carton, bag, product and batch it belongs to.
+class CartonQcMeasurementRow {
+  const CartonQcMeasurementRow({
+    required this.measurement,
+    required this.cartonSerial,
+    required this.bagSerial,
+    required this.productCode,
+    required this.batch,
+  });
+
+  final CartonQcMeasurement measurement;
+  final String cartonSerial;
+  final String bagSerial;
+  final String productCode;
+  final String batch;
+
+  factory CartonQcMeasurementRow.fromJson(Map<String, dynamic> json) => CartonQcMeasurementRow(
+        measurement: CartonQcMeasurement.fromJson(json),
+        cartonSerial: json['cartonSerial'] as String? ?? '',
+        bagSerial: json['bagSerial'] as String? ?? '',
+        productCode: json['productCode'] as String? ?? '',
+        batch: json['batch'] as String? ?? '',
       );
 }
 
