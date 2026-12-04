@@ -196,12 +196,13 @@ test('the Assessment codes are held by exactly the roles the seed names', async 
 
 // Issue #628, migration 1804900000000: the catalogue held 89 codes there; the
 // output declaration's two (migration 1805200000000) take the next two
-// positions. The Question bank has its own code, and two explicit Quality Roles
+// positions, and the carton QC check's two (migration 1805600000000) the two
+// after. The Question bank has its own code, and two explicit Quality Roles
 // carry exactly their table.
-test('the catalogue and the migration agree at 91 codes', async () => {
+test('the catalogue and the migration agree at 93 codes', async () => {
   const { rows } = await pool.query('SELECT count(*)::int AS n FROM permissions');
-  assert.strictEqual(rows[0].n, 91);
-  assert.strictEqual(PERMISSIONS.length, 91);
+  assert.strictEqual(rows[0].n, 93);
+  assert.strictEqual(PERMISSIONS.length, 93);
   const { rows: bank } = await pool.query(
     "SELECT sort_order FROM permissions WHERE code = 'PPL_ASSESSMENT_QUESTION_CHANGE'"
   );
@@ -210,6 +211,29 @@ test('the catalogue and the migration agree at 91 codes', async () => {
     "SELECT sort_order FROM permissions WHERE code = 'PRD_OUTPUT_DISPLAY'"
   );
   assert.strictEqual(output[0].sort_order, 89);
+  const { rows: qc } = await pool.query(
+    "SELECT code, sort_order FROM permissions WHERE code LIKE 'PRD_CARTON_QC_%' ORDER BY sort_order"
+  );
+  assert.deepStrictEqual(
+    qc.map((row) => [row.code, row.sort_order]),
+    [['PRD_CARTON_QC_DISPLAY', 91], ['PRD_CARTON_QC_RECORD', 92]]
+  );
+});
+
+test('the carton QC codes are held by the Quality Roles, the manager and the admin, and by no operator or standard Role', async () => {
+  const { body } = await call(ADMIN, '/roles');
+  const byCode = new Map(body.roles.map((role) => [role.code, role]));
+  const qcCodes = ['PRD_CARTON_QC_DISPLAY', 'PRD_CARTON_QC_RECORD'];
+  const holders = ['ROLE_QUALITY_INSPECTOR', 'ROLE_QUALITY_TEAM_LEADER', 'ROLE_MANAGER', 'ROLE_ADMIN'];
+  for (const code of qcCodes) {
+    assert.ok(PERMISSIONS.some((permission) => permission.code === code), `${code} is in the catalogue`);
+    for (const roleCode of holders) {
+      assert.ok(byCode.get(roleCode).permissionCodes.includes(code), `${roleCode} should hold ${code}`);
+    }
+    for (const roleCode of ['ROLE_OPERATOR', 'ROLE_STANDARD']) {
+      assert.ok(!byCode.get(roleCode).permissionCodes.includes(code), `${roleCode} must not hold ${code}`);
+    }
+  }
 });
 
 test('the two Quality Roles hold exactly the codes the seed names, and no legacy role', async () => {
@@ -226,10 +250,12 @@ test('the two Quality Roles hold exactly the codes the seed names, and no legacy
   assert.strictEqual(teamLeader.isDefault, false);
 
   const three = ['PPL_ASSESSMENT_CHANGE', 'PPL_ASSESSMENT_DISPLAY', 'PPL_ASSESSMENT_MARK'];
-  assert.deepStrictEqual([...inspector.permissionCodes].sort(), three);
+  // Migration 1805600000000 adds the carton QC check's two codes to both.
+  const qc = ['PRD_CARTON_QC_DISPLAY', 'PRD_CARTON_QC_RECORD'];
+  assert.deepStrictEqual([...inspector.permissionCodes].sort(), [...three, ...qc].sort());
   assert.deepStrictEqual(
     [...teamLeader.permissionCodes].sort(),
-    [...three, 'PPL_ASSESSMENT_QUESTION_CHANGE'].sort()
+    [...three, 'PPL_ASSESSMENT_QUESTION_CHANGE', ...qc].sort()
   );
 });
 
