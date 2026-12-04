@@ -15765,6 +15765,426 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only a supervisor with an edit Grant at this Section can cancel a carton. Ask your supervisor.'**
   String get outputCartonCancelSupervisorOnly;
+
+  /// Sidebar entry and tab title for the carton QC matrix Screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Carton QC check'**
+  String get navCartonQc;
+
+  /// The browser tab title for one carton's QC detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Carton QC detail'**
+  String get titleCartonQcDetail;
+
+  /// Heading of the carton QC matrix Screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Carton QC check'**
+  String get cartonQcTitle;
+
+  /// Title of the failure state on the carton QC matrix.
+  ///
+  /// In en, this message translates to:
+  /// **'The cartons could not be read'**
+  String get cartonQcUnavailable;
+
+  /// Label of the production day filter on the carton QC matrix.
+  ///
+  /// In en, this message translates to:
+  /// **'Production day'**
+  String get cartonQcDay;
+
+  /// Label of the shift filter on the carton QC matrix.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get cartonQcShift;
+
+  /// Shift filter option: every shift.
+  ///
+  /// In en, this message translates to:
+  /// **'All shifts'**
+  String get cartonQcAllShifts;
+
+  /// Label of the Section filter on the carton QC matrix.
+  ///
+  /// In en, this message translates to:
+  /// **'Section'**
+  String get cartonQcSection;
+
+  /// Section filter option: every Section.
+  ///
+  /// In en, this message translates to:
+  /// **'All Sections'**
+  String get cartonQcAllSections;
+
+  /// Heading above the cartons of earlier production days that are not yet full.
+  ///
+  /// In en, this message translates to:
+  /// **'Still open from earlier days'**
+  String get cartonQcCarryOver;
+
+  /// Heading of one shift's group of cartons: its name and the time it starts.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {start}'**
+  String cartonQcShiftHeading(String name, String start);
+
+  /// Title of the empty state on the carton QC matrix.
+  ///
+  /// In en, this message translates to:
+  /// **'No cartons'**
+  String get cartonQcEmptyTitle;
+
+  /// Body of the empty state on the carton QC matrix.
+  ///
+  /// In en, this message translates to:
+  /// **'No carton was opened on this day for this filter.'**
+  String get cartonQcEmptyBody;
+
+  /// Label of the field that looks a carton up by one scanned code.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a tem'**
+  String get cartonQcScanLabel;
+
+  /// Helper text under the carton lookup field.
+  ///
+  /// In en, this message translates to:
+  /// **'One code from the carton, or from any bag in it, opens that carton.'**
+  String get cartonQcScanHelper;
+
+  /// Refusal SERIAL_NOT_FOUND of the carton lookup.
+  ///
+  /// In en, this message translates to:
+  /// **'No carton or bag has that serial.'**
+  String get cartonQcSerialNotFound;
+
+  /// Refusal CARTON_CANCELLED of the carton lookup and of the detail.
+  ///
+  /// In en, this message translates to:
+  /// **'That carton was cancelled, so it can no longer be checked.'**
+  String get cartonQcCartonCancelled;
+
+  /// A tile's batch line.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch {batch}'**
+  String cartonQcTileBatch(String batch);
+
+  /// A tile's bag progress.
+  ///
+  /// In en, this message translates to:
+  /// **'{scanned}/{expected} bags'**
+  String cartonQcTileBags(int scanned, int expected);
+
+  /// Tooltip of the ruler on a tile whose carton has a live bag measurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Has a bag measurement'**
+  String get cartonQcTileRuler;
+
+  /// A carton's status: not yet full.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get cartonQcStatusOpen;
+
+  /// A carton's status: full.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get cartonQcStatusComplete;
+
+  /// A carton's status: cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get cartonQcStatusCancelled;
+
+  /// A QC check's result: passed.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass'**
+  String get cartonQcResultPass;
+
+  /// A QC check's result: failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fail'**
+  String get cartonQcResultFail;
+
+  /// A QC check's status: in force.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get cartonQcCheckStatusLive;
+
+  /// A QC check's status: cancelled, kept on the record.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get cartonQcCheckStatusCancelled;
+
+  /// Title of the failure state on the carton QC detail.
+  ///
+  /// In en, this message translates to:
+  /// **'The carton could not be read'**
+  String get cartonQcDetailUnavailable;
+
+  /// Link from the detail back to the matrix.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the cartons'**
+  String get cartonQcDetailBack;
+
+  /// Detail header label.
+  ///
+  /// In en, this message translates to:
+  /// **'Product code'**
+  String get cartonQcHeaderProduct;
+
+  /// Detail header label.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch'**
+  String get cartonQcHeaderBatch;
+
+  /// Detail header label.
+  ///
+  /// In en, this message translates to:
+  /// **'Declared quantity'**
+  String get cartonQcHeaderQuantity;
+
+  /// Detail header label: scanned of expected bags.
+  ///
+  /// In en, this message translates to:
+  /// **'Bags'**
+  String get cartonQcHeaderBags;
+
+  /// Detail header label.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get cartonQcHeaderStatus;
+
+  /// Detail header label.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened by'**
+  String get cartonQcHeaderOpenedBy;
+
+  /// Detail header label.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened at'**
+  String get cartonQcHeaderOpenedAt;
+
+  /// Detail header label.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed at'**
+  String get cartonQcHeaderCompletedAt;
+
+  /// Heading of the bag list on the detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Bags'**
+  String get cartonQcBagsTitle;
+
+  /// Bag list column.
+  ///
+  /// In en, this message translates to:
+  /// **'Serial'**
+  String get cartonQcBagSerial;
+
+  /// Bag list column.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get cartonQcBagQuantity;
+
+  /// Bag list column.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned by'**
+  String get cartonQcBagScannedBy;
+
+  /// Bag list column.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned at'**
+  String get cartonQcBagScannedAt;
+
+  /// Bag list column: the Employee the bag counts for.
+  ///
+  /// In en, this message translates to:
+  /// **'Credited to'**
+  String get cartonQcBagCredited;
+
+  /// Marks the bag the inspector scanned to reach the detail.
+  ///
+  /// In en, this message translates to:
+  /// **'The bag you scanned'**
+  String get cartonQcBagScannedMark;
+
+  /// Heading of the check list on the detail.
+  ///
+  /// In en, this message translates to:
+  /// **'QC checks'**
+  String get cartonQcChecksTitle;
+
+  /// Empty line of the check list.
+  ///
+  /// In en, this message translates to:
+  /// **'No QC check has been recorded for this carton.'**
+  String get cartonQcNoChecks;
+
+  /// Who recorded a check and when.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {time}'**
+  String cartonQcCheckBy(String name, String time);
+
+  /// A check's note.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: {note}'**
+  String cartonQcCheckNote(String note);
+
+  /// A cancelled check: who cancelled it, when and why.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled by {name} at {time} · {reason}'**
+  String cartonQcCheckCancelledBy(String name, String time, String reason);
+
+  /// Button: record a pass on the carton.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Đạt'**
+  String get cartonQcRecordPass;
+
+  /// Button: record a fail on the carton.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Không đạt'**
+  String get cartonQcRecordFail;
+
+  /// Button: cancel the carton's live QC check.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel check'**
+  String get cartonQcCancelCheck;
+
+  /// Why Confirm Đạt is disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'The carton is not complete yet.'**
+  String get cartonQcReasonNotComplete;
+
+  /// Why a confirmation button is disabled while the carton has a live check.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the current check first.'**
+  String get cartonQcReasonCancelFirst;
+
+  /// Why the confirmation buttons are disabled for an Account without PRD_CARTON_QC_RECORD.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not hold the permission to record a QC check.'**
+  String get cartonQcReasonNoPermission;
+
+  /// Title of the pass dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm this carton Đạt?'**
+  String get cartonQcPassDialogTitle;
+
+  /// Body of the pass dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'The count of {scanned}/{expected} bags is confirmed. You can cancel the check later with a reason.'**
+  String cartonQcPassDialogBody(int scanned, int expected);
+
+  /// Label of the pass dialog's note.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get cartonQcPassNoteLabel;
+
+  /// Title of the fail dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm this carton Không đạt?'**
+  String get cartonQcFailDialogTitle;
+
+  /// Label of the fail dialog's note.
+  ///
+  /// In en, this message translates to:
+  /// **'Why it is Không đạt'**
+  String get cartonQcFailNoteLabel;
+
+  /// Shown when the fail note is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'A Không đạt needs a note saying why.'**
+  String get cartonQcFailNoteRequired;
+
+  /// Title of the cancel-check dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this QC check?'**
+  String get cartonQcCancelDialogTitle;
+
+  /// Body of the cancel-check dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'The check stays on the record, marked cancelled, with your reason.'**
+  String get cartonQcCancelDialogBody;
+
+  /// Label of the cancel-check dialog's reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (3 to 200 characters)'**
+  String get cartonQcCancelReasonLabel;
+
+  /// Shown when the cancel reason is too short or too long.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a reason of 3 to 200 characters.'**
+  String get cartonQcCancelReasonInvalid;
+
+  /// Dialog button: record the check.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get cartonQcConfirmAction;
+
+  /// Dialog button: leave the check as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get cartonQcKeepAction;
+
+  /// Refusal CARTON_NOT_COMPLETE.
+  ///
+  /// In en, this message translates to:
+  /// **'A carton can be confirmed Đạt only when all its bags are scanned.'**
+  String get cartonQcErrorNotComplete;
+
+  /// Refusal CHECK_ALREADY_LIVE.
+  ///
+  /// In en, this message translates to:
+  /// **'This carton already has a live QC check: cancel it first to record another.'**
+  String get cartonQcErrorCheckAlreadyLive;
+
+  /// Refusal CHECK_ALREADY_CANCELLED.
+  ///
+  /// In en, this message translates to:
+  /// **'That QC check was already cancelled.'**
+  String get cartonQcErrorCheckAlreadyCancelled;
 }
 
 class _AppLocalizationsDelegate

@@ -20,6 +20,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'carton_qc.dart';
 import 'handover.dart';
 import 'output_declaration.dart';
 
@@ -303,6 +304,89 @@ class ProductionApi {
       path,
     );
     return _read(response, OutputScanAnswer.fromJson);
+  }
+
+  // ---------------------------------------------------------------------
+  // The carton QC check (issue #673, `docs/specs/carton-qc-check.md`).
+  // Every refusal leaves as a [ProductionApiException] whose `statusCode` and
+  // `code` a caller reads: 404 `SERIAL_NOT_FOUND` / `CARTON_NOT_FOUND` /
+  // `CHECK_NOT_FOUND`, 409 `CARTON_CANCELLED` / `CARTON_NOT_COMPLETE` /
+  // `CHECK_ALREADY_LIVE` / `CHECK_ALREADY_CANCELLED`, 400 `NOTE_REQUIRED` /
+  // `REASON_INVALID`, 403 for a missing permission.
+  // ---------------------------------------------------------------------
+
+  /// The matrix of one production day (`GET /carton-qc/cartons`). Without
+  /// [date] the server answers the plant's own today and says which day that is
+  /// in [CartonQcMatrix.date]. [shiftId] is a shift definition's id and
+  /// [sectionId] an Org Unit's; both only narrow the answer.
+  Future<CartonQcMatrix> fetchCartonQcMatrix(
+    String accessToken, {
+    String? date,
+    String? shiftId,
+    String? sectionId,
+  }) async {
+    const path = '$_base/carton-qc/cartons';
+    final query = <String, String>{'date': ?date, 'shiftId': ?shiftId, 'sectionId': ?sectionId};
+    final uri = Uri.parse(path).replace(queryParameters: query.isEmpty ? null : query);
+    final response = await _send(() => _client.get(uri, headers: _headers(accessToken)), path);
+    return _read(response, CartonQcMatrix.fromJson);
+  }
+
+  /// One scanned identity code, a carton's or any of its bags', to that
+  /// carton's detail (`GET /carton-qc/lookup?serial=`). 404 `SERIAL_NOT_FOUND`
+  /// when nothing carries the serial; 409 `CARTON_CANCELLED` for a cancelled
+  /// carton or bag.
+  Future<CartonQcDetail> lookupCartonQc(String accessToken, String serial) async {
+    const path = '$_base/carton-qc/lookup';
+    final uri = Uri.parse(path).replace(queryParameters: {'serial': serial});
+    final response = await _send(() => _client.get(uri, headers: _headers(accessToken)), path);
+    return _read(response, CartonQcDetail.fromJson);
+  }
+
+  /// One carton's detail (`GET /carton-qc/cartons/:id`).
+  Future<CartonQcDetail> fetchCartonQcDetail(String accessToken, String cartonId) async {
+    final path = '$_base/carton-qc/cartons/$cartonId';
+    final response = await _send(() => _client.get(Uri.parse(path), headers: _headers(accessToken)), path);
+    return _read(response, CartonQcDetail.fromJson);
+  }
+
+  /// Confirms a carton Đạt or Không đạt (`POST /carton-qc/cartons/:id/checks`).
+  /// [result] is `pass` or `fail`; a `fail` needs a [note]. Đạt is refused 409
+  /// `CARTON_NOT_COMPLETE` while the carton is not full, and any second live
+  /// check 409 `CHECK_ALREADY_LIVE`. Answers the new check only; the Screen
+  /// reads the detail again.
+  Future<CartonQcCheck> recordCartonQcCheck(
+    String accessToken,
+    String cartonId, {
+    required String result,
+    String? note,
+  }) async {
+    final path = '$_base/carton-qc/cartons/$cartonId/checks';
+    final response = await _send(
+      () => _client.post(
+        Uri.parse(path),
+        headers: _headers(accessToken, json: true),
+        body: jsonEncode({'result': result, 'note': ?note}),
+      ),
+      path,
+    );
+    return _read(response, CartonQcCheck.fromJson);
+  }
+
+  /// Cancels a confirmation with a reason of 3 to 200 characters
+  /// (`POST /carton-qc/checks/:id/cancel`). The row stays, marked cancelled. A
+  /// second cancel is 409 `CHECK_ALREADY_CANCELLED`.
+  Future<CartonQcCheck> cancelCartonQcCheck(String accessToken, String checkId, {required String reason}) async {
+    final path = '$_base/carton-qc/checks/$checkId/cancel';
+    final response = await _send(
+      () => _client.post(
+        Uri.parse(path),
+        headers: _headers(accessToken, json: true),
+        body: jsonEncode({'reason': reason}),
+      ),
+      path,
+    );
+    return _read(response, CartonQcCheck.fromJson);
   }
 
   Map<String, String> _headers(String accessToken, {bool json = false}) => {

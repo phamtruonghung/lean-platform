@@ -9452,4 +9452,238 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get outputCartonCancelSupervisorOnly =>
       'Only a supervisor with an edit Grant at this Section can cancel a carton. Ask your supervisor.';
+
+  @override
+  String get navCartonQc => 'Carton QC check';
+
+  @override
+  String get titleCartonQcDetail => 'Carton QC detail';
+
+  @override
+  String get cartonQcTitle => 'Carton QC check';
+
+  @override
+  String get cartonQcUnavailable => 'The cartons could not be read';
+
+  @override
+  String get cartonQcDay => 'Production day';
+
+  @override
+  String get cartonQcShift => 'Shift';
+
+  @override
+  String get cartonQcAllShifts => 'All shifts';
+
+  @override
+  String get cartonQcSection => 'Section';
+
+  @override
+  String get cartonQcAllSections => 'All Sections';
+
+  @override
+  String get cartonQcCarryOver => 'Still open from earlier days';
+
+  @override
+  String cartonQcShiftHeading(String name, String start) {
+    return '$name · $start';
+  }
+
+  @override
+  String get cartonQcEmptyTitle => 'No cartons';
+
+  @override
+  String get cartonQcEmptyBody =>
+      'No carton was opened on this day for this filter.';
+
+  @override
+  String get cartonQcScanLabel => 'Scan a tem';
+
+  @override
+  String get cartonQcScanHelper =>
+      'One code from the carton, or from any bag in it, opens that carton.';
+
+  @override
+  String get cartonQcSerialNotFound => 'No carton or bag has that serial.';
+
+  @override
+  String get cartonQcCartonCancelled =>
+      'That carton was cancelled, so it can no longer be checked.';
+
+  @override
+  String cartonQcTileBatch(String batch) {
+    return 'Batch $batch';
+  }
+
+  @override
+  String cartonQcTileBags(int scanned, int expected) {
+    return '$scanned/$expected bags';
+  }
+
+  @override
+  String get cartonQcTileRuler => 'Has a bag measurement';
+
+  @override
+  String get cartonQcStatusOpen => 'Open';
+
+  @override
+  String get cartonQcStatusComplete => 'Complete';
+
+  @override
+  String get cartonQcStatusCancelled => 'Cancelled';
+
+  @override
+  String get cartonQcResultPass => 'Pass';
+
+  @override
+  String get cartonQcResultFail => 'Fail';
+
+  @override
+  String get cartonQcCheckStatusLive => 'Live';
+
+  @override
+  String get cartonQcCheckStatusCancelled => 'Cancelled';
+
+  @override
+  String get cartonQcDetailUnavailable => 'The carton could not be read';
+
+  @override
+  String get cartonQcDetailBack => 'Back to the cartons';
+
+  @override
+  String get cartonQcHeaderProduct => 'Product code';
+
+  @override
+  String get cartonQcHeaderBatch => 'Batch';
+
+  @override
+  String get cartonQcHeaderQuantity => 'Declared quantity';
+
+  @override
+  String get cartonQcHeaderBags => 'Bags';
+
+  @override
+  String get cartonQcHeaderStatus => 'Status';
+
+  @override
+  String get cartonQcHeaderOpenedBy => 'Opened by';
+
+  @override
+  String get cartonQcHeaderOpenedAt => 'Opened at';
+
+  @override
+  String get cartonQcHeaderCompletedAt => 'Completed at';
+
+  @override
+  String get cartonQcBagsTitle => 'Bags';
+
+  @override
+  String get cartonQcBagSerial => 'Serial';
+
+  @override
+  String get cartonQcBagQuantity => 'Quantity';
+
+  @override
+  String get cartonQcBagScannedBy => 'Scanned by';
+
+  @override
+  String get cartonQcBagScannedAt => 'Scanned at';
+
+  @override
+  String get cartonQcBagCredited => 'Credited to';
+
+  @override
+  String get cartonQcBagScannedMark => 'The bag you scanned';
+
+  @override
+  String get cartonQcChecksTitle => 'QC checks';
+
+  @override
+  String get cartonQcNoChecks =>
+      'No QC check has been recorded for this carton.';
+
+  @override
+  String cartonQcCheckBy(String name, String time) {
+    return '$name · $time';
+  }
+
+  @override
+  String cartonQcCheckNote(String note) {
+    return 'Note: $note';
+  }
+
+  @override
+  String cartonQcCheckCancelledBy(String name, String time, String reason) {
+    return 'Cancelled by $name at $time · $reason';
+  }
+
+  @override
+  String get cartonQcRecordPass => 'Confirm Đạt';
+
+  @override
+  String get cartonQcRecordFail => 'Confirm Không đạt';
+
+  @override
+  String get cartonQcCancelCheck => 'Cancel check';
+
+  @override
+  String get cartonQcReasonNotComplete => 'The carton is not complete yet.';
+
+  @override
+  String get cartonQcReasonCancelFirst => 'Cancel the current check first.';
+
+  @override
+  String get cartonQcReasonNoPermission =>
+      'You do not hold the permission to record a QC check.';
+
+  @override
+  String get cartonQcPassDialogTitle => 'Confirm this carton Đạt?';
+
+  @override
+  String cartonQcPassDialogBody(int scanned, int expected) {
+    return 'The count of $scanned/$expected bags is confirmed. You can cancel the check later with a reason.';
+  }
+
+  @override
+  String get cartonQcPassNoteLabel => 'Note (optional)';
+
+  @override
+  String get cartonQcFailDialogTitle => 'Confirm this carton Không đạt?';
+
+  @override
+  String get cartonQcFailNoteLabel => 'Why it is Không đạt';
+
+  @override
+  String get cartonQcFailNoteRequired => 'A Không đạt needs a note saying why.';
+
+  @override
+  String get cartonQcCancelDialogTitle => 'Cancel this QC check?';
+
+  @override
+  String get cartonQcCancelDialogBody =>
+      'The check stays on the record, marked cancelled, with your reason.';
+
+  @override
+  String get cartonQcCancelReasonLabel => 'Reason (3 to 200 characters)';
+
+  @override
+  String get cartonQcCancelReasonInvalid =>
+      'Give a reason of 3 to 200 characters.';
+
+  @override
+  String get cartonQcConfirmAction => 'Confirm';
+
+  @override
+  String get cartonQcKeepAction => 'Keep it';
+
+  @override
+  String get cartonQcErrorNotComplete =>
+      'A carton can be confirmed Đạt only when all its bags are scanned.';
+
+  @override
+  String get cartonQcErrorCheckAlreadyLive =>
+      'This carton already has a live QC check: cancel it first to record another.';
+
+  @override
+  String get cartonQcErrorCheckAlreadyCancelled =>
+      'That QC check was already cancelled.';
 }

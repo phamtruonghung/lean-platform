@@ -1076,6 +1076,34 @@ String handoverExceptionLabel(AppLocalizations l10n, String? wire) => wire == nu
       };
 
 // ---------------------------------------------------------------------------
+// The carton QC check (issue #673). Wires and tones are in
+// `production/carton_qc_vocabulary.dart`.
+// ---------------------------------------------------------------------------
+
+/// What a carton's stored status reads as in the QC check: open (not yet full),
+/// complete (full), cancelled.
+String cartonQcStatusLabel(AppLocalizations l10n, String wire) => switch (wire) {
+      'open' => l10n.cartonQcStatusOpen,
+      'complete' => l10n.cartonQcStatusComplete,
+      'cancelled' => l10n.cartonQcStatusCancelled,
+      _ => wire,
+    };
+
+/// What a QC check's result reads as: Đạt (pass) or Không đạt (fail).
+String cartonQcResultLabel(AppLocalizations l10n, String wire) => switch (wire) {
+      'pass' => l10n.cartonQcResultPass,
+      'fail' => l10n.cartonQcResultFail,
+      _ => wire,
+    };
+
+/// What a QC check's own status reads as: live, or cancelled and kept.
+String cartonQcCheckStatusLabel(AppLocalizations l10n, String wire) => switch (wire) {
+      'live' => l10n.cartonQcCheckStatusLive,
+      'cancelled' => l10n.cartonQcCheckStatusCancelled,
+      _ => wire,
+    };
+
+// ---------------------------------------------------------------------------
 // The same words, read off the record: `record.statusLabel(l10n)`.
 // ---------------------------------------------------------------------------
 

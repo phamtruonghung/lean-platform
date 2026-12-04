@@ -1,8 +1,13 @@
 /// The Production Module's entry point — the client equivalent of
 /// `modules/production/index.js`. Another Module imports this file and nothing
 /// else under `lib/production/` (ADR-0012; `tool/check_module_seams.dart`
-/// enforces it). No other Module consumes anything of this one yet, so it
-/// exports only its API client, the same minimum `quality.dart` started from.
+/// enforces it). It exports its API client and the carton QC check's Screens and
+/// Blocs (issue #673), which the platform router mounts: the matrix of cartons
+/// and one carton's detail, each with the one event that starts it.
 library;
 
+export 'carton_qc_bloc.dart' show CartonQcMatrixBloc, CartonQcMatrixStarted;
+export 'carton_qc_detail_bloc.dart' show CartonQcDetailBloc, CartonQcDetailStarted;
+export 'carton_qc_detail_screen.dart' show CartonQcDetailScreen;
+export 'carton_qc_screen.dart' show CartonQcMatrixScreen;
 export 'production_api.dart' show ProductionApi, ProductionApiException;

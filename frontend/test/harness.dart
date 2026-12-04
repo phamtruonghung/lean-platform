@@ -2991,6 +2991,12 @@ class FakeWire {
     // Section's day per person with its CSV.
     this.outputsMine,
     this.outputsSummary,
+    // The carton QC check (issue #673): the matrix as `cartonQcMatrixJson`
+    // builds it, and the details keyed by carton id. Reassigned by a test to
+    // change what the next read answers.
+    this.cartonQcMatrix,
+    Map<String, Map<String, dynamic>>? cartonQcDetails,
+    Map<String, Map<String, dynamic>>? cartonQcLookups,
     Set<String>? outputsMineOutsideReach,
     this.outputsCsv = 'employeeId,employeeName,cartons,bags,pcs\r\n',
     this.outputScanStatus = 201,
@@ -3099,6 +3105,8 @@ class FakeWire {
         sectionAbnormalAssets = sectionAbnormalAssets ?? {},
         handovers = handovers ?? {},
         outputDeclarations = outputDeclarations ?? {},
+        cartonQcDetails = cartonQcDetails ?? {},
+        cartonQcLookups = cartonQcLookups ?? {},
         outputsMineOutsideReach = outputsMineOutsideReach ?? <String>{},
         kpis = kpis ?? [],
         kpiTargets = kpiTargets ?? {},
@@ -3302,6 +3310,30 @@ class FakeWire {
   /// does not read the tem, so a test that wants a short carton says so here.
   int outputOpenedExpectedBags = 18;
 
+  /// `GET /api/production/carton-qc/cartons` — the matrix, as
+  /// [cartonQcMatrixJson] builds it. A read with `?date=` echoes that date back
+  /// as the matrix's own `date`, as the server answers the day it was asked for;
+  /// without one the scripted `date` stands for the plant's today. Every read is
+  /// in [productionReads].
+  Map<String, dynamic>? cartonQcMatrix;
+
+  /// `GET /api/production/carton-qc/cartons/:id` — a carton's detail, as
+  /// [cartonQcDetailJson] builds it, keyed by carton id.
+  final Map<String, Map<String, dynamic>> cartonQcDetails;
+
+  /// `GET /api/production/carton-qc/lookup?serial=` — the detail a scanned
+  /// serial resolves to, keyed by the serial. A serial that is not here is a 404
+  /// `SERIAL_NOT_FOUND`; one in [cartonQcCancelledSerials] a 409
+  /// `CARTON_CANCELLED`.
+  final Map<String, Map<String, dynamic>> cartonQcLookups;
+  final Set<String> cartonQcCancelledSerials = {};
+
+  /// When set, the next `POST /carton-qc/...` write is refused with this status
+  /// and `{message, code}` and changes nothing (a 409 race, say). Cleared once
+  /// used. Every write's body is recorded in [productionWrites].
+  (int, String, String)? cartonQcWriteRefusal;
+  int _cartonQcCheckIds = 900;
+
   /// Every Production read that reached the wire.
   final List<Uri> productionReads = [];
 
@@ -3341,6 +3373,100 @@ class FakeWire {
     }
     http.Response answer(Map<String, dynamic> handover, [int status = 200]) =>
         http.Response(jsonEncode({'handover': handover}), status);
+
+    // The carton QC writes: record a check (201, the check) and cancel one
+    // (200, the check). Each changes the stored detail so a re-read shows it,
+    // and each body is recorded in [productionWrites].
+    if (segments.isNotEmpty && segments[0] == 'carton-qc' && method == 'POST') {
+      productionWrites.add((method, path, body));
+      const qcHeaders = {'content-type': 'application/json; charset=utf-8'};
+      final refusal = cartonQcWriteRefusal;
+      if (refusal != null) {
+        cartonQcWriteRefusal = null;
+        return http.Response(jsonEncode({'message': refusal.$2, 'code': refusal.$3}), refusal.$1, headers: qcHeaders);
+      }
+      if (segments.length == 4 && segments[1] == 'cartons' && segments[3] == 'checks') {
+        final detail = cartonQcDetails[segments[2]];
+        if (detail == null) {
+          return http.Response(jsonEncode({'message': 'No carton', 'code': 'CARTON_NOT_FOUND'}), 404, headers: qcHeaders);
+        }
+        final check = cartonQcCheckJson(
+          '${_cartonQcCheckIds++}',
+          cartonId: segments[2],
+          result: body?['result'] as String? ?? 'pass',
+          note: body?['note'] as String?,
+        );
+        (detail['checks'] as List).add(check);
+        return http.Response(jsonEncode(check), 201, headers: qcHeaders);
+      }
+      if (segments.length == 4 && segments[1] == 'checks' && segments[3] == 'cancel') {
+        for (final detail in cartonQcDetails.values) {
+          final checks = detail['checks'] as List;
+          for (var i = 0; i < checks.length; i++) {
+            final check = checks[i] as Map<String, dynamic>;
+            if (check['id'] != segments[2]) continue;
+            final cancelled = cartonQcCheckJson(
+              segments[2],
+              cartonId: check['cartonId'] as String,
+              result: check['result'] as String,
+              note: check['note'] as String?,
+              status: 'cancelled',
+              cancelReason: body?['reason'] as String?,
+            );
+            checks[i] = cancelled;
+            return http.Response(jsonEncode(cancelled), 200, headers: qcHeaders);
+          }
+        }
+        return http.Response(jsonEncode({'message': 'No QC check', 'code': 'CHECK_NOT_FOUND'}), 404, headers: qcHeaders);
+      }
+    }
+
+    // The carton QC check (issue #673): the matrix, a lookup by one scanned
+    // serial, and a carton's detail. Reads are recorded in [productionReads].
+    if (segments.isNotEmpty && segments[0] == 'carton-qc' && method == 'GET') {
+      productionReads.add(request.url);
+      const qcHeaders = {'content-type': 'application/json; charset=utf-8'};
+      if (segments.length == 2 && segments[1] == 'cartons') {
+        final matrix = cartonQcMatrix;
+        if (matrix == null) return http.Response(jsonEncode({'message': 'Not scripted'}), 404);
+        final asked = request.url.queryParameters['date'];
+        return http.Response(
+          jsonEncode(asked == null ? matrix : {...matrix, 'date': asked}),
+          200,
+          headers: qcHeaders,
+        );
+      }
+      if (segments.length == 2 && segments[1] == 'lookup') {
+        final serial = request.url.queryParameters['serial'] ?? '';
+        if (cartonQcCancelledSerials.contains(serial)) {
+          return http.Response(
+            jsonEncode({'message': 'This carton was cancelled', 'code': 'CARTON_CANCELLED'}),
+            409,
+            headers: qcHeaders,
+          );
+        }
+        final detail = cartonQcLookups[serial];
+        if (detail == null) {
+          return http.Response(
+            jsonEncode({'message': 'No carton or bag was found with that serial', 'code': 'SERIAL_NOT_FOUND'}),
+            404,
+            headers: qcHeaders,
+          );
+        }
+        return http.Response(jsonEncode(detail), 200, headers: qcHeaders);
+      }
+      if (segments.length == 3 && segments[1] == 'cartons') {
+        final detail = cartonQcDetails[segments[2]];
+        if (detail == null) {
+          return http.Response(
+            jsonEncode({'message': 'No carton with that id was found', 'code': 'CARTON_NOT_FOUND'}),
+            404,
+            headers: qcHeaders,
+          );
+        }
+        return http.Response(jsonEncode(detail), 200, headers: qcHeaders);
+      }
+    }
 
     // The output declaration (the "khai báo sản lượng" card): one read, two
     // scans. A write answers the scripted declaration whole, with the carton
@@ -12001,6 +12127,147 @@ Map<String, dynamic> outputShiftJson(
       'endsAt': endsAt,
       'status': status,
       'shiftName': shiftName,
+    };
+
+/// One tile of the carton QC matrix, as `listMatrix` sends it (issue #673).
+/// An open carton with nothing confirmed by default.
+Map<String, dynamic> cartonQcTileJson(
+  String id, {
+  String productCode = 'PLAS8NN005TU120',
+  String batch = '095L-32824',
+  int scannedBags = 4,
+  int expectedBags = 18,
+  String status = 'open',
+  String? qc,
+  bool hasMeasurement = false,
+  String shiftId = '1',
+  String shiftName = 'Ca sáng',
+  String shiftStart = '06:00',
+  String productionDate = '2026-06-08',
+  String sectionId = '30',
+  String sectionName = 'Self-Closing',
+}) =>
+    {
+      'id': id,
+      'productCode': productCode,
+      'batch': batch,
+      'scannedBags': scannedBags,
+      'expectedBags': expectedBags,
+      'status': status,
+      'openedAt': '2026-06-08T01:15:00.000Z',
+      'productionDate': productionDate,
+      'shiftInstanceId': '500',
+      'shift': {'id': shiftId, 'name': shiftName, 'startTime': shiftStart},
+      'sectionId': sectionId,
+      'sectionName': sectionName,
+      'qc': qc,
+      'hasMeasurement': hasMeasurement,
+    };
+
+/// The carton QC matrix, as `GET /carton-qc/cartons` sends it: [carryOver] tiles
+/// then [shifts] groups (each `{shift: {id, name, startTime}, cartons: [tile]}`).
+Map<String, dynamic> cartonQcMatrixJson({
+  String date = '2026-06-08',
+  List<Map<String, dynamic>> carryOver = const [],
+  List<Map<String, dynamic>> shifts = const [],
+}) =>
+    {'date': date, 'carryOver': carryOver, 'shifts': shifts};
+
+/// One shift group of the matrix.
+Map<String, dynamic> cartonQcShiftGroupJson(
+  List<Map<String, dynamic>> cartons, {
+  String id = '1',
+  String name = 'Ca sáng',
+  String startTime = '06:00',
+}) =>
+    {
+      'shift': {'id': id, 'name': name, 'startTime': startTime},
+      'cartons': cartons,
+    };
+
+/// One QC check, as `toCheck` sends it.
+Map<String, dynamic> cartonQcCheckJson(
+  String id, {
+  String cartonId = '1',
+  String result = 'pass',
+  String? note,
+  String status = 'live',
+  String? cancelReason,
+}) =>
+    {
+      'id': id,
+      'cartonId': cartonId,
+      'result': result,
+      'note': note,
+      'checkedAt': '2026-06-08T03:00:00.000Z',
+      'checkedByAccountId': '9',
+      'checkedByName': 'Quynh Inspector',
+      'status': status,
+      'cancelledAt': status == 'cancelled' ? '2026-06-08T04:00:00.000Z' : null,
+      'cancelledByAccountId': status == 'cancelled' ? '9' : null,
+      'cancelledByName': status == 'cancelled' ? 'Quynh Inspector' : null,
+      'cancelReason': cancelReason,
+    };
+
+/// One bag of a carton's detail, as `getCartonDetail` sends it. [cancelledAt]
+/// is not sent by the server today (it lists live bags only); it is here to
+/// prove the Screen would draw one as cancelled.
+Map<String, dynamic> cartonQcBagJson(
+  String id, {
+  String serial = 'BAG-0001',
+  num quantity = 100,
+  String? scannedByName = 'Ann Operator',
+  String? employeeName,
+  String? cancelledAt,
+}) =>
+    {
+      'id': id,
+      'serial': serial,
+      'quantity': quantity,
+      'uom': 'PC',
+      'scannedAt': '2026-06-08T02:00:00.000Z',
+      'scannedByAccountId': '7',
+      'scannedByName': scannedByName,
+      'employeeId': employeeName == null ? null : '70',
+      'employeeName': employeeName,
+      'cancelledAt': ?cancelledAt,
+    };
+
+/// A carton's detail, as `getCartonDetail` (and the lookup) sends it.
+Map<String, dynamic> cartonQcDetailJson(
+  String id, {
+  String productCode = 'PLAS8NN005TU120',
+  String batch = '095L-32824',
+  int scannedBags = 4,
+  int expectedBags = 18,
+  String status = 'open',
+  List<Map<String, dynamic>> bags = const [],
+  List<Map<String, dynamic>> checks = const [],
+  List<Map<String, dynamic>> measurements = const [],
+  String? scannedBag,
+}) =>
+    {
+      'carton': {
+        'id': id,
+        'orgUnitId': '30',
+        'shiftInstanceId': '500',
+        'productCode': productCode,
+        'batch': batch,
+        'declaredQuantity': 1800,
+        'uom': 'PC',
+        'expectedBags': expectedBags,
+        'scannedBags': scannedBags,
+        'status': status,
+        'openedAt': '2026-06-08T01:15:00.000Z',
+        'completedAt': null,
+        'openedByAccountId': '7',
+        'openedByName': 'Ann Operator',
+      },
+      'bags': bags,
+      // Growable: the fake's record and cancel writes edit it in place.
+      'checks': [...checks],
+      'measurements': measurements,
+      'scannedBag': ?scannedBag,
     };
 
 /// `GET /api/production/outputs/mine`, as `output-routes.js` sends it: the
