@@ -2991,6 +2991,7 @@ class FakeWire {
     // Section's day per person with its CSV.
     this.outputsMine,
     this.outputsSummary,
+    Set<String>? outputsMineOutsideReach,
     this.outputsCsv = 'employeeId,employeeName,cartons,bags,pcs\r\n',
     this.outputScanStatus = 201,
     this.outputScanMessage = 'This carton tem was already scanned on 2026-05-05',
@@ -3098,6 +3099,7 @@ class FakeWire {
         sectionAbnormalAssets = sectionAbnormalAssets ?? {},
         handovers = handovers ?? {},
         outputDeclarations = outputDeclarations ?? {},
+        outputsMineOutsideReach = outputsMineOutsideReach ?? <String>{},
         kpis = kpis ?? [],
         kpiTargets = kpiTargets ?? {},
         kpiReviewRows = kpiReviewRows ?? [];
@@ -3284,6 +3286,10 @@ class FakeWire {
   /// `GET /api/production/outputs/summary` — as [outputsSummaryJson] builds it;
   /// `format=csv` answers [outputsCsv] instead.
   Map<String, dynamic>? outputsSummary;
+
+  /// Employee ids `GET /outputs/mine?employeeId=` refuses with a 403
+  /// `OUTSIDE_GRANTED_ORG_UNITS`, as a caller whose reach does not cover them.
+  final Set<String> outputsMineOutsideReach;
   String outputsCsv;
 
   /// A write's status and body when it is not a 201. 201 answers the scripted
@@ -3347,6 +3353,16 @@ class FakeWire {
     if (segments.length == 2 && segments[0] == 'outputs' && method == 'GET') {
       productionReads.add(request.url);
       if (segments[1] == 'mine') {
+        if (outputsMineOutsideReach.contains(request.url.queryParameters['employeeId'])) {
+          return http.Response(
+            jsonEncode({
+              'message': 'That person works outside the Org Units you may act in',
+              'code': 'OUTSIDE_GRANTED_ORG_UNITS',
+            }),
+            403,
+            headers: jsonHeaders,
+          );
+        }
         if (selfEmployeeId == null && request.url.queryParameters['employeeId'] == null) {
           return http.Response(
             jsonEncode({'message': 'This Account is not linked to an Employee', 'code': 'EMPLOYEE_REQUIRED'}),
@@ -12018,7 +12034,8 @@ Map<String, dynamic> outputsSummaryJson({
   String date = '2026-05-05',
   String orgUnitId = '30',
   List<Map<String, dynamic>> rows = const <Map<String, dynamic>>[],
-  Map<String, num> unattributed = const {'cartons': 0, 'bags': 0, 'pcs': 0},
+  Map<String, num>? unattributed = const {'cartons': 0, 'bags': 0, 'pcs': 0},
+  Map<String, dynamic>? scope,
 }) =>
     {
       'date': date,
@@ -12026,6 +12043,7 @@ Map<String, dynamic> outputsSummaryJson({
       'shift': null,
       'rows': rows,
       'unattributed': unattributed,
+      'scope': ?scope,
     };
 
 /// One Employee's row of the per-person summary.

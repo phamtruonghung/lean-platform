@@ -18,8 +18,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:lean_platform/platform/file_download.dart';
+import 'package:lean_platform/platform/locale_cubit.dart';
 import 'package:lean_platform/production/output_declaration_screen.dart';
 import 'package:lean_platform/production/section_board_screen.dart';
 import 'package:lean_platform/theme.dart';
@@ -94,7 +96,9 @@ FakeWire _wire({
   );
 }
 
-Future<void> _pump(WidgetTester tester, FakeWire wire, String location) async {
+Future<void> _pump(WidgetTester tester, FakeWire wire, String location, {String? language}) async {
+  // Always seeded, so one test's language never leaks into the next.
+  SharedPreferences.setMockInitialValues(language == null ? <String, Object>{} : {LocaleCubit.storageKey: language});
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = const Size(1200, 2400);
   addTearDown(tester.view.reset);
@@ -566,6 +570,212 @@ void main() {
     await tapIn(tester, find.byKey(OutputDeclarationScreen.tabByPersonKey));
 
     expect(find.text('No output was declared on this day.'), findsOneWidget);
+    expect(find.byKey(OutputDeclarationScreen.unattributedKey), findsNothing);
+  });
+
+  Future<void> openPickerAndPick(WidgetTester tester) async {
+    await tapIn(tester, find.byKey(OutputDeclarationScreen.viewSomeoneElseKey));
+    await pickSuggestion(
+      tester,
+      fieldKey: AppSearchField.fieldKey('output-employee'),
+      term: 'Tran',
+      suggestionKey: AppSearchField.suggestionKey('output-employee', '8'),
+    );
+  }
+
+  List<Uri> mineReads(FakeWire wire) =>
+      wire.productionReads.where((uri) => uri.path == '/api/production/outputs/mine').toList();
+
+  testWidgets('a linked supervisor opens the picker, picks a colleague, and the read names that '
+      'Employee', (tester) async {
+    final wire = _wire();
+    await _pump(tester, wire, _outputsAddress);
+    // Nothing to choose by default: the picker waits behind one button.
+    expect(find.byKey(AppSearchField.fieldKey('output-employee')), findsNothing);
+    expect(find.byKey(OutputDeclarationScreen.viewSomeoneElseKey), findsOneWidget);
+
+    await openPickerAndPick(tester);
+
+    expect(_lastMineRead(wire).queryParameters['employeeId'], '8');
+    expect(find.byKey(OutputDeclarationScreen.showingDayOfKey), findsOneWidget);
+    expect(find.text("Showing Tran Thi Binh's day"), findsOneWidget);
+  });
+
+  testWidgets('a linked Account that names nobody reads its own day with no employeeId', (tester) async {
+    final wire = _wire();
+    await _pump(tester, wire, _outputsAddress);
+    expect(mineReads(wire), isNotEmpty);
+    expect(mineReads(wire).every((uri) => !uri.queryParameters.containsKey('employeeId')), isTrue);
+
+    await openPickerAndPick(tester);
+    final before = mineReads(wire).length;
+    expect(_lastMineRead(wire).queryParameters['employeeId'], '8');
+
+    await tapIn(tester, find.byKey(OutputDeclarationScreen.backToMyDayKey));
+
+    // The picker is closed again, not re-opened unasked.
+    expect(find.byKey(OutputDeclarationScreen.viewSomeoneElseKey), findsOneWidget);
+    expect(find.byKey(AppSearchField.fieldKey('output-employee')), findsNothing);
+    expect(mineReads(wire).length, before + 1);
+    expect(_lastMineRead(wire).queryParameters.containsKey('employeeId'), isFalse);
+    expect(find.byKey(OutputDeclarationScreen.showingDayOfKey), findsNothing);
+    expect(find.byKey(OutputDeclarationScreen.scanCartonKey), findsOneWidget);
+  });
+
+  testWidgets('a linked Account looking at a colleague is not offered the scan doors', (tester) async {
+    final wire = _wire();
+    await _pump(tester, wire, _outputsAddress);
+    expect(find.byKey(OutputDeclarationScreen.scanCartonKey), findsOneWidget);
+    expect(find.byKey(OutputDeclarationScreen.scanBagKey), findsOneWidget);
+
+    await openPickerAndPick(tester);
+
+    expect(find.byKey(OutputDeclarationScreen.scanCartonKey), findsNothing);
+    expect(find.byKey(OutputDeclarationScreen.scanBagKey), findsNothing);
+  });
+
+  testWidgets('a pick outside the caller\'s reach shows the server\'s sentence and keeps the previous '
+      'day on screen', (tester) async {
+    final wire = FakeWire(
+      sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
+      selfEmployeeId: '7',
+      employees: [
+        employeeJson('7', 'E007', 'Nguyễn Văn An'),
+        employeeJson('8', 'E008', 'Tran Thi Binh'),
+      ],
+      sectionDays: {
+        _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
+      },
+      outputsMine: _mine(),
+      outputsMineOutsideReach: {'8'},
+    );
+    await _pump(tester, wire, _outputsAddress);
+
+    await openPickerAndPick(tester);
+
+    expect(_lastMineRead(wire).queryParameters['employeeId'], '8');
+    expect(find.byKey(OutputDeclarationScreen.failedKey), findsNothing);
+    expect(find.byKey(OutputDeclarationScreen.refusalKey), findsOneWidget);
+    // The Screen's own sentence, not the server's (which has no full stop).
+    expect(find.text('That person works outside the Org Units you may act in.'), findsOneWidget);
+    // Still the signed-in person's own day.
+    expect(find.byKey(OutputDeclarationScreen.cartonKey('c1')), findsOneWidget);
+    expect(find.byKey(OutputDeclarationScreen.showingDayOfKey), findsNothing);
+  });
+
+  FakeWire outsideReachWire() => FakeWire(
+        sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
+        selfEmployeeId: '7',
+        employees: [
+          employeeJson('7', 'E007', 'Nguyễn Văn An'),
+          employeeJson('8', 'E008', 'Tran Thi Binh'),
+        ],
+        sectionDays: {
+          _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
+        },
+        outputsMine: _mine(),
+        outputsMineOutsideReach: {'8'},
+      );
+
+  testWidgets('the reach refusal shows on the By person tab too, once', (tester) async {
+    final wire = outsideReachWire();
+    await _pump(tester, wire, _outputsAddress);
+
+    await tapIn(tester, find.byKey(OutputDeclarationScreen.tabByPersonKey));
+    await openPickerAndPick(tester);
+
+    expect(_lastMineRead(wire).queryParameters['employeeId'], '8');
+    expect(find.byKey(OutputDeclarationScreen.refusalKey), findsOneWidget);
+    expect(find.text('That person works outside the Org Units you may act in.'), findsOneWidget);
+    // Still on the By person tab.
+    expect(find.byKey(OutputDeclarationScreen.scanCartonKey), findsNothing);
+    expect(find.byKey(OutputDeclarationScreen.exportCsvKey), findsOneWidget);
+  });
+
+  testWidgets('an unlinked Account refused a pick sees the refusal once', (tester) async {
+    final wire = FakeWire(
+      sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
+      selfEmployeeId: null,
+      employees: [
+        employeeJson('7', 'E007', 'Nguyễn Văn An'),
+        employeeJson('8', 'E008', 'Tran Thi Binh'),
+      ],
+      sectionDays: {
+        _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
+      },
+      outputsMine: _mine(),
+      outputsMineOutsideReach: {'8'},
+    );
+    await _pump(tester, wire, _outputsAddress);
+
+    await pickSuggestion(
+      tester,
+      fieldKey: AppSearchField.fieldKey('output-employee'),
+      term: 'Tran',
+      suggestionKey: AppSearchField.suggestionKey('output-employee', '8'),
+    );
+
+    expect(_lastMineRead(wire).queryParameters['employeeId'], '8');
+    expect(find.byKey(OutputDeclarationScreen.refusalKey), findsOneWidget);
+    expect(find.text('That person works outside the Org Units you may act in.'), findsOneWidget);
+  });
+
+  testWidgets('the reach refusal is a Vietnamese sentence under the Vietnamese language', (tester) async {
+    final wire = outsideReachWire();
+    await _pump(tester, wire, _outputsAddress, language: 'vi');
+
+    await openPickerAndPick(tester);
+
+    expect(find.byKey(OutputDeclarationScreen.refusalKey), findsOneWidget);
+    expect(find.text('Người này làm việc ngoài các Đơn vị tổ chức bạn được phép thao tác.'), findsOneWidget);
+    expect(find.textContaining('That person works'), findsNothing);
+  });
+
+  testWidgets('a restricted summary names the Org Units it is limited to', (tester) async {
+    final wire = _wire(
+      summary: outputsSummaryJson(
+        rows: [outputsSummaryRowJson('7', 'Nguyễn Văn An', cartons: 3, bags: 41, pcs: 4100)],
+        unattributed: null,
+        scope: {
+          'restricted': true,
+          'orgUnits': [
+            {'id': '30', 'code': 'SC', 'name': 'Self-Closing'},
+            {'id': '31', 'code': 'PK', 'name': 'Packing'},
+          ],
+        },
+      ),
+    );
+    await _pump(tester, wire, _outputsAddress);
+
+    await tapIn(tester, find.byKey(OutputDeclarationScreen.tabByPersonKey));
+
+    expect(find.byKey(OutputDeclarationScreen.scopeKey), findsOneWidget);
+    expect(find.text('Showing only the people in: Self-Closing, Packing'), findsOneWidget);
+  });
+
+  testWidgets('an unrestricted summary says nothing about scope', (tester) async {
+    final wire = _wire();
+    await _pump(tester, wire, _outputsAddress);
+
+    await tapIn(tester, find.byKey(OutputDeclarationScreen.tabByPersonKey));
+
+    expect(find.byKey(OutputDeclarationScreen.scopeKey), findsNothing);
+    expect(find.byKey(OutputDeclarationScreen.unattributedKey), findsOneWidget);
+  });
+
+  testWidgets('a summary with no unattributed counts renders no unattributed row', (tester) async {
+    final wire = _wire(
+      summary: outputsSummaryJson(
+        rows: [outputsSummaryRowJson('7', 'Nguyễn Văn An', cartons: 3, bags: 41, pcs: 4100)],
+        unattributed: null,
+        scope: {'restricted': true, 'orgUnits': <Map<String, dynamic>>[]},
+      ),
+    );
+    await _pump(tester, wire, _outputsAddress);
+
+    await tapIn(tester, find.byKey(OutputDeclarationScreen.tabByPersonKey));
+
+    expect(find.byKey(OutputDeclarationScreen.personRowKey('7')), findsOneWidget);
     expect(find.byKey(OutputDeclarationScreen.unattributedKey), findsNothing);
   });
 }
