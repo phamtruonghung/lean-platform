@@ -9643,4 +9643,147 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get cartonQcErrorCheckAlreadyCancelled =>
       'Xác nhận QC này đã bị hủy trước đó.';
+
+  @override
+  String get cartonQcMeasurementsTitle => 'Phiếu đo';
+
+  @override
+  String get cartonQcNoMeasurements => 'Chưa đo bao nào của thùng này.';
+
+  @override
+  String cartonQcMeasurementBag(String serial) {
+    return 'Bao $serial';
+  }
+
+  @override
+  String get cartonQcMeasurementOverlap => 'Chồng mí (mm)';
+
+  @override
+  String get cartonQcMeasurementLength => 'Chiều dài (mm)';
+
+  @override
+  String cartonQcMeasurementStats(String min, String max, String avg) {
+    return 'nhỏ nhất $min · lớn nhất $max · trung bình $avg';
+  }
+
+  @override
+  String get cartonQcCancelMeasurement => 'Hủy phiếu đo';
+
+  @override
+  String get cartonQcCancelMeasurementDialogTitle => 'Hủy phiếu đo này?';
+
+  @override
+  String get cartonQcCancelMeasurementDialogBody =>
+      'Phiếu đo vẫn được giữ lại, đánh dấu đã hủy, kèm lý do của bạn.';
+
+  @override
+  String get cartonQcMeasureBag => 'Đo bao';
+
+  @override
+  String get cartonQcMeasureDialogTitle => 'Đo bao';
+
+  @override
+  String get cartonQcMeasureReasonNoBags => 'Thùng này chưa có bao nào để đo.';
+
+  @override
+  String get cartonQcMeasureScanLabel => 'Quét tem của bao';
+
+  @override
+  String get cartonQcMeasureScanHelper =>
+      'Quét hoặc nhập mã rồi nhấn Enter. Các ô đo mở ra khi đã chọn một bao của thùng này.';
+
+  @override
+  String cartonQcMeasureBagNotInCarton(String serial) {
+    return 'Bao $serial không thuộc thùng này.';
+  }
+
+  @override
+  String get cartonQcMeasureNoBag =>
+      'Hãy chọn bao trước: quét tem của bao rồi nhấn Enter.';
+
+  @override
+  String cartonQcMeasureOverlapCell(int index) {
+    return 'Chồng mí $index';
+  }
+
+  @override
+  String cartonQcMeasureLengthCell(int index) {
+    return 'Chiều dài $index';
+  }
+
+  @override
+  String cartonQcMeasureCellEmpty(String cell) {
+    return '$cell đang trống';
+  }
+
+  @override
+  String cartonQcMeasureCellInvalid(String cell) {
+    return '$cell phải là số lớn hơn 0, tối đa 1 chữ số thập phân';
+  }
+
+  @override
+  String get cartonQcMeasureResultLabel => 'Kết quả';
+
+  @override
+  String get cartonQcMeasureSave => 'Lưu phiếu đo';
+
+  @override
+  String get cartonQcMeasureErrorOverlap =>
+      'Chồng mí bị từ chối: cần 2 số lớn hơn 0, mỗi số tối đa 1 chữ số thập phân.';
+
+  @override
+  String get cartonQcMeasureErrorLength =>
+      'Chiều dài bị từ chối: cần 8 số lớn hơn 0, mỗi số tối đa 1 chữ số thập phân.';
+
+  @override
+  String get titleCartonQcMeasurementList => 'Phiếu đo bao';
+
+  @override
+  String get cartonQcMeasurementListOpen => 'Phiếu đo bao';
+
+  @override
+  String get cartonQcMeasurementListFrom => 'Từ ngày';
+
+  @override
+  String get cartonQcMeasurementListTo => 'Đến ngày';
+
+  @override
+  String get cartonQcMeasurementListUnavailable =>
+      'Không đọc được danh sách phiếu đo';
+
+  @override
+  String get cartonQcMeasurementListEmptyTitle => 'Chưa có phiếu đo';
+
+  @override
+  String get cartonQcMeasurementListEmptyBody =>
+      'Không có bao nào được đo trong khoảng này với mã hàng và lô đã chọn.';
+
+  @override
+  String get cartonQcMeasurementListColWhen => 'Đo lúc';
+
+  @override
+  String get cartonQcMeasurementListColCarton => 'Mã thùng';
+
+  @override
+  String get cartonQcMeasurementListColBag => 'Mã bao';
+
+  @override
+  String get cartonQcMeasurementListColResult => 'Kết quả';
+
+  @override
+  String get cartonQcMeasurementListColOverlapAvg => 'Chồng mí TB';
+
+  @override
+  String get cartonQcMeasurementListColLengthAvg => 'Dài TB';
+
+  @override
+  String get cartonQcMeasurementListColBy => 'Người đo';
+
+  @override
+  String get cartonQcMeasurementListExportCsv => 'Xuất CSV';
+
+  @override
+  String cartonQcMeasurementListExported(String filename) {
+    return 'Đã lưu $filename';
+  }
 }

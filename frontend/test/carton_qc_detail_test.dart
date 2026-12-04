@@ -48,12 +48,19 @@ FakeWire _wire({
       },
     );
 
-Future<void> _open(WidgetTester tester, FakeWire wire, {String? location}) => pumpApp(
-      tester,
-      gateway: FakeAuthGateway(accessToken: 'a-token'),
-      client: wire.client,
-      initialLocation: location ?? Routes.cartonQcCarton('2'),
-    );
+/// A tall surface: the detail has grown a measurement sheet below the checks, so
+/// the default 800x600 would leave the controls beyond what the list builds.
+Future<void> _open(WidgetTester tester, FakeWire wire, {String? location}) {
+  tester.view.physicalSize = const Size(800, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  return pumpApp(
+    tester,
+    gateway: FakeAuthGateway(accessToken: 'a-token'),
+    client: wire.client,
+    initialLocation: location ?? Routes.cartonQcCarton('2'),
+  );
+}
 
 List<(String, String, Map<String, dynamic>?)> _writes(FakeWire wire) =>
     wire.productionWrites.where((write) => write.$2.contains('/carton-qc/')).toList();
@@ -232,6 +239,107 @@ void main() {
     expect(find.byKey(CartonQcDetailScreen.checkCancelledKey('6')), findsNothing);
     expect(_text(CartonQcDetailScreen.checkStatusKey('6'), 'Live'), findsOneWidget);
     expect(find.text('Note: torn seam'), findsOneWidget);
+  });
+
+  testWidgets('a cancelled measurement renders in Phiếu đo as cancelled with its reason', (tester) async {
+    final wire = FakeWire(
+      mePermissions: const [_display, _record],
+      cartonQcMatrix: cartonQcMatrixJson(
+        shifts: [
+          cartonQcShiftGroupJson([cartonQcTileJson('2', status: 'complete', scannedBags: 18)]),
+        ],
+      ),
+      cartonQcDetails: {
+        '2': cartonQcDetailJson(
+          '2',
+          status: 'complete',
+          scannedBags: 18,
+          bags: [cartonQcBagJson('10', serial: 'BAG-A')],
+          measurements: [
+            // Sent out of order: the sheet reads oldest first.
+            cartonQcMeasurementJson('8', measuredAt: '2026-06-08T05:00:00.000Z', result: 'fail', note: 'loose seam'),
+            cartonQcMeasurementJson('7', status: 'cancelled', cancelReason: 'wrong bag'),
+          ],
+        ),
+      },
+    );
+    await _open(tester, wire);
+
+    expect(find.byKey(CartonQcDetailScreen.measurementListKey), findsOneWidget);
+    expect(find.text('Measurements'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(CartonQcDetailScreen.measurementKey('7'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(CartonQcDetailScreen.measurementKey('8'))).dy),
+    );
+    expect(tester.widget<Text>(find.byKey(CartonQcDetailScreen.measurementBagKey('7'))).data, 'Bag BAG-A');
+    expect(_text(CartonQcDetailScreen.measurementStatusKey('7'), 'Cancelled'), findsOneWidget);
+    final line = tester.widget<Text>(find.byKey(CartonQcDetailScreen.measurementCancelledKey('7'))).data!;
+    expect(line, contains('Quynh Inspector'));
+    expect(line, contains('wrong bag'));
+    expect(line, matches(RegExp(r'\d\d:\d\d')));
+    expect(find.byKey(CartonQcDetailScreen.measurementCancelKey('7')), findsNothing);
+    expect(find.textContaining('Overlap (mm): 20.5 · 21.5'), findsWidgets);
+    expect(find.textContaining('min 100.0 · max 107.0 · avg 103.5'), findsWidgets);
+
+    // The live one: its result, its note and a Cancel action.
+    expect(_text(CartonQcDetailScreen.measurementStatusKey('8'), 'Live'), findsOneWidget);
+    expect(_text(CartonQcDetailScreen.measurementResultKey('8'), 'Fail'), findsOneWidget);
+    expect(find.text('Note: loose seam'), findsOneWidget);
+    expect(find.byKey(CartonQcDetailScreen.measurementCancelledKey('8')), findsNothing);
+    expect(find.byKey(CartonQcDetailScreen.measurementCancelKey('8')), findsOneWidget);
+  });
+
+  testWidgets('cancelling a live measurement posts its reason to /measurements/:id/cancel', (tester) async {
+    final wire = FakeWire(
+      mePermissions: const [_display, _record],
+      cartonQcMatrix: cartonQcMatrixJson(
+        shifts: [
+          cartonQcShiftGroupJson([cartonQcTileJson('2', status: 'complete', scannedBags: 18)]),
+        ],
+      ),
+      cartonQcDetails: {
+        '2': cartonQcDetailJson(
+          '2',
+          status: 'complete',
+          scannedBags: 18,
+          bags: [cartonQcBagJson('10', serial: 'BAG-A')],
+          measurements: [cartonQcMeasurementJson('7')],
+        ),
+      },
+    );
+    await _open(tester, wire);
+
+    await tapIn(tester, find.byKey(CartonQcDetailScreen.measurementCancelKey('7')));
+    await tester.enterText(find.byKey(CartonQcDetailScreen.cancelReasonFieldKey), '  wrong bag  ');
+    await tester.pump();
+    expect(_writes(wire), isEmpty);
+    await tapIn(tester, find.byKey(CartonQcDetailScreen.cancelConfirmKey));
+
+    final writes = _writes(wire);
+    expect(writes, hasLength(1));
+    expect(writes.single.$1, 'POST');
+    expect(writes.single.$2, '/api/production/carton-qc/measurements/7/cancel');
+    expect(writes.single.$3, {'reason': 'wrong bag'});
+    expect(find.byKey(CartonQcDetailScreen.measurementCancelledKey('7')), findsOneWidget);
+    expect(find.byKey(CartonQcDetailScreen.measurementCancelKey('7')), findsNothing);
+  });
+
+  testWidgets('an Account without PRD_CARTON_QC_RECORD sees no Cancel on a live measurement', (tester) async {
+    final wire = FakeWire(
+      mePermissions: const [_display],
+      cartonQcMatrix: cartonQcMatrixJson(
+        shifts: [
+          cartonQcShiftGroupJson([cartonQcTileJson('2', status: 'complete', scannedBags: 18)]),
+        ],
+      ),
+      cartonQcDetails: {
+        '2': cartonQcDetailJson('2', status: 'complete', scannedBags: 18, measurements: [cartonQcMeasurementJson('7')]),
+      },
+    );
+    await _open(tester, wire);
+
+    expect(find.byKey(CartonQcDetailScreen.measurementKey('7')), findsOneWidget);
+    expect(find.byKey(CartonQcDetailScreen.measurementCancelKey('7')), findsNothing);
   });
 
   testWidgets('a refused write is said on the Screen and the detail shows the truth', (tester) async {

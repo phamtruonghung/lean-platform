@@ -389,6 +389,121 @@ class ProductionApi {
     return _read(response, CartonQcCheck.fromJson);
   }
 
+  // ---------------------------------------------------------------------
+  // The bag measurement (issue #674): 2 overlap and 8 length readings in mm.
+  // 400 `OVERLAP_INVALID` / `LENGTH_INVALID` / `RESULT_INVALID` /
+  // `NOTE_REQUIRED` for a bad body, 404 when the serial is not a live bag tem,
+  // 409 on a second cancel.
+  // ---------------------------------------------------------------------
+
+  /// Records a measurement of the bag whose tem carries [serial]
+  /// (`POST /carton-qc/measurements`). [result] is `pass` or `fail`; a `fail`
+  /// needs a [note]. Answers the new measurement only; the Screen reads the
+  /// detail again.
+  Future<CartonQcMeasurement> recordBagMeasurement(
+    String accessToken, {
+    required String serial,
+    required List<num> overlapMm,
+    required List<num> lengthMm,
+    required String result,
+    String? note,
+  }) async {
+    const path = '$_base/carton-qc/measurements';
+    final response = await _send(
+      () => _client.post(
+        Uri.parse(path),
+        headers: _headers(accessToken, json: true),
+        body: jsonEncode({
+          'serial': serial,
+          'overlapMm': overlapMm,
+          'lengthMm': lengthMm,
+          'result': result,
+          'note': ?note,
+        }),
+      ),
+      path,
+    );
+    return _read(response, CartonQcMeasurement.fromJson);
+  }
+
+  /// Cancels a measurement with a reason of 3 to 200 characters
+  /// (`POST /carton-qc/measurements/:id/cancel`). The row stays, marked
+  /// cancelled.
+  Future<CartonQcMeasurement> cancelBagMeasurement(
+    String accessToken,
+    String measurementId, {
+    required String reason,
+  }) async {
+    final path = '$_base/carton-qc/measurements/$measurementId/cancel';
+    final response = await _send(
+      () => _client.post(
+        Uri.parse(path),
+        headers: _headers(accessToken, json: true),
+        body: jsonEncode({'reason': reason}),
+      ),
+      path,
+    );
+    return _read(response, CartonQcMeasurement.fromJson);
+  }
+
+  /// The measurements in a window (`GET /carton-qc/measurements`). An empty
+  /// filter is left out of the query.
+  Future<List<CartonQcMeasurementRow>> fetchBagMeasurements(
+    String accessToken, {
+    String? from,
+    String? to,
+    String? productCode,
+    String? batch,
+  }) async {
+    const path = '$_base/carton-qc/measurements';
+    final response = await _send(
+      () => _client.get(
+        _measurementsUri(path, from, to, productCode, batch, csv: false),
+        headers: _headers(accessToken),
+      ),
+      path,
+    );
+    return _read(
+      response,
+      (body) => [
+        for (final row in body['rows'] as List<dynamic>? ?? const [])
+          CartonQcMeasurementRow.fromJson(row as Map<String, dynamic>),
+      ],
+    );
+  }
+
+  /// The same list as a file (`format=csv`): the bytes the server sent,
+  /// untouched, as [fetchOutputSummaryCsv] keeps them.
+  Future<List<int>> fetchBagMeasurementsCsv(
+    String accessToken, {
+    String? from,
+    String? to,
+    String? productCode,
+    String? batch,
+  }) async {
+    const path = '$_base/carton-qc/measurements';
+    final response = await _send(
+      () => _client.get(
+        _measurementsUri(path, from, to, productCode, batch, csv: true),
+        headers: _headers(accessToken),
+      ),
+      path,
+    );
+    return response.bodyBytes;
+  }
+
+  Uri _measurementsUri(String path, String? from, String? to, String? productCode, String? batch, {required bool csv}) {
+    String? present(String? value) => value == null || value.trim().isEmpty ? null : value.trim();
+    final query = <String, String>{
+      'from': ?present(from),
+      'to': ?present(to),
+      'productCode': ?present(productCode),
+      'batch': ?present(batch),
+      if (csv) 'format': 'csv',
+    };
+    return Uri.parse(path).replace(queryParameters: query.isEmpty ? null : query);
+  }
+
   Map<String, String> _headers(String accessToken, {bool json = false}) => {
         'authorization': 'Bearer $accessToken',
         if (json) 'content-type': 'application/json',

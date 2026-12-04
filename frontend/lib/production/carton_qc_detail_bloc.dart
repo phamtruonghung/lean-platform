@@ -3,8 +3,9 @@
 /// this by the carton's id, so a scanned bag reads the same body as a tapped tile.
 ///
 /// Confirming Đạt / Không đạt and cancelling a check
-/// (`ProductionApi.recordCartonQcCheck`, `.cancelCartonQcCheck`) are events on
-/// this Bloc. Every write answers a check only, so the Bloc reads the detail
+/// (`ProductionApi.recordCartonQcCheck`, `.cancelCartonQcCheck`), and recording
+/// or cancelling a bag measurement (`.recordBagMeasurement`,
+/// `.cancelBagMeasurement`), are events on this Bloc. Every write answers a check only, so the Bloc reads the detail
 /// again (without a loading flash) rather than patching its own copy; a refusal
 /// rides on the loaded state for the Screen to say, after the same re-read, so a
 /// 409 race shows the truth beside the message.
@@ -47,6 +48,36 @@ class CartonQcCheckCancelRequested extends CartonQcDetailEvent {
   const CartonQcCheckCancelRequested({required this.checkId, required this.reason});
 
   final String checkId;
+  final String reason;
+}
+
+/// The inspector measured the bag whose tem carries [serial]: 2 [overlapMm] and
+/// 8 [lengthMm] readings, a [result] (`pass` or `fail`) and, for a fail, a
+/// [note]. On success the detail is read again; a refusal (400 `OVERLAP_INVALID`,
+/// `LENGTH_INVALID`, `RESULT_INVALID`, `NOTE_REQUIRED`, or 404 for a serial that
+/// is not a live bag tem) rides on [CartonQcDetailLoaded.refusal] and
+/// [CartonQcDetailLoaded.refusalCode], so a dialog can stay open and say it.
+class CartonQcMeasurementRecorded extends CartonQcDetailEvent {
+  const CartonQcMeasurementRecorded({
+    required this.serial,
+    required this.overlapMm,
+    required this.lengthMm,
+    required this.result,
+    this.note,
+  });
+
+  final String serial;
+  final List<num> overlapMm;
+  final List<num> lengthMm;
+  final String result;
+  final String? note;
+}
+
+/// The inspector cancelled the live measurement [measurementId] with a [reason].
+class CartonQcMeasurementCancelRequested extends CartonQcDetailEvent {
+  const CartonQcMeasurementCancelRequested({required this.measurementId, required this.reason});
+
+  final String measurementId;
   final String reason;
 }
 
@@ -104,6 +135,25 @@ class CartonQcDetailBloc extends Bloc<CartonQcDetailEvent, CartonQcDetailState> 
     );
     on<CartonQcCheckCancelRequested>(
       (event, emit) => _write(emit, (token, _) => _api.cancelCartonQcCheck(token, event.checkId, reason: event.reason)),
+    );
+    on<CartonQcMeasurementRecorded>(
+      (event, emit) => _write(
+        emit,
+        (token, _) => _api.recordBagMeasurement(
+          token,
+          serial: event.serial,
+          overlapMm: event.overlapMm,
+          lengthMm: event.lengthMm,
+          result: event.result,
+          note: event.note,
+        ),
+      ),
+    );
+    on<CartonQcMeasurementCancelRequested>(
+      (event, emit) => _write(
+        emit,
+        (token, _) => _api.cancelBagMeasurement(token, event.measurementId, reason: event.reason),
+      ),
     );
     on<CartonQcRefusalDismissed>((event, emit) {
       final current = state;

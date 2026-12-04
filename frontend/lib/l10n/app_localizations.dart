@@ -16185,6 +16185,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That QC check was already cancelled.'**
   String get cartonQcErrorCheckAlreadyCancelled;
+
+  /// Heading of the bag measurement sheet (Phiếu đo) on the carton detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get cartonQcMeasurementsTitle;
+
+  /// Empty line of the measurement sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'No bag has been measured for this carton.'**
+  String get cartonQcNoMeasurements;
+
+  /// Which bag a measurement is of.
+  ///
+  /// In en, this message translates to:
+  /// **'Bag {serial}'**
+  String cartonQcMeasurementBag(String serial);
+
+  /// Label of a measurement's 2 overlap readings.
+  ///
+  /// In en, this message translates to:
+  /// **'Overlap (mm)'**
+  String get cartonQcMeasurementOverlap;
+
+  /// Label of a measurement's 8 length readings.
+  ///
+  /// In en, this message translates to:
+  /// **'Length (mm)'**
+  String get cartonQcMeasurementLength;
+
+  /// The min, max and average of a group of readings.
+  ///
+  /// In en, this message translates to:
+  /// **'min {min} · max {max} · avg {avg}'**
+  String cartonQcMeasurementStats(String min, String max, String avg);
+
+  /// Button: cancel a live bag measurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel measurement'**
+  String get cartonQcCancelMeasurement;
+
+  /// Title of the cancel-measurement dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this measurement?'**
+  String get cartonQcCancelMeasurementDialogTitle;
+
+  /// Body of the cancel-measurement dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'The measurement stays on the record, marked cancelled, with your reason.'**
+  String get cartonQcCancelMeasurementDialogBody;
+
+  /// Button: open the bag measurement dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure a bag'**
+  String get cartonQcMeasureBag;
+
+  /// Title of the bag measurement dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure a bag'**
+  String get cartonQcMeasureDialogTitle;
+
+  /// Why Measure a bag is disabled: the carton has no live bag.
+  ///
+  /// In en, this message translates to:
+  /// **'This carton has no bag to measure yet.'**
+  String get cartonQcMeasureReasonNoBags;
+
+  /// Label of the bag serial field in the measurement dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the bag\'s tem'**
+  String get cartonQcMeasureScanLabel;
+
+  /// Helper under the bag serial field.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan or type the serial and press Enter. The readings open once a bag of this carton is chosen.'**
+  String get cartonQcMeasureScanHelper;
+
+  /// Shown in the measurement dialog when the committed serial is not a live bag of the carton.
+  ///
+  /// In en, this message translates to:
+  /// **'Bag {serial} is not one of this carton\'s bags.'**
+  String cartonQcMeasureBagNotInCarton(String serial);
+
+  /// Shown when saving a measurement before a bag is committed.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a bag first: scan its tem and press Enter.'**
+  String get cartonQcMeasureNoBag;
+
+  /// Label of one overlap reading cell.
+  ///
+  /// In en, this message translates to:
+  /// **'Overlap {index}'**
+  String cartonQcMeasureOverlapCell(int index);
+
+  /// Label of one length reading cell.
+  ///
+  /// In en, this message translates to:
+  /// **'Length {index}'**
+  String cartonQcMeasureLengthCell(int index);
+
+  /// Names a reading cell that was left blank.
+  ///
+  /// In en, this message translates to:
+  /// **'{cell} is empty'**
+  String cartonQcMeasureCellEmpty(String cell);
+
+  /// Names a reading cell that holds an invalid number.
+  ///
+  /// In en, this message translates to:
+  /// **'{cell} must be a number above 0 with at most 1 decimal'**
+  String cartonQcMeasureCellInvalid(String cell);
+
+  /// Label of the result control of the measurement dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Result'**
+  String get cartonQcMeasureResultLabel;
+
+  /// Dialog button: record the bag measurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Save measurement'**
+  String get cartonQcMeasureSave;
+
+  /// Refusal OVERLAP_INVALID.
+  ///
+  /// In en, this message translates to:
+  /// **'The overlap readings were refused: 2 numbers above 0, at most 1 decimal each.'**
+  String get cartonQcMeasureErrorOverlap;
+
+  /// Refusal LENGTH_INVALID.
+  ///
+  /// In en, this message translates to:
+  /// **'The length readings were refused: 8 numbers above 0, at most 1 decimal each.'**
+  String get cartonQcMeasureErrorLength;
+
+  /// Heading and browser tab title of the bag measurement list.
+  ///
+  /// In en, this message translates to:
+  /// **'Bag measurements'**
+  String get titleCartonQcMeasurementList;
+
+  /// Button on the carton QC matrix: open the bag measurement list.
+  ///
+  /// In en, this message translates to:
+  /// **'Bag measurements'**
+  String get cartonQcMeasurementListOpen;
+
+  /// Label of the first day of the measurement list's window.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get cartonQcMeasurementListFrom;
+
+  /// Label of the last day of the measurement list's window.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get cartonQcMeasurementListTo;
+
+  /// Title of the failure state on the measurement list.
+  ///
+  /// In en, this message translates to:
+  /// **'The measurements could not be read'**
+  String get cartonQcMeasurementListUnavailable;
+
+  /// Title of the empty state on the measurement list.
+  ///
+  /// In en, this message translates to:
+  /// **'No measurements'**
+  String get cartonQcMeasurementListEmptyTitle;
+
+  /// Body of the empty state on the measurement list.
+  ///
+  /// In en, this message translates to:
+  /// **'No bag was measured in this window for this product code and batch.'**
+  String get cartonQcMeasurementListEmptyBody;
+
+  /// Measurement list column: date and time.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured at'**
+  String get cartonQcMeasurementListColWhen;
+
+  /// Measurement list column.
+  ///
+  /// In en, this message translates to:
+  /// **'Carton serial'**
+  String get cartonQcMeasurementListColCarton;
+
+  /// Measurement list column.
+  ///
+  /// In en, this message translates to:
+  /// **'Bag serial'**
+  String get cartonQcMeasurementListColBag;
+
+  /// Measurement list column: Đạt or Không đạt.
+  ///
+  /// In en, this message translates to:
+  /// **'Result'**
+  String get cartonQcMeasurementListColResult;
+
+  /// Measurement list column: average of the 2 overlap readings, mm.
+  ///
+  /// In en, this message translates to:
+  /// **'Overlap avg'**
+  String get cartonQcMeasurementListColOverlapAvg;
+
+  /// Measurement list column: average of the 8 length readings, mm.
+  ///
+  /// In en, this message translates to:
+  /// **'Length avg'**
+  String get cartonQcMeasurementListColLengthAvg;
+
+  /// Measurement list column.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured by'**
+  String get cartonQcMeasurementListColBy;
+
+  /// Button: save the measurement list as a CSV file.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get cartonQcMeasurementListExportCsv;
+
+  /// Confirmation after the measurement CSV was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {filename}'**
+  String cartonQcMeasurementListExported(String filename);
 }
 
 class _AppLocalizationsDelegate

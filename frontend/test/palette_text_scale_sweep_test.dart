@@ -451,6 +451,8 @@ final List<_Screen> _screens = [
       route: '/production/carton-qc'),
   const _Screen('CartonQcDetailScreen', 'lib/production/carton_qc_detail_screen.dart',
       route: '/production/carton-qc/cartons/1'),
+  const _Screen('CartonQcMeasurementsScreen', 'lib/production/carton_qc_measurements_screen.dart',
+      route: '/production/carton-qc/measurements'),
   const _Screen('KpiCatalogueScreen', 'lib/kpi/kpi_catalogue_screen.dart', route: '/kpi'),
   const _Screen('KpiReviewScreen', 'lib/kpi/kpi_review_screen.dart', route: '/kpi/review'),
   const _Screen('KpiTargetsScreen', 'lib/kpi/kpi_targets_screen.dart', route: '/kpi/1/targets'),
