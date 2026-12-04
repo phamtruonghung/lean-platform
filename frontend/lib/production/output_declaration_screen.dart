@@ -88,7 +88,6 @@ class OutputDeclarationScreen extends StatefulWidget {
   static const ValueKey<String> viewSomeoneElseKey = ValueKey<String>('output-declaration-view-someone-else');
   static const ValueKey<String> showingDayOfKey = ValueKey<String>('output-declaration-showing-day-of');
   static const ValueKey<String> backToMyDayKey = ValueKey<String>('output-declaration-back-to-my-day');
-  static const ValueKey<String> pickerRefusalKey = ValueKey<String>('output-declaration-picker-refusal');
   static const ValueKey<String> scopeKey = ValueKey<String>('output-declaration-scope');
   static const ValueKey<String> creditedToKey = ValueKey<String>('output-declaration-credited-to');
   static const ValueKey<String> byPersonKey = ValueKey<String>('output-declaration-by-person');
@@ -496,14 +495,6 @@ class _WhoState extends State<_Who> {
         Text(l10n.outputPickEmployeeBody),
         const SizedBox(height: Spacing.sm),
         _EmployeePicker(label: l10n.outputPickEmployeeTitle),
-        if (state.refusal != null) ...[
-          const SizedBox(height: Spacing.md),
-          AppBanner(
-            key: OutputDeclarationScreen.pickerRefusalKey,
-            tone: StatusTone.danger,
-            message: _refusalText(l10n, state),
-          ),
-        ],
       ],
     );
   }

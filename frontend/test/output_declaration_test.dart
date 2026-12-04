@@ -692,6 +692,34 @@ void main() {
     expect(find.byKey(OutputDeclarationScreen.exportCsvKey), findsOneWidget);
   });
 
+  testWidgets('an unlinked Account refused a pick sees the refusal once', (tester) async {
+    final wire = FakeWire(
+      sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
+      selfEmployeeId: null,
+      employees: [
+        employeeJson('7', 'E007', 'Nguyễn Văn An'),
+        employeeJson('8', 'E008', 'Tran Thi Binh'),
+      ],
+      sectionDays: {
+        _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
+      },
+      outputsMine: _mine(),
+      outputsMineOutsideReach: {'8'},
+    );
+    await _pump(tester, wire, _outputsAddress);
+
+    await pickSuggestion(
+      tester,
+      fieldKey: AppSearchField.fieldKey('output-employee'),
+      term: 'Tran',
+      suggestionKey: AppSearchField.suggestionKey('output-employee', '8'),
+    );
+
+    expect(_lastMineRead(wire).queryParameters['employeeId'], '8');
+    expect(find.byKey(OutputDeclarationScreen.refusalKey), findsOneWidget);
+    expect(find.text('That person works outside the Org Units you may act in.'), findsOneWidget);
+  });
+
   testWidgets('the reach refusal is a Vietnamese sentence under the Vietnamese language', (tester) async {
     final wire = outsideReachWire();
     await _pump(tester, wire, _outputsAddress, language: 'vi');
