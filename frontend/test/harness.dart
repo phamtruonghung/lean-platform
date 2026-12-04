@@ -70,6 +70,50 @@ Future<void> loadAppFonts() async {
   _fontsLoaded = true;
 }
 
+bool _iconFontLoaded = false;
+
+/// Loads Material's real icon font, so a golden draws an icon's shape rather
+/// than `flutter_test`'s placeholder box. Opt-in, from a golden's own
+/// `setUpAll` — deliberately not part of [loadAppFonts] (`GOLDENS.md`, "Icons
+/// are a known, deliberate gap").
+///
+/// The font is read from the running Flutter SDK: `$FLUTTER_ROOT`, else the
+/// nearest ancestor of the Dart executable that holds the file. Throws if it
+/// is not found, rather than silently recording boxes.
+Future<void> loadMaterialIconsFont() async {
+  if (_iconFontLoaded) return;
+  const relative = 'bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
+  final tried = <String>[];
+  File? found;
+  final fromEnv = Platform.environment['FLUTTER_ROOT'];
+  if (fromEnv != null && fromEnv.isNotEmpty) {
+    final candidate = File('$fromEnv/$relative');
+    tried.add(candidate.path);
+    if (candidate.existsSync()) found = candidate;
+  }
+  if (found == null) {
+    var dir = File(Platform.resolvedExecutable).parent;
+    while (true) {
+      final candidate = File('${dir.path}/$relative');
+      tried.add(candidate.path);
+      if (candidate.existsSync()) {
+        found = candidate;
+        break;
+      }
+      final parent = dir.parent;
+      if (parent.path == dir.path) break;
+      dir = parent;
+    }
+  }
+  if (found == null) {
+    throw StateError('MaterialIcons-Regular.otf not found; tried: ${tried.join(', ')}');
+  }
+  final loader = FontLoader('MaterialIcons');
+  loader.addFont(Future.value(ByteData.sublistView(found.readAsBytesSync())));
+  await loader.load();
+  _iconFontLoaded = true;
+}
+
 /// A real, decodable 1×1 PNG — the bytes every picture address in [FakeWire]
 /// answers with (issue #419).
 ///

@@ -4,7 +4,7 @@
 ///
 /// **A tile is four colours and a glyph, never colour alone** (Q1). Red is a
 /// carton not yet full, green a full one, blue with a tick a carton confirmed
-/// Đạt, and an amber outline with a cross one confirmed Không đạt, so it cannot
+/// Đạt, and an amber fill and outline with a cross one confirmed Không đạt, so it cannot
 /// be mistaken for "not full". Each also prints its status word, and a ruler
 /// marks a carton with a live bag measurement. The colours are the theme's
 /// status tones, resolved through [AppColors]; no colour or radius is named here.
@@ -327,7 +327,8 @@ class _Tile extends StatelessWidget {
     final foreground = palette.statusForeground(kind.tone);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.card),
-      // The amber outline of a Không đạt tile; every other tile is a fill.
+      // The amber outline of a Không đạt tile, over its amber fill; every other
+      // tile is a fill alone.
       side: kind.outlined ? BorderSide(color: foreground, width: 2) : BorderSide.none,
     );
     final status = switch (kind) {
@@ -339,7 +340,7 @@ class _Tile extends StatelessWidget {
       width: AppLayout.atTextScale(context, CartonQcMatrixScreen.tileWidth),
       child: Material(
         key: CartonQcMatrixScreen.tileKey(tile.id),
-        color: kind.outlined ? palette.card : palette.statusFill(kind.tone),
+        color: palette.statusFill(kind.tone),
         shape: shape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -380,11 +381,21 @@ class _Tile extends StatelessWidget {
                 Row(
                   children: [
                     if (kind == CartonQcTileKind.pass) ...[
-                      Icon(Icons.check, key: CartonQcMatrixScreen.tileCheckKey(tile.id), size: 18, color: foreground),
+                      Icon(
+                        Icons.check_circle,
+                        key: CartonQcMatrixScreen.tileCheckKey(tile.id),
+                        size: 18,
+                        color: foreground,
+                      ),
                       const SizedBox(width: Spacing.xs),
                     ],
                     if (kind == CartonQcTileKind.fail) ...[
-                      Icon(Icons.close, key: CartonQcMatrixScreen.tileCrossKey(tile.id), size: 18, color: foreground),
+                      Icon(
+                        Icons.cancel,
+                        key: CartonQcMatrixScreen.tileCrossKey(tile.id),
+                        size: 18,
+                        color: foreground,
+                      ),
                       const SizedBox(width: Spacing.xs),
                     ],
                     Flexible(child: Text(status, style: style?.copyWith(fontWeight: FontWeight.w600))),
