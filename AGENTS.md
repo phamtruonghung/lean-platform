@@ -25,6 +25,7 @@ that touch the area you are about to change.
 ```
 lean-platform/
 ├── CONTEXT.md              the glossary — read before naming anything
+├── LICENSE                 PolyForm Perimeter 1.0.0 — source-available, not open source
 ├── docs/adr/                numbered decision records, 0001 upward
 ├── backend/                 Express API
 │   ├── src/platform/        shared foundation: db, tokens, logging, health — owns no domain, depends on no Module
