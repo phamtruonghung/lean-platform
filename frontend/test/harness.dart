@@ -496,6 +496,7 @@ class FakeWire {
       ('/api/maintenance/floor/assessments', people),
       ('/api/maintenance/floor/signature', people),
       ('/api/maintenance/floor/training/', people),
+      ('/api/auth/privacy-notice', people),
       ('/api/maintenance/', maintenance),
       ('/api/production/', production),
       ('/api/actions/', actionsWire),

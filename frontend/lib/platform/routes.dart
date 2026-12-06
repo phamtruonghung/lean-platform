@@ -60,6 +60,10 @@ abstract final class Routes {
   /// shape.
   static const String trainingToConfirm = '/training/to-confirm';
 
+  /// The personal data (privacy) notice (Law 91/2025): routed outside the Shell
+  /// and reachable signed out as well as signed in.
+  static const String privacyNotice = '/privacy-notice';
+
   /// The caller's own Signature (issue #317, ADR-0052) - a Destination under
   /// the People group, offered to every approved Account.
   static const String mySignature = '/me/signature';

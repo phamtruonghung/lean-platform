@@ -28,6 +28,8 @@ class PeopleWire implements ModuleWire {
     this.patchStatus = 200,
     this.putEmployeeLinkStatus = 200,
     this.putEmployeeLinkMessage = 'That Employee link could not be changed.',
+    // Privacy notice (Law 91/2025)
+    this.privacyNoticeAcknowledged = true,
     List<Map<String, dynamic>>? roles,
     List<Map<String, dynamic>>? permissions,
     Map<String, Map<String, dynamic>>? accountRoles,
@@ -220,6 +222,17 @@ class PeopleWire implements ModuleWire {
   /// `PUT /api/people/accounts/:id/employee` (issue #116, ADR-0022).
   int putEmployeeLinkStatus;
   String putEmployeeLinkMessage;
+
+  // Privacy notice (Law 91/2025): the facts served on both GET routes (public
+  // and signed in), and whether the caller has acknowledged the current version.
+  Map<String, dynamic> privacyNotice = {
+    'version': 1,
+    'companyLegalName': null,
+    'companyAddress': null,
+    'dataProtectionContact': {'name': null, 'email': null, 'phone': null},
+    'retention': <Map<String, dynamic>>[],
+  };
+  bool privacyNoticeAcknowledged;
 
   /// Every Employee-link PUT that reached the wire, as `(accountId,
   /// employeeId)` — `employeeId` null both when the request cleared the link
@@ -1076,6 +1089,21 @@ class PeopleWire implements ModuleWire {
   @override
   Future<http.Response?> handle(http.Request request) async {
     final path = request.url.path;
+    // Privacy notice (Law 91/2025)
+    if (request.method == 'GET' &&
+        (path == '/api/auth/privacy-notice' || path == '/api/people/privacy-notice')) {
+      return http.Response(jsonEncode({'notice': privacyNotice}), 200);
+    }
+    if (request.method == 'GET' && path == '/api/people/privacy-notice/acknowledgement') {
+      return http.Response(
+        jsonEncode({
+          'currentVersion': privacyNotice['version'],
+          'acknowledged': privacyNoticeAcknowledged,
+          'acknowledgedAt': privacyNoticeAcknowledged ? '2026-01-01T00:00:00.000Z' : null,
+        }),
+        200,
+      );
+    }
     final floorAssessmentPath =
         RegExp(r'^/api/maintenance/floor/assessments/(mine|[0-9]+)(/start|/submit|/result|/answers/([0-9]+))?$')
             .firstMatch(path);
@@ -2756,6 +2784,10 @@ extension PeopleWireMembers on FakeWire {
   set putEmployeeLinkStatus(int value) => people.putEmployeeLinkStatus = value;
   String get putEmployeeLinkMessage => people.putEmployeeLinkMessage;
   set putEmployeeLinkMessage(String value) => people.putEmployeeLinkMessage = value;
+  Map<String, dynamic> get privacyNotice => people.privacyNotice;
+  set privacyNotice(Map<String, dynamic> value) => people.privacyNotice = value;
+  bool get privacyNoticeAcknowledged => people.privacyNoticeAcknowledged;
+  set privacyNoticeAcknowledged(bool value) => people.privacyNoticeAcknowledged = value;
   List<(String, String?)> get employeeLinkPuts => people.employeeLinkPuts;
   int get resetPasswordStatus => people.resetPasswordStatus;
   set resetPasswordStatus(int value) => people.resetPasswordStatus = value;

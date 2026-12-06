@@ -31,9 +31,11 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../l10n/app_localizations.dart';
 import '../platform/auth_gateway.dart';
+import '../platform/routes.dart';
 import '../theme.dart';
 import '../widgets/app_form_submit.dart';
 import '../widgets/palette_toggle.dart';
@@ -58,6 +60,7 @@ class SignInScreen extends StatefulWidget {
   static const ValueKey<String> identityPanelKey = ValueKey<String>('sign-in-identity-panel');
   static const ValueKey<String> compactBrandKey = ValueKey<String>('sign-in-compact-brand');
   static const ValueKey<String> formCardKey = ValueKey<String>('sign-in-form-card');
+  static const ValueKey<String> privacyNoticeLinkKey = ValueKey<String>('sign-in-privacy-notice-link');
 
   @override
   State<SignInScreen> createState() => _SignInScreenState();
@@ -261,6 +264,12 @@ class _SignInScreenState extends State<SignInScreen> {
               style: OutlinedButton.styleFrom(minimumSize: buttonSize),
               onPressed: _submitting ? null : _signUp,
               child: Text(l10n.signInCreateAnAccount),
+            ),
+            const SizedBox(height: Spacing.sm),
+            TextButton(
+              key: SignInScreen.privacyNoticeLinkKey,
+              onPressed: () => context.push(Routes.privacyNotice),
+              child: Text(l10n.privacyNoticeLinkLabel),
             ),
             const SizedBox(height: Spacing.md),
             Row(

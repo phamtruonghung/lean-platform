@@ -28,6 +28,7 @@ import 'people/managed_account.dart';
 import 'people/org_unit.dart';
 import 'people/org_unit_scope.dart';
 import 'people/pending_account.dart';
+import 'people/privacy_notice.dart';
 import 'people/product_cost.dart';
 import 'people/skill.dart';
 import 'people/training_record.dart';
@@ -2019,6 +2020,31 @@ class PeopleApi {
     } on PeopleApiException catch (error) {
       if (error.statusCode == 404) return null;
       rethrow;
+    }
+  }
+
+  /// The privacy notice's facts without signing in
+  /// (`GET /api/auth/privacy-notice`): the sign-in Screen links to it, so it
+  /// carries no token.
+  Future<PrivacyNotice> fetchPublicPrivacyNotice() => _fetchPrivacyNotice('/api/auth/privacy-notice', null);
+
+  /// The same facts for a signed-in caller (`GET /api/people/privacy-notice`).
+  Future<PrivacyNotice> fetchPrivacyNotice(String accessToken) =>
+      _fetchPrivacyNotice('/api/people/privacy-notice', accessToken);
+
+  Future<PrivacyNotice> _fetchPrivacyNotice(String path, String? accessToken) async {
+    final response = await _send(
+      () => _client.get(
+        Uri.parse(path),
+        headers: accessToken == null ? const <String, String>{} : {'authorization': 'Bearer $accessToken'},
+      ),
+      path,
+    );
+    try {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      return PrivacyNotice.fromJson(body['notice'] as Map<String, dynamic>);
+    } catch (error) {
+      throw PeopleApiException('The API answered with something this app could not read: $error');
     }
   }
 

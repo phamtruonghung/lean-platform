@@ -413,6 +413,9 @@ String? accountRedirect(AccountState account, GoRouterState state) {
   // landing on it must not be redirected back to the Shell either. This is the
   // one place the router says so (issue #77).
   if (location == Routes.floor) return null;
+  // The privacy notice is read before signing in as well as after, and a
+  // signed-in Account landing on it stays on it (Law 91/2025).
+  if (location == Routes.privacyNotice) return null;
   final atSignIn = location == Routes.signIn;
   final atAwaiting = location == Routes.awaitingApproval;
 

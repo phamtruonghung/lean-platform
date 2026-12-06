@@ -52,6 +52,7 @@ import 'my_signature_screen.dart';
 import 'org_unit_admin_bloc.dart';
 import 'org_unit_picker_bloc.dart';
 import 'org_units_screen.dart';
+import 'privacy_notice_screen.dart';
 import 'product_costs_bloc.dart';
 import 'product_costs_screen.dart';
 import 'roles_bloc.dart';
@@ -75,6 +76,13 @@ import 'worked_hours_screen.dart';
 /// order go_router matches in, so a literal path precedes a `:param` sibling.
 ModuleRoutes peopleRoutes() => ModuleRoutes(
   outsideShell: <RouteBase>[
+    // The personal data notice (Law 91/2025): outside the Shell so a signed-out
+    // visitor can read it from the sign-in Screen, and `accountRedirect` lets
+    // it through in every account state. No gate: the notice is public.
+    GoRoute(
+      path: Routes.privacyNotice,
+      builder: (context, state) => const PrivacyNoticeScreen(),
+    ),
     // The Training record's printed form (issue #292) — the plant's bilingual
     // sheet at its own address, printable from the browser.
     //
