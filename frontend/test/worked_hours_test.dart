@@ -18,14 +18,16 @@ Future<void> openWorkedHours(WidgetTester tester, FakeWire wire) => pumpApp(
 void main() {
   testWidgets('shows each confirmed day and the window totals', (tester) async {
     final wire = FakeWire(
-      employeeWorkedHours: workedHoursSummaryJson(
-        days: [
-          workedHoursDayJson('2026-05-04'),
-          workedHoursDayJson('2026-05-05', workedMinutes: 540, overtimeMinutes: 60),
-        ],
-        scheduledMinutes: 990,
-        workedMinutes: 990,
-        overtimeMinutes: 60,
+      people: PeopleWire(
+        employeeWorkedHours: workedHoursSummaryJson(
+          days: [
+            workedHoursDayJson('2026-05-04'),
+            workedHoursDayJson('2026-05-05', workedMinutes: 540, overtimeMinutes: 60),
+          ],
+          scheduledMinutes: 990,
+          workedMinutes: 990,
+          overtimeMinutes: 60,
+        ),
       ),
     );
     await openWorkedHours(tester, wire);
@@ -48,11 +50,13 @@ void main() {
 
   testWidgets('naming the overtime a day earned', (tester) async {
     final wire = FakeWire(
-      employeeWorkedHours: workedHoursSummaryJson(
-        days: [workedHoursDayJson('2026-05-05', workedMinutes: 540, overtimeMinutes: 60)],
-        workedMinutes: 540,
-        scheduledMinutes: 450,
-        overtimeMinutes: 60,
+      people: PeopleWire(
+        employeeWorkedHours: workedHoursSummaryJson(
+          days: [workedHoursDayJson('2026-05-05', workedMinutes: 540, overtimeMinutes: 60)],
+          workedMinutes: 540,
+          scheduledMinutes: 450,
+          overtimeMinutes: 60,
+        ),
       ),
     );
     await openWorkedHours(tester, wire);
@@ -73,7 +77,9 @@ void main() {
 
   testWidgets('choosing From and To re-reads, sending both filters to the wire', (tester) async {
     final wire = FakeWire(
-      employeeWorkedHours: workedHoursSummaryJson(days: [workedHoursDayJson('2026-05-04')]),
+      people: PeopleWire(
+        employeeWorkedHours: workedHoursSummaryJson(days: [workedHoursDayJson('2026-05-04')]),
+      ),
     );
     await openWorkedHours(tester, wire);
 
@@ -94,8 +100,10 @@ void main() {
 
   testWidgets('a failed read shows the failure, not the rows', (tester) async {
     final wire = FakeWire(
-      employeeWorkedHoursStatus: 500,
-      employeeWorkedHoursMessage: 'The worked-hours summary is unavailable.',
+      people: PeopleWire(
+        employeeWorkedHoursStatus: 500,
+        employeeWorkedHoursMessage: 'The worked-hours summary is unavailable.',
+      ),
     );
     await openWorkedHours(tester, wire);
 

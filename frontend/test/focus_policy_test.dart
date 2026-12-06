@@ -138,23 +138,25 @@ FakeWire _wire() => FakeWire(
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      workOrders: {
-        '1': [
-          workOrderJson('101', 'WO-101', 'Belt is slipping', assigneeName: 'Jane Doe'),
-          workOrderJson('102', 'WO-102', 'Guard is loose'),
-        ],
-      },
-      workOrderTasks: {
-        '101': [
-          workOrderTaskJson('t1', 1, 'Isolate the press', status: 'done'),
-          // A metered task, so the detail offers its Record control too.
-          workOrderTaskJson('t2', 2, 'Record vibration',
-              assetMeterId: '5', meterName: 'Vibration', status: 'pending'),
-        ],
-      },
-      workOrderCosts: {
-        '101': workOrderCostJson(labourHours: 3, partsCost: 0),
-      },
+      maintenance: MaintenanceWire(
+        workOrders: {
+          '1': [
+            workOrderJson('101', 'WO-101', 'Belt is slipping', assigneeName: 'Jane Doe'),
+            workOrderJson('102', 'WO-102', 'Guard is loose'),
+          ],
+        },
+        workOrderTasks: {
+          '101': [
+            workOrderTaskJson('t1', 1, 'Isolate the press', status: 'done'),
+            // A metered task, so the detail offers its Record control too.
+            workOrderTaskJson('t2', 2, 'Record vibration',
+                assetMeterId: '5', meterName: 'Vibration', status: 'pending'),
+          ],
+        },
+        workOrderCosts: {
+          '101': workOrderCostJson(labourHours: 3, partsCost: 0),
+        },
+      ),
     );
 
 Future<void> _pumpApp(WidgetTester tester, {String? at, Size size = const Size(1280, 1000)}) async {

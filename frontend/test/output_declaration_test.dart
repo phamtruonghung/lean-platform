@@ -66,33 +66,37 @@ FakeWire _wire({
   return FakeWire(
     sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
     selfEmployeeId: linked ? '7' : null,
-    employees: [
-      employeeJson('7', 'E007', 'Nguyễn Văn An'),
-      employeeJson('8', 'E008', 'Tran Thi Binh'),
-    ],
-    sectionDays: {
-      _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
-    },
-    outputsMine: mine ?? _mine(),
-    outputsSummary: summary ??
-        outputsSummaryJson(
-          rows: [
-            outputsSummaryRowJson('7', 'Nguyễn Văn An', cartons: 3, bags: 41, pcs: 4100),
-            outputsSummaryRowJson('8', 'Trần Thị Bình', cartons: 1, bags: 6, pcs: 600),
-          ],
-          unattributed: {'cartons': 2, 'bags': 9, 'pcs': 900},
+    people: PeopleWire(
+      employees: [
+        employeeJson('7', 'E007', 'Nguyễn Văn An'),
+        employeeJson('8', 'E008', 'Tran Thi Binh'),
+      ],
+    ),
+    production: ProductionWire(
+      sectionDays: {
+        _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
+      },
+      outputsMine: mine ?? _mine(),
+      outputsSummary: summary ??
+          outputsSummaryJson(
+            rows: [
+              outputsSummaryRowJson('7', 'Nguyễn Văn An', cartons: 3, bags: 41, pcs: 4100),
+              outputsSummaryRowJson('8', 'Trần Thị Bình', cartons: 1, bags: 6, pcs: 600),
+            ],
+            unattributed: {'cartons': 2, 'bags': 9, 'pcs': 900},
+          ),
+      outputsCsv: 'employeeId,employeeName,cartons,bags,pcs\r\n7,Nguyễn Văn An,3,41,4100\r\n',
+      outputDeclarations: {
+        _shift: outputDeclarationJson(
+          orgUnitId: _section,
+          shiftInstanceId: _shift,
+          cartons: [outputCartonJson('c1', scannedBags: 12)],
         ),
-    outputsCsv: 'employeeId,employeeName,cartons,bags,pcs\r\n7,Nguyễn Văn An,3,41,4100\r\n',
-    outputDeclarations: {
-      _shift: outputDeclarationJson(
-        orgUnitId: _section,
-        shiftInstanceId: _shift,
-        cartons: [outputCartonJson('c1', scannedBags: 12)],
-      ),
-    },
-    outputScanStatus: scanStatus,
-    outputScanCode: scanCode,
-    outputScanMessage: refusal ?? 'This carton tem was already scanned on 2026-05-05',
+      },
+      outputScanStatus: scanStatus,
+      outputScanCode: scanCode,
+      outputScanMessage: refusal ?? 'This carton tem was already scanned on 2026-05-05',
+    ),
   );
 }
 
@@ -639,15 +643,19 @@ void main() {
     final wire = FakeWire(
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       selfEmployeeId: '7',
-      employees: [
-        employeeJson('7', 'E007', 'Nguyễn Văn An'),
-        employeeJson('8', 'E008', 'Tran Thi Binh'),
-      ],
-      sectionDays: {
-        _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
-      },
-      outputsMine: _mine(),
-      outputsMineOutsideReach: {'8'},
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E007', 'Nguyễn Văn An'),
+          employeeJson('8', 'E008', 'Tran Thi Binh'),
+        ],
+      ),
+      production: ProductionWire(
+        sectionDays: {
+          _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
+        },
+        outputsMine: _mine(),
+        outputsMineOutsideReach: {'8'},
+      ),
     );
     await _pump(tester, wire, _outputsAddress);
 
@@ -666,15 +674,19 @@ void main() {
   FakeWire outsideReachWire() => FakeWire(
         sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
         selfEmployeeId: '7',
-        employees: [
-          employeeJson('7', 'E007', 'Nguyễn Văn An'),
-          employeeJson('8', 'E008', 'Tran Thi Binh'),
-        ],
-        sectionDays: {
-          _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
-        },
-        outputsMine: _mine(),
-        outputsMineOutsideReach: {'8'},
+        people: PeopleWire(
+          employees: [
+            employeeJson('7', 'E007', 'Nguyễn Văn An'),
+            employeeJson('8', 'E008', 'Tran Thi Binh'),
+          ],
+        ),
+        production: ProductionWire(
+          sectionDays: {
+            _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
+          },
+          outputsMine: _mine(),
+          outputsMineOutsideReach: {'8'},
+        ),
       );
 
   testWidgets('the reach refusal shows on the By person tab too, once', (tester) async {
@@ -696,15 +708,19 @@ void main() {
     final wire = FakeWire(
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       selfEmployeeId: null,
-      employees: [
-        employeeJson('7', 'E007', 'Nguyễn Văn An'),
-        employeeJson('8', 'E008', 'Tran Thi Binh'),
-      ],
-      sectionDays: {
-        _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
-      },
-      outputsMine: _mine(),
-      outputsMineOutsideReach: {'8'},
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E007', 'Nguyễn Văn An'),
+          employeeJson('8', 'E008', 'Tran Thi Binh'),
+        ],
+      ),
+      production: ProductionWire(
+        sectionDays: {
+          _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
+        },
+        outputsMine: _mine(),
+        outputsMineOutsideReach: {'8'},
+      ),
     );
     await _pump(tester, wire, _outputsAddress);
 

@@ -46,9 +46,31 @@ FakeWire _wire() => FakeWire(
       orgUnits: {
         null: [orgUnitJson('10', 'Line 1')],
       },
-      actions: {
-        '1': [
-          actionJson(
+      actionsWire: ActionsWire(
+        actions: {
+          '1': [
+            actionJson(
+              '501',
+              'AC-HCM-2026-00001',
+              'Guard keeps working loose',
+              dueDate: '2026-09-01',
+              isOverdue: true,
+              daysOverdue: 14,
+              ownerName: 'Ann Fitter',
+              measureCount: 3,
+              countermeasureCount: 1,
+            ),
+            actionJson(
+              '502',
+              'AC-HCM-2026-00002',
+              'Pallet wrapper jams',
+              actionType: 'containment',
+              dueDate: '2026-10-01',
+            ),
+          ],
+        },
+        actionDetails: {
+          '501': actionJson(
             '501',
             'AC-HCM-2026-00001',
             'Guard keeps working loose',
@@ -56,49 +78,29 @@ FakeWire _wire() => FakeWire(
             isOverdue: true,
             daysOverdue: 14,
             ownerName: 'Ann Fitter',
-            measureCount: 3,
-            countermeasureCount: 1,
+            description: 'The interlock guard works loose on every second shift.',
+            phases: [phaseJson(1, 'plan')],
+            openPhase: phaseJson(1, 'plan'),
           ),
-          actionJson(
-            '502',
-            'AC-HCM-2026-00002',
-            'Pallet wrapper jams',
-            actionType: 'containment',
-            dueDate: '2026-10-01',
+        },
+        capas: {
+          '801': capaJson(
+            '801',
+            'CAPA-HCM-2026-00001',
+            'Guard works loose on the press',
+            problemStatement: 'The interlock guard works loose on every second shift.',
+            dueDate: '2026-11-01',
           ),
-        ],
-      },
-      actionDetails: {
-        '501': actionJson(
-          '501',
-          'AC-HCM-2026-00001',
-          'Guard keeps working loose',
-          dueDate: '2026-09-01',
-          isOverdue: true,
-          daysOverdue: 14,
-          ownerName: 'Ann Fitter',
-          description: 'The interlock guard works loose on every second shift.',
-          phases: [phaseJson(1, 'plan')],
-          openPhase: phaseJson(1, 'plan'),
-        ),
-      },
-      capas: {
-        '801': capaJson(
-          '801',
-          'CAPA-HCM-2026-00001',
-          'Guard works loose on the press',
-          problemStatement: 'The interlock guard works loose on every second shift.',
-          dueDate: '2026-11-01',
-        ),
-        '802': capaJson(
-          '802',
-          'CAPA-HCM-2026-00002',
-          'Wrapper jams on the pallet',
-          status: 'actions',
-          effectivenessCheckDueAt: '2026-10-01',
-          effectivenessCheckOverdue: true,
-        ),
-      },
+          '802': capaJson(
+            '802',
+            'CAPA-HCM-2026-00002',
+            'Wrapper jams on the pallet',
+            status: 'actions',
+            effectivenessCheckDueAt: '2026-10-01',
+            effectivenessCheckOverdue: true,
+          ),
+        },
+      ),
     );
 
 Future<void> _pump(

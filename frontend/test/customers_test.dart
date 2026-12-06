@@ -29,10 +29,12 @@ FakeWire _wire({String role = Roles.admin}) => FakeWire(
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      customers: [
-        customerJson('60', 'CUST-1', 'Acme Bearings', contactEmail: 'quality@acme.example.com'),
-        customerJson('61', 'CUST-2', 'Zenith Castings', isActive: false),
-      ],
+      quality: QualityWire(
+        customers: [
+          customerJson('60', 'CUST-1', 'Acme Bearings', contactEmail: 'quality@acme.example.com'),
+          customerJson('61', 'CUST-2', 'Zenith Castings', isActive: false),
+        ],
+      ),
     );
 
 Future<void> _pump(

@@ -86,13 +86,17 @@ FakeWire _wire({
         'everywhere': false,
         'grants': [scopeGrantJson('11', canWrite: true)],
       },
-      safetyIncidents: {
-        '1': [_incident(concerns: concernsOn801)],
-      },
-      actionDetails: actionDetails ??
-          {
-            '501': _concern(),
-          },
+      safety: SafetyWire(
+        safetyIncidents: {
+          '1': [_incident(concerns: concernsOn801)],
+        },
+      ),
+      actionsWire: ActionsWire(
+        actionDetails: actionDetails ??
+            {
+              '501': _concern(),
+            },
+      ),
     );
 
 /// Pinned taller than the default 800x600: the Concerns card sits at the foot
@@ -155,10 +159,14 @@ void main() {
         'everywhere': false,
         'grants': [scopeGrantJson('11', canWrite: false)],
       },
-      safetyIncidents: {
-        '1': [_incident()],
-      },
-      actionDetails: {'501': _concern()},
+      safety: SafetyWire(
+        safetyIncidents: {
+          '1': [_incident()],
+        },
+      ),
+      actionsWire: ActionsWire(
+        actionDetails: {'501': _concern()},
+      ),
     );
     await _pump(tester, wire);
 

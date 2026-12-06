@@ -12,7 +12,7 @@ import 'package:lean_platform/widgets/app_confirm_dialog.dart';
 
 import 'harness.dart';
 
-FakeWire _wire({Map<int, (String?, String?)> answers = const {}}) => FakeWire(floorWorkOrders: const [])
+FakeWire _wire({Map<int, (String?, String?)> answers = const {}}) => FakeWire(maintenance: MaintenanceWire(floorWorkOrders: const []))
   ..floorAssessmentsMine = [
     assessmentAttemptJson(
       41,

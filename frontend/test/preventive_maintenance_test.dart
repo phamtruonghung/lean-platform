@@ -59,17 +59,21 @@ FakeWire wireWith({
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      assets: assets ?? {'1': []},
-      jobPlans: jobPlans,
-      jobPlansStatus: jobPlansStatus,
-      createJobPlanStatus: createJobPlanStatus,
-      pmSchedules: pmSchedules,
-      pmSchedulesStatus: pmSchedulesStatus,
-      createPmScheduleStatus: createPmScheduleStatus,
-      workOrders: workOrders,
-      workOrderTasks: workOrderTasks,
-      workOrderDetailStatus: workOrderDetailStatus,
-      skills: skills,
+      maintenance: MaintenanceWire(
+        assets: assets ?? {'1': []},
+        jobPlans: jobPlans,
+        jobPlansStatus: jobPlansStatus,
+        createJobPlanStatus: createJobPlanStatus,
+        pmSchedules: pmSchedules,
+        pmSchedulesStatus: pmSchedulesStatus,
+        createPmScheduleStatus: createPmScheduleStatus,
+        workOrders: workOrders,
+        workOrderTasks: workOrderTasks,
+        workOrderDetailStatus: workOrderDetailStatus,
+      ),
+      people: PeopleWire(
+        skills: skills,
+      ),
     );
 
 /// A supervisor holding a write Grant at Org Unit 10 — the caller every PM

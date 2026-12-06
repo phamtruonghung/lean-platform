@@ -25,9 +25,11 @@ void main() {
       (tester) async {
     final wire = FakeWire(
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
-      skillCoverage: {
-        '1': [skillCoverageEntryJson('10', 'Line 1', '30', 'WELD', 'Welding', shortfall: 2)],
-      },
+      people: PeopleWire(
+        skillCoverage: {
+          '1': [skillCoverageEntryJson('10', 'Line 1', '30', 'WELD', 'Welding', shortfall: 2)],
+        },
+      ),
     );
     await openSkillCoverage(tester, wire);
 
@@ -54,7 +56,9 @@ void main() {
   testWidgets('a failed load explains itself and the retry works', (tester) async {
     final wire = FakeWire(
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
-      skillCoverageStatus: 503,
+      people: PeopleWire(
+        skillCoverageStatus: 503,
+      ),
     );
     await openSkillCoverage(tester, wire);
 
@@ -99,13 +103,15 @@ void main() {
 
     final wire = FakeWire(
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
-      skillCoverage: {
-        '1': [
-          skillCoverageEntryJson('10', 'Line 1', '30', 'WELD', 'Welding', shortfall: 2),
-          skillCoverageEntryJson('11', 'Line 2', '31', 'FORK', 'Forklift operation',
-              shortfall: 1),
-        ],
-      },
+      people: PeopleWire(
+        skillCoverage: {
+          '1': [
+            skillCoverageEntryJson('10', 'Line 1', '30', 'WELD', 'Welding', shortfall: 2),
+            skillCoverageEntryJson('11', 'Line 2', '31', 'FORK', 'Forklift operation',
+                shortfall: 1),
+          ],
+        },
+      ),
     );
     await openSkillCoverage(tester, wire);
 

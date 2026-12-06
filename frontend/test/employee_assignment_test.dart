@@ -36,15 +36,17 @@ FakeWire _plant({
     FakeWire(
       role: role,
       orgUnitScope: orgUnitScope,
-      employees: employees,
-      employeeDetails: employeeDetails,
+      people: PeopleWire(
+        employees: employees,
+        employeeDetails: employeeDetails,
+        jobRoles: [jobRoleJson('20', 'WELD', 'Welder')],
+        createAssignmentStatus: createAssignmentStatus,
+        createAssignmentMessage: createAssignmentMessage,
+      ),
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       orgUnits: {
         null: [orgUnitJson('10', 'Line 1'), orgUnitJson('11', 'Line 2')],
       },
-      jobRoles: [jobRoleJson('20', 'WELD', 'Welder')],
-      createAssignmentStatus: createAssignmentStatus,
-      createAssignmentMessage: createAssignmentMessage,
     );
 
 Future<void> _chooseJobRole(WidgetTester tester, String name) async {

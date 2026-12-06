@@ -51,44 +51,44 @@ FakeWire _wire({int readStatus = 200}) => FakeWire(
       orgUnits: {
         null: [orgUnitJson('10', 'Line 1')],
       },
-      safetyIncidents: {
-        '1': [
-          safetyIncidentJson(
-            '901',
-            'SI-HCM-2026-00001',
-            severityLevel: 'first_aid',
-            incidentType: 'injury',
-            description: 'Slipped on an oil patch by the press.',
-            immediateAction: 'Area coned off and the patch cleaned.',
-          ),
-          safetyIncidentJson(
-            '902',
-            'SI-HCM-2026-00002',
-            status: 'investigating',
-            severityLevel: 'lost_time',
-            incidentType: 'injury',
-            lostTimeDays: 2,
-          ),
+      safety: SafetyWire(
+        safetyIncidents: {
+          '1': [
+            safetyIncidentJson(
+              '901',
+              'SI-HCM-2026-00001',
+              severityLevel: 'first_aid',
+              incidentType: 'injury',
+              description: 'Slipped on an oil patch by the press.',
+              immediateAction: 'Area coned off and the patch cleaned.',
+            ),
+            safetyIncidentJson(
+              '902',
+              'SI-HCM-2026-00002',
+              status: 'investigating',
+              severityLevel: 'lost_time',
+              incidentType: 'injury',
+              lostTimeDays: 2,
+            ),
+          ],
+        },
+        safetyObservations: {
+          '1': [
+            safetyObservationJson('701', isStopWork: true, description: 'Guard interlock bypassed.'),
+            safetyObservationJson('702', severityPotential: 'low', category: 'housekeeping'),
+          ],
+        },
+        safetyIncidentsStatus: readStatus,
+        safetyObservationsStatus: readStatus,
+        bodyParts: [
+          bodyPartJson('51', 'HAND-L', 'Left hand'),
+          bodyPartJson('52', 'FOREARM-L', 'Left forearm', region: 'upper_limb'),
         ],
-      },
-      safetyObservations: {
-        '1': [
-          safetyObservationJson('701', isStopWork: true, description: 'Guard interlock bypassed.'),
-          safetyObservationJson('702', severityPotential: 'low', category: 'housekeeping'),
+        injuryTypes: [
+          injuryTypeJson('61', 'CUT', 'Cut'),
+          injuryTypeJson('62', 'BURN', 'Burn', isActive: false),
         ],
-      },
-      // One switch for both detail reads: the failed-state cases below ask for
-      // the 500 a real API answers when the record cannot be read.
-      safetyIncidentsStatus: readStatus,
-      safetyObservationsStatus: readStatus,
-      bodyParts: [
-        bodyPartJson('51', 'HAND-L', 'Left hand'),
-        bodyPartJson('52', 'FOREARM-L', 'Left forearm', region: 'upper_limb'),
-      ],
-      injuryTypes: [
-        injuryTypeJson('61', 'CUT', 'Cut'),
-        injuryTypeJson('62', 'BURN', 'Burn', isActive: false),
-      ],
+      ),
     );
 
 Future<void> _pump(

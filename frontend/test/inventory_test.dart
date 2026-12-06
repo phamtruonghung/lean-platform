@@ -27,10 +27,12 @@ import 'harness.dart';
 void main() {
   testWidgets('the parts catalogue lists what it is given, unit of measure included', (tester) async {
     final wire = FakeWire(
-      parts: [
-        partJson('7', 'BRG-6204', 'Bearing, 6204'),
-        partJson('8', 'BLT-M8', 'Bolt, M8', uomCode: 'EA'),
-      ],
+      maintenance: MaintenanceWire(
+        parts: [
+          partJson('7', 'BRG-6204', 'Bearing, 6204'),
+          partJson('8', 'BLT-M8', 'Bolt, M8', uomCode: 'EA'),
+        ],
+      ),
     );
     await pumpApp(
       tester,
@@ -46,7 +48,7 @@ void main() {
   });
 
   testWidgets('adding a part sends exactly one request and the new row appears', (tester) async {
-    final wire = FakeWire(parts: []);
+    final wire = FakeWire(maintenance: MaintenanceWire(parts: []));
     await pumpApp(
       tester,
       gateway: FakeAuthGateway(accessToken: 'a-token'),
@@ -70,13 +72,15 @@ void main() {
 
   testWidgets("a store's stock renders the derived level", (tester) async {
     final wire = FakeWire(
-      storeRows: {'7': storeJson('7', 'A-STORE', 'Main store', orgUnitName: 'Line 1')},
-      stock: {
-        '7': [
-          stockLevelJson('3', 'BRG-6204', 'Bearing, 6204', 14),
-          stockLevelJson('4', 'BLT-M8', 'Bolt, M8', 250),
-        ],
-      },
+      maintenance: MaintenanceWire(
+        storeRows: {'7': storeJson('7', 'A-STORE', 'Main store', orgUnitName: 'Line 1')},
+        stock: {
+          '7': [
+            stockLevelJson('3', 'BRG-6204', 'Bearing, 6204', 14),
+            stockLevelJson('4', 'BLT-M8', 'Bolt, M8', 250),
+          ],
+        },
+      ),
     );
     await pumpApp(
       tester,
@@ -95,11 +99,13 @@ void main() {
 
   testWidgets('receiving sends exactly one request, and the re-read shows the new level', (tester) async {
     final wire = FakeWire(
-      parts: [partJson('3', 'BRG-6204', 'Bearing, 6204')],
-      storeRows: {'7': storeJson('7', 'A-STORE', 'Main store')},
-      stock: {
-        '7': [stockLevelJson('3', 'BRG-6204', 'Bearing, 6204', 14)],
-      },
+      maintenance: MaintenanceWire(
+        parts: [partJson('3', 'BRG-6204', 'Bearing, 6204')],
+        storeRows: {'7': storeJson('7', 'A-STORE', 'Main store')},
+        stock: {
+          '7': [stockLevelJson('3', 'BRG-6204', 'Bearing, 6204', 14)],
+        },
+      ),
     );
     await pumpApp(
       tester,
@@ -124,13 +130,15 @@ void main() {
   testWidgets('the stores list renders and a row opens its stock', (tester) async {
     final wire = FakeWire(
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
-      stores: {
-        '1': [storeJson('7', 'A-STORE', 'Main store', orgUnitName: 'Line 1')],
-      },
-      storeRows: {'7': storeJson('7', 'A-STORE', 'Main store', orgUnitName: 'Line 1')},
-      stock: {
-        '7': [stockLevelJson('3', 'BRG-6204', 'Bearing, 6204', 14)],
-      },
+      maintenance: MaintenanceWire(
+        stores: {
+          '1': [storeJson('7', 'A-STORE', 'Main store', orgUnitName: 'Line 1')],
+        },
+        storeRows: {'7': storeJson('7', 'A-STORE', 'Main store', orgUnitName: 'Line 1')},
+        stock: {
+          '7': [stockLevelJson('3', 'BRG-6204', 'Bearing, 6204', 14)],
+        },
+      ),
     );
     await pumpApp(
       tester,
@@ -148,7 +156,7 @@ void main() {
   });
 
   testWidgets('a caller whose role does not earn the Module is locked out by address', (tester) async {
-    final wire = FakeWire(role: Roles.operator, stores: {'1': []});
+    final wire = FakeWire(role: Roles.operator, maintenance: MaintenanceWire(stores: {'1': []}));
     await pumpApp(
       tester,
       gateway: FakeAuthGateway(accessToken: 'a-token'),
@@ -160,7 +168,7 @@ void main() {
   });
 
   testWidgets('an empty parts catalogue says so plainly', (tester) async {
-    final wire = FakeWire(parts: []);
+    final wire = FakeWire(maintenance: MaintenanceWire(parts: []));
     await pumpApp(
       tester,
       gateway: FakeAuthGateway(accessToken: 'a-token'),
@@ -178,7 +186,7 @@ void main() {
   });
 
   testWidgets('a failed parts read explains itself and the retry works', (tester) async {
-    final wire = FakeWire(partsStatus: 503);
+    final wire = FakeWire(maintenance: MaintenanceWire(partsStatus: 503));
     await pumpApp(
       tester,
       gateway: FakeAuthGateway(accessToken: 'a-token'),
@@ -204,7 +212,9 @@ void main() {
   testWidgets('an empty stores list says so plainly', (tester) async {
     final wire = FakeWire(
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
-      stores: {'1': []},
+      maintenance: MaintenanceWire(
+        stores: {'1': []},
+      ),
     );
     await pumpApp(
       tester,
@@ -223,7 +233,9 @@ void main() {
   testWidgets('a failed stores read explains itself and the retry works', (tester) async {
     final wire = FakeWire(
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
-      storesStatus: 503,
+      maintenance: MaintenanceWire(
+        storesStatus: 503,
+      ),
     );
     await pumpApp(
       tester,
@@ -251,8 +263,10 @@ void main() {
 
   testWidgets('an empty shelf says so plainly, and not as a failure', (tester) async {
     final wire = FakeWire(
-      storeRows: {'7': storeJson('7', 'A-STORE', 'Main store')},
-      stock: {'7': []},
+      maintenance: MaintenanceWire(
+        storeRows: {'7': storeJson('7', 'A-STORE', 'Main store')},
+        stock: {'7': []},
+      ),
     );
     await pumpApp(
       tester,
@@ -270,8 +284,10 @@ void main() {
 
   testWidgets('a failed stock read explains itself and the retry works', (tester) async {
     final wire = FakeWire(
-      storeRows: {'7': storeJson('7', 'A-STORE', 'Main store')},
-      storeStockStatus: 503,
+      maintenance: MaintenanceWire(
+        storeRows: {'7': storeJson('7', 'A-STORE', 'Main store')},
+        storeStockStatus: 503,
+      ),
     );
     await pumpApp(
       tester,
@@ -313,10 +329,12 @@ void main() {
     tester.view.physicalSize = const Size(1000, 1200);
     addTearDown(tester.view.reset);
 
-    final wire = FakeWire(parts: [
-      partJson('7', 'BRG-6204', 'Bearing, 6204'),
-      partJson('8', 'BLT-M8', 'Bolt, M8'),
-    ]);
+    final wire = FakeWire(maintenance: MaintenanceWire(
+          parts: [
+        partJson('7', 'BRG-6204', 'Bearing, 6204'),
+        partJson('8', 'BLT-M8', 'Bolt, M8'),
+      ],
+        ),);
     await pumpApp(
       tester,
       gateway: FakeAuthGateway(accessToken: 'a-token'),
@@ -368,10 +386,12 @@ void main() {
     tester.view.physicalSize = const Size(1000, 1200);
     addTearDown(tester.view.reset);
 
-    final wire = FakeWire(parts: [
-      partJson('7', 'BRG-6204', 'Bearing, 6204'),
-      partJson('8', 'BLT-M8', 'Bolt, M8'),
-    ]);
+    final wire = FakeWire(maintenance: MaintenanceWire(
+          parts: [
+        partJson('7', 'BRG-6204', 'Bearing, 6204'),
+        partJson('8', 'BLT-M8', 'Bolt, M8'),
+      ],
+        ),);
     await pumpApp(
       tester,
       gateway: FakeAuthGateway(accessToken: 'a-token'),
@@ -407,12 +427,14 @@ void main() {
 
     final wire = FakeWire(
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
-      stores: {
-        '1': [
-          storeJson('7', 'A-STORE', 'Main store', orgUnitName: 'Line 1'),
-          storeJson('8', 'B-STORE', 'Line 2 store', orgUnitName: 'Line 2'),
-        ],
-      },
+      maintenance: MaintenanceWire(
+        stores: {
+          '1': [
+            storeJson('7', 'A-STORE', 'Main store', orgUnitName: 'Line 1'),
+            storeJson('8', 'B-STORE', 'Line 2 store', orgUnitName: 'Line 2'),
+          ],
+        },
+      ),
     );
     await pumpApp(
       tester,
@@ -466,13 +488,15 @@ void main() {
     addTearDown(tester.view.reset);
 
     final wire = FakeWire(
-      storeRows: {'7': storeJson('7', 'A-STORE', 'Main store')},
-      stock: {
-        '7': [
-          stockLevelJson('3', 'BRG-6204', 'Bearing, 6204', 14),
-          stockLevelJson('4', 'BLT-M8', 'Bolt, M8', 250),
-        ],
-      },
+      maintenance: MaintenanceWire(
+        storeRows: {'7': storeJson('7', 'A-STORE', 'Main store')},
+        stock: {
+          '7': [
+            stockLevelJson('3', 'BRG-6204', 'Bearing, 6204', 14),
+            stockLevelJson('4', 'BLT-M8', 'Bolt, M8', 250),
+          ],
+        },
+      ),
     );
     await pumpApp(
       tester,

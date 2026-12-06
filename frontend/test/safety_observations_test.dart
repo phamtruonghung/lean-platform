@@ -32,47 +32,49 @@ FakeWire _wire() => FakeWire(
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
       },
-      safetyObservations: {
-        '1': [
-          safetyObservationJson(
-            '701',
-            observationType: 'unsafe_condition',
-            category: 'housekeeping',
-            severityPotential: 'low',
-            orgUnitId: '10',
-            orgUnitName: 'Assembly',
-            description: 'A trip hazard on the floor.',
-            observedAt: '2026-06-01T08:00:00Z',
-            productionDate: '2026-06-01',
-            shiftCode: 'DAY',
-            shiftName: 'Day shift',
-          ),
-          safetyObservationJson(
-            '702',
-            observationType: 'unsafe_act',
-            category: 'working_at_height',
-            severityPotential: 'fatal',
-            orgUnitId: '11',
-            orgUnitName: 'Line 1',
-            description: 'Working at height with no harness.',
-            isStopWork: true,
-            observedAt: '2026-06-01T09:00:00Z',
-            productionDate: '2026-06-01',
-            shiftCode: 'DAY',
-            shiftName: 'Day shift',
-          ),
-          safetyObservationJson(
-            '703',
-            observationType: 'unsafe_act',
-            category: 'machine_guarding',
-            severityPotential: 'medium',
-            orgUnitId: '10',
-            orgUnitName: 'Assembly',
-            description: 'A guard was left open briefly.',
-            observedAt: '2026-06-01T10:00:00Z',
-          ),
-        ],
-      },
+      safety: SafetyWire(
+        safetyObservations: {
+          '1': [
+            safetyObservationJson(
+              '701',
+              observationType: 'unsafe_condition',
+              category: 'housekeeping',
+              severityPotential: 'low',
+              orgUnitId: '10',
+              orgUnitName: 'Assembly',
+              description: 'A trip hazard on the floor.',
+              observedAt: '2026-06-01T08:00:00Z',
+              productionDate: '2026-06-01',
+              shiftCode: 'DAY',
+              shiftName: 'Day shift',
+            ),
+            safetyObservationJson(
+              '702',
+              observationType: 'unsafe_act',
+              category: 'working_at_height',
+              severityPotential: 'fatal',
+              orgUnitId: '11',
+              orgUnitName: 'Line 1',
+              description: 'Working at height with no harness.',
+              isStopWork: true,
+              observedAt: '2026-06-01T09:00:00Z',
+              productionDate: '2026-06-01',
+              shiftCode: 'DAY',
+              shiftName: 'Day shift',
+            ),
+            safetyObservationJson(
+              '703',
+              observationType: 'unsafe_act',
+              category: 'machine_guarding',
+              severityPotential: 'medium',
+              orgUnitId: '10',
+              orgUnitName: 'Assembly',
+              description: 'A guard was left open briefly.',
+              observedAt: '2026-06-01T10:00:00Z',
+            ),
+          ],
+        },
+      ),
     );
 
 Future<void> _pump(
@@ -226,29 +228,31 @@ void main() {
       },
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       orgUnits: {null: [orgUnitJson('10', 'Assembly')]},
-      safetyObservations: {
-        '1': [
-          safetyObservationJson(
-            '701',
-            severityPotential: 'fatal',
-            orgUnitId: '10',
-            orgUnitName: 'Assembly',
-            description: 'Already answered.',
-            actions: [
-              safetyObservationActionJson(
-                actionJson('501', 'AC-HCM-2026-00001', 'Fix it', status: 'open'),
-              ),
-            ],
-          ),
-          safetyObservationJson(
-            '702',
-            severityPotential: 'medium',
-            orgUnitId: '10',
-            orgUnitName: 'Assembly',
-            description: 'Nobody has followed up.',
-          ),
-        ],
-      },
+      safety: SafetyWire(
+        safetyObservations: {
+          '1': [
+            safetyObservationJson(
+              '701',
+              severityPotential: 'fatal',
+              orgUnitId: '10',
+              orgUnitName: 'Assembly',
+              description: 'Already answered.',
+              actions: [
+                safetyObservationActionJson(
+                  actionJson('501', 'AC-HCM-2026-00001', 'Fix it', status: 'open'),
+                ),
+              ],
+            ),
+            safetyObservationJson(
+              '702',
+              severityPotential: 'medium',
+              orgUnitId: '10',
+              orgUnitName: 'Assembly',
+              description: 'Nobody has followed up.',
+            ),
+          ],
+        },
+      ),
     );
     await _pump(tester, wire);
 

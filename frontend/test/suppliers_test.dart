@@ -27,15 +27,17 @@ FakeWire _wire({String role = Roles.admin}) => FakeWire(
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      suppliers: [
-        supplierJson(
-          '50',
-          'SUP-1',
-          'Northwind Fasteners',
-          contactEmail: 'quality@northwind.example.com',
-        ),
-        supplierJson('51', 'SUP-2', 'Zenith Castings', isActive: false),
-      ],
+      quality: QualityWire(
+        suppliers: [
+          supplierJson(
+            '50',
+            'SUP-1',
+            'Northwind Fasteners',
+            contactEmail: 'quality@northwind.example.com',
+          ),
+          supplierJson('51', 'SUP-2', 'Zenith Castings', isActive: false),
+        ],
+      ),
     );
 
 Future<void> _pump(

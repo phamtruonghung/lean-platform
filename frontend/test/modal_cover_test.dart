@@ -81,8 +81,10 @@ void _expectShaded(WidgetTester tester, double x) {
 FakeWire _leaveWire() => FakeWire(
       role: Roles.operator,
       orgUnitScope: _readGrantScope,
-      absenceReasons: _leaveTypes(),
-      leaveRequestsMine: [leaveRequestJson('1', note: 'Family trip', canCancel: true)],
+      people: PeopleWire(
+        absenceReasons: _leaveTypes(),
+        leaveRequestsMine: [leaveRequestJson('1', note: 'Family trip', canCancel: true)],
+      ),
     );
 
 void main() {
@@ -118,7 +120,7 @@ void main() {
   testWidgets('a confirm dialog opened with showDialog shades it too', (tester) async {
     await _pump(
       tester,
-      FakeWire(queue: [pendingJson('7', 'first@b.c', DateTime.now().subtract(const Duration(hours: 3)))]),
+      FakeWire(people: PeopleWire(queue: [pendingJson('7', 'first@b.c', DateTime.now().subtract(const Duration(hours: 3)))])),
       Routes.approvals,
     );
     await tapIn(tester, find.byKey(ApprovalQueueScreen.rejectKey('7')));

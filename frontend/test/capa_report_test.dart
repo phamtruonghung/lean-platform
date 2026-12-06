@@ -235,19 +235,23 @@ FakeWire _wire({
       orgUnits: {
         null: [orgUnitJson('11', 'Line 1')],
       },
-      employees: [
-        employeeJson('7', 'E-7', 'Ada Lead'),
-        employeeJson('8', 'E-8', 'Bo Member'),
-      ],
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E-7', 'Ada Lead'),
+          employeeJson('8', 'E-8', 'Bo Member'),
+        ],
+      ),
       orgUnitScope: scope ??
           {
             'everywhere': false,
             'grants': [scopeGrantJson('11', canWrite: true)],
           },
       role: role,
-      capas: capas ?? {'801': capa ?? _capa()},
-      capasStatus: capasStatus,
-      capaMessage: capaMessage,
+      actionsWire: ActionsWire(
+        capas: capas ?? {'801': capa ?? _capa()},
+        capasStatus: capasStatus,
+        capaMessage: capaMessage,
+      ),
     );
 
 /// Every section of the report, in the order an 8D reads them — the order each

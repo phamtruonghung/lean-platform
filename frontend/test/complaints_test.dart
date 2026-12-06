@@ -37,49 +37,51 @@ FakeWire _wire() => FakeWire(
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
       },
-      customers: [customerJson('60', 'CUST-1', 'Acme Bearings')],
-      products: [productJson('40', 'PRD-1', 'Gearbox')],
-      defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
-      nonconformances: {
-        '1': [
-          nonconformanceJson(
-            '950',
-            'NC-HCM-2026-00050',
-            orgUnitId: '10',
-            orgUnitName: 'Assembly',
-          ),
-        ],
-      },
-      complaints: {
-        '1': [
-          customerComplaintJson(
-            '70',
-            'CC-2026-00001',
-            orgUnitId: '10',
-            responseDueDate: '2020-06-01',
-            isOverdue: true,
-            daysOverdue: 12,
-            lotRef: 'LOT-4471',
-            nonconformance: complaintNonconformanceJson('950', 'NC-HCM-2026-00050'),
-          ),
-          customerComplaintJson(
-            '71',
-            'CC-2026-00002',
-            orgUnitId: '11',
-            orgUnitName: 'Line 1',
-            responseDueDate: '2099-01-01',
-          ),
-          customerComplaintJson(
-            '72',
-            'CC-2026-00003',
-            orgUnitId: '10',
-            status: 'closed',
-            responseNote: 'Replaced from stock and screened the rest of the lot.',
-            closedAt: '2026-04-10T09:00:00Z',
-            firstResponseAt: '2026-04-08T09:00:00Z',
-          ),
-        ],
-      },
+      quality: QualityWire(
+        customers: [customerJson('60', 'CUST-1', 'Acme Bearings')],
+        products: [productJson('40', 'PRD-1', 'Gearbox')],
+        defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
+        nonconformances: {
+          '1': [
+            nonconformanceJson(
+              '950',
+              'NC-HCM-2026-00050',
+              orgUnitId: '10',
+              orgUnitName: 'Assembly',
+            ),
+          ],
+        },
+        complaints: {
+          '1': [
+            customerComplaintJson(
+              '70',
+              'CC-2026-00001',
+              orgUnitId: '10',
+              responseDueDate: '2020-06-01',
+              isOverdue: true,
+              daysOverdue: 12,
+              lotRef: 'LOT-4471',
+              nonconformance: complaintNonconformanceJson('950', 'NC-HCM-2026-00050'),
+            ),
+            customerComplaintJson(
+              '71',
+              'CC-2026-00002',
+              orgUnitId: '11',
+              orgUnitName: 'Line 1',
+              responseDueDate: '2099-01-01',
+            ),
+            customerComplaintJson(
+              '72',
+              'CC-2026-00003',
+              orgUnitId: '10',
+              status: 'closed',
+              responseNote: 'Replaced from stock and screened the rest of the lot.',
+              closedAt: '2026-04-10T09:00:00Z',
+              firstResponseAt: '2026-04-08T09:00:00Z',
+            ),
+          ],
+        },
+      ),
     );
 
 Future<void> _pump(

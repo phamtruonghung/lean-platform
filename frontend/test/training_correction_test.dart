@@ -40,13 +40,15 @@ FakeWire _wire({
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      employees: [
-        employeeJson('7', 'E-7', 'Alice Nguyen'),
-        employeeJson('8', 'E-8', 'Bao Tran'),
-      ],
-      trainingRecords: [record],
-      recordWriteStatus: recordWriteStatus,
-      recordWriteMessage: recordWriteMessage,
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E-7', 'Alice Nguyen'),
+          employeeJson('8', 'E-8', 'Bao Tran'),
+        ],
+        trainingRecords: [record],
+        recordWriteStatus: recordWriteStatus,
+        recordWriteMessage: recordWriteMessage,
+      ),
     );
 
 Future<void> _open(WidgetTester tester, FakeWire wire) {

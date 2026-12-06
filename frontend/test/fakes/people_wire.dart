@@ -1,0 +1,3939 @@
+/// The People Module's slice of the fake wire (issue #692): its scripted endpoints, state and
+/// recorders, mirroring `lib/people/people_routes.dart`. `FakeWire` mounts it and asks it for its prefixes.
+library;
+
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
+import 'dart:async';
+import 'package:flutter/material.dart' show Color;
+import 'package:lean_platform/platform/destinations.dart' show Roles;
+import 'package:lean_platform/platform/document_chrome.dart';
+import 'package:lean_platform/widgets/signature_file_picker.dart';
+
+import '../harness.dart';
+
+/// The People Module's scripted endpoints, state and recorders, moved out of `FakeWire`.
+class PeopleWire implements ModuleWire {
+  PeopleWire({
+    List<Map<String, dynamic>>? queue,
+    this.queueStatus = 200,
+    this.rejectStatus = 200,
+    this.approveStatus = 200,
+    this.approveMessage = 'The Platform could not admit that Account.',
+    this.approveCode,
+    List<Map<String, dynamic>>? accounts,
+    this.accountsStatus = 200,
+    this.patchStatus = 200,
+    this.putEmployeeLinkStatus = 200,
+    this.putEmployeeLinkMessage = 'That Employee link could not be changed.',
+    List<Map<String, dynamic>>? roles,
+    List<Map<String, dynamic>>? permissions,
+    Map<String, Map<String, dynamic>>? accountRoles,
+    this.rolesStatus = 200,
+    this.permissionsStatus = 200,
+    this.createRoleStatus = 201,
+    this.createRoleMessage = 'a role with this code already exists',
+    this.updateRoleStatus = 200,
+    this.updateRoleMessage = 'That role could not be changed.',
+    this.setRolePermissionsStatus = 200,
+    this.setRolePermissionsMessage = 'That role could not be changed.',
+    this.accountRolesStatus = 200,
+    this.assignAccountRolesStatus = 200,
+    this.assignAccountRolesMessage =
+        'ROLE_STANDARD is held automatically by the Accounts it applies to and is not assignable',
+    Map<String, Map<String, dynamic>>? employeeLinkedAccounts,
+    this.assigneeCandidatesStatus = 200,
+    List<Map<String, dynamic>>? employees,
+    this.employeesStatus = 200,
+    Map<String, Map<String, dynamic>>? employeeDetails,
+    this.employeeDetailStatus = 200,
+    this.employeeDetailMessage = 'That Employee record could not be read.',
+    List<Map<String, dynamic>>? jobRoles,
+    this.jobRolesStatus = 200,
+    // The assessment Question bank (issue #588).
+    List<Map<String, dynamic>>? assessmentQuestions,
+    this.assessmentQuestionsStatus = 200,
+    this.assessmentRevealKey = true,
+    this.createAssessmentQuestionStatus = 201,
+    this.createAssessmentQuestionMessage = 'That Question could not be added.',
+    this.correctAssessmentQuestionStatus = 200,
+    this.correctAssessmentQuestionMessage = 'That Question could not be corrected.',
+    this.assessmentBulkStatus = 201,
+    this.assessmentBulkMessage = 'That paste could not be filed.',
+    this.assessmentBulkLine,
+    // The two cost catalogues (issue #252).
+    List<Map<String, dynamic>>? costRates,
+    this.costRatesStatus = 200,
+    List<Map<String, dynamic>>? costRateScopes,
+    this.costRateScopesStatus = 200,
+    this.createCostRateStatus = 201,
+    this.createCostRateMessage = 'That cost rate could not be added.',
+    this.updateCostRateStatus = 200,
+    this.updateCostRateMessage = 'That cost rate could not be corrected.',
+    this.reviseCostRateStatus = 201,
+    this.reviseCostRateMessage = 'That cost rate could not be revised.',
+    List<Map<String, dynamic>>? productCosts,
+    this.productCostsStatus = 200,
+    List<Map<String, dynamic>>? costableProducts,
+    this.costableProductsStatus = 200,
+    this.createProductCostStatus = 201,
+    this.createProductCostMessage = 'That standard cost could not be added.',
+    this.updateProductCostStatus = 200,
+    this.updateProductCostMessage = 'That standard cost could not be corrected.',
+    this.reviseProductCostStatus = 201,
+    this.reviseProductCostMessage = 'That standard cost could not be revised.',
+    this.createEmployeeStatus = 201,
+    this.createEmployeeMessage = 'That Employee could not be added.',
+    this.updateEmployeeStatus = 200,
+    this.updateEmployeeMessage = 'That Employee record could not be corrected.',
+    this.departEmployeeStatus = 200,
+    this.departEmployeeMessage = 'That departure could not be recorded.',
+    this.reinstateEmployeeStatus = 200,
+    this.reinstateEmployeeMessage = 'That Employee could not be reinstated.',
+    this.createAssignmentStatus = 201,
+    this.createAssignmentMessage = 'That Assignment could not be recorded.',
+    this.createJobRoleStatus = 201,
+    this.createJobRoleMessage = 'That job role could not be added.',
+    this.updateJobRoleStatus = 200,
+    this.updateJobRoleMessage = 'That job role could not be corrected.',
+    List<Map<String, dynamic>>? skills,
+    this.skillsStatus = 200,
+    this.createSkillStatus = 201,
+    this.createSkillMessage = 'That skill could not be added.',
+    this.updateSkillStatus = 200,
+    this.updateSkillMessage = 'That skill could not be corrected.',
+    this.recordEmployeeSkillStatus = 200,
+    this.recordEmployeeSkillMessage = 'That assessment could not be recorded.',
+    List<Map<String, dynamic>>? qualifiedEmployees,
+    this.qualifiedEmployeesStatus = 200,
+    Map<String, List<Map<String, dynamic>>>? skillCoverage,
+    this.skillCoverageStatus = 200,
+    this.attendanceSheet,
+    List<Map<String, dynamic>>? attendanceRecords,
+    List<Map<String, dynamic>>? shiftInstances,
+    this.shiftInstancesStatus = 200,
+    this.shiftInstancesMessage = 'The shifts could not be read.',
+    this.attendanceSheetStatus = 200,
+    this.attendanceSheetMessage = 'The attendance sheet is unavailable.',
+    this.confirmAttendanceSheetStatus = 200,
+    this.confirmAttendanceSheetMessage = 'That sheet could not be confirmed.',
+    this.updateAttendanceRecordStatus = 200,
+    this.updateAttendanceRecordMessage = 'That row could not be corrected.',
+    this.addStandInStatus = 201,
+    this.addStandInMessage = 'That stand-in could not be added.',
+    this.removeAttendanceRecordStatus = 204,
+    List<Map<String, dynamic>>? absenceReasons,
+    this.absenceReasonsStatus = 200,
+    List<Map<String, dynamic>>? attendanceToConfirm,
+    this.attendanceToConfirmStatus = 200,
+    this.attendanceToConfirmMessage = 'The attendance-to-confirm worklist is unavailable.',
+    List<Map<String, dynamic>>? leaveRequestsMine,
+    List<Map<String, dynamic>>? leaveRequestsToDecide,
+    this.leaveRequestsStatus = 200,
+    this.leaveRequestWriteStatus = 200,
+    this.leaveRequestWriteMessage = 'That leave request could not be saved.',
+    List<Map<String, dynamic>>? trainingRecords,
+    this.trainingStatus = 200,
+    this.trainingTruncated = false,
+    this.trainingWriteStatus = 201,
+    this.trainingWriteMessage = 'That Training record could not be saved.',
+    this.recordWriteStatus = 200,
+    this.recordWriteMessage = 'That Training record could not be changed.',
+    this.traineeWriteStatus = 200,
+    this.traineeWriteMessage = 'That Trainee could not be saved.',
+    List<Map<String, dynamic>>? trainingToConfirm,
+    this.trainingToConfirmStatus = 200,
+    this.trainingSendStatus = 200,
+    this.trainingSendMessage = 'A Training record needs a trainer before it is sent',
+    this.trainingAnswerStatus = 200,
+    this.trainingAnswerMessage = 'Only the Trainee can answer for themselves',
+    Map<String, dynamic>? employeeWorkedHours,
+    this.employeeWorkedHoursStatus = 200,
+    this.employeeWorkedHoursMessage = 'The worked-hours summary is unavailable.',
+  })  : queue = queue ?? [],
+        accounts = accounts ?? [],
+        employeeLinkedAccounts = employeeLinkedAccounts ?? {},
+        employees = employees ?? [],
+        employeeDetails = employeeDetails ?? {},
+        jobRoles = jobRoles ?? [],
+        roles = roles ?? [],
+        permissions = permissions ?? [],
+        accountRoles = accountRoles ?? {},
+        assessmentQuestions = assessmentQuestions ?? [],
+        costRates = costRates ?? [],
+        costRateScopes = costRateScopes ?? [],
+        productCosts = productCosts ?? [],
+        costableProducts = costableProducts ?? [],
+        skills = skills ?? [],
+        qualifiedEmployees = qualifiedEmployees ?? [],
+        skillCoverage = skillCoverage ?? {},
+        attendanceRecords = attendanceRecords ?? [],
+        shiftInstances = shiftInstances ?? [],
+        absenceReasons = absenceReasons ??
+            [
+              absenceReasonJson('SICK', 'Sickness'),
+              absenceReasonJson('HOL', 'Annual leave', isPlanned: true, countsAsAbsenteeism: false),
+            ],
+        attendanceToConfirm = attendanceToConfirm ?? [],
+        leaveRequestsMine = leaveRequestsMine ?? [],
+        leaveRequestsToDecide = leaveRequestsToDecide ?? [],
+        trainingRecords = trainingRecords ?? [],
+        trainingToConfirm = trainingToConfirm ?? [],
+        employeeWorkedHours = employeeWorkedHours ??
+            {'days': const [], 'totals': {'scheduledMinutes': 0, 'workedMinutes': 0, 'overtimeMinutes': 0}};
+
+  /// The `FakeWire` that mounted this fake; shared state and other Modules' fakes are read through it.
+  late final FakeWire wire;
+
+  int assigneeCandidatesStatus;
+
+  List<Map<String, dynamic>> queue;
+  int queueStatus;
+  int rejectStatus;
+  int approveStatus;
+  String approveMessage;
+
+  /// The `code` alongside [approveMessage] (issue #119) — null reproduces a
+  /// refusal that carries no code at all; a test that needs to drive
+  /// [isEmployeeLinkRefusal]'s branching sets this to one of
+  /// `EMPLOYEE_DEPARTED`, `EMPLOYEE_ALREADY_LINKED` or
+  /// `APPROVAL_STATUS_CHANGED`, the same codes `service.js` sends.
+  String? approveCode;
+
+  /// `GET /api/people/accounts` — every Account, pending ones included.
+  List<Map<String, dynamic>> accounts;
+  int accountsStatus;
+
+  /// `PATCH /api/people/accounts/:id`.
+  int patchStatus;
+
+  /// When set, a PATCH hangs until the test completes it — the same device
+  /// [approvalGate] uses, needed to prove what happens when a second action
+  /// is dispatched while this one is still in flight.
+  Completer<void>? patchGate;
+
+  /// Every activation change that reached the wire, as `(accountId, isActive)`.
+  final List<(String, bool)> activations = [];
+
+  /// `PUT /api/people/accounts/:id/employee` (issue #116, ADR-0022).
+  int putEmployeeLinkStatus;
+  String putEmployeeLinkMessage;
+
+  /// Every Employee-link PUT that reached the wire, as `(accountId,
+  /// employeeId)` — `employeeId` null both when the request cleared the link
+  /// and (impossible to tell apart from here) when the field truly was
+  /// `null`, the same "prove what was sent" idiom [employeeLinkedAccounts]'s
+  /// own neighbours already use.
+  final List<(String, String?)> employeeLinkPuts = [];
+
+  /// `POST /api/people/accounts/:id/password` (issue #270): the status to
+  /// answer with and, for a refusal, the `message` it carries.
+  int resetPasswordStatus = 200;
+  String resetPasswordMessage = 'The password could not be changed.';
+
+  /// Every password reset that reached the wire, as `(accountId, body)`.
+  final List<(String, Map<String, dynamic>)> passwordResets = [];
+
+  /// `PUT /api/people/me/password` (issue #270), the same two knobs.
+  int changePasswordStatus = 200;
+  String changePasswordMessage = 'Current password is not correct.';
+
+  /// Every own-password change that reached the wire, as its body.
+  final List<Map<String, dynamic>> passwordChanges = [];
+
+  /// The Account a given Employee id is linked to, as `POST
+  /// .../departure`'s own `linkedAccount` reports it (issue #116, ADR-0022) —
+  /// scripted per test, since this Fake Wire keeps no real link between
+  /// [accounts] and [employees] the way the real schema's `employee_id`
+  /// column does.
+  Map<String, Map<String, dynamic>> employeeLinkedAccounts;
+
+  /// `GET /api/people/sites/:siteId/crews` — one scripted list of Crews as the
+  /// server sends them (see [crewJson]), and every request as `(siteId, search)`.
+  List<Map<String, dynamic>> crewSearchResults = [];
+  final List<(String, String?)> crewSearchRequests = [];
+
+  /// When set, an Approval hangs until the test completes it — which is what
+  /// "in flight" means to a widget test.
+  Completer<void>? approvalGate;
+
+  /// Every Approval body that actually reached the wire, decoded.
+  final List<Map<String, dynamic>> approvals = [];
+
+  /// `GET /api/people/employees` (issue #86) — the whole Directory this Fake
+  /// Wire knows about. Filtered by [FakeWire.client] itself for `search` (a
+  /// case-insensitive substring of `displayName`) and `includeDeparted`
+  /// (`isActive`), the two filters the wire has enough on a row to honour
+  /// honestly, plus `limit` (issue #123/#128 — `AppSearchField`'s own
+  /// suggestion fetch), applied the same way `listEmployees`'s own SQL `LIMIT`
+  /// does: after every other filter, truncating the match set rather than the
+  /// whole Directory; `orgUnitId` and `jobRoleId` are recorded on
+  /// [employeeRequests] but not applied — the real `listEmployees` filters by
+  /// a current Assignment this Fake Wire has no equivalent row for (Employee
+  /// rows carry no Org Unit or job role at all — see `Employee`'s own
+  /// header), so a test proves those two filters by asserting what was SENT,
+  /// not by asserting the list narrowed.
+  List<Map<String, dynamic>> employees;
+  int employeesStatus;
+
+  /// Every `GET /api/people/employees` request's query parameters, in the
+  /// order they reached the wire. `limit` (issue #123) is carried through
+  /// exactly as sent, unparsed — a test that cares whether a caller bounded
+  /// its own fetch asserts this key directly rather than the (unfiltered)
+  /// [employees] list length.
+  final List<Map<String, String?>> employeeRequests = [];
+
+  /// `GET /api/people/employees/:id` and `GET /api/people/employees/me`,
+  /// keyed by Employee id — `'me'` is the key `GET .../me` itself is served
+  /// from, distinct from any real Employee id.
+  Map<String, Map<String, dynamic>> employeeDetails;
+  int employeeDetailStatus;
+  String employeeDetailMessage;
+
+  /// A test holds this open to see the Employee detail's own loading state —
+  /// the device `assetsGate`/`approvalGate` already give the Maintenance and
+  /// People registers: `..employeeDetailGate = Completer<void>()`, assert on
+  /// the skeleton, then `complete()` and settle.
+  Completer<void>? employeeDetailGate;
+
+  /// `GET /api/people/job-roles`.
+  List<Map<String, dynamic>> jobRoles;
+  int jobRolesStatus;
+
+  // ---------------------------------------------------------------------
+  // The roles editor (issue #492, ADR-0061): the permission catalogue, the
+  // groups that carry it, and one Account's view of them.
+  // ---------------------------------------------------------------------
+
+  /// `GET /api/people/roles`.
+  List<Map<String, dynamic>> roles;
+  int rolesStatus;
+
+  /// `GET /api/people/permissions`.
+  List<Map<String, dynamic>> permissions;
+  int permissionsStatus;
+
+  /// `GET`/`PUT` `/api/people/accounts/:id/roles`, keyed by Account id.
+  Map<String, Map<String, dynamic>> accountRoles;
+  int accountRolesStatus;
+  int assignAccountRolesStatus;
+  String assignAccountRolesMessage;
+
+  int createRoleStatus;
+  String createRoleMessage;
+
+  /// Every role create body that actually reached the wire, decoded.
+  final List<Map<String, dynamic>> rolePosts = [];
+
+  int updateRoleStatus;
+  String updateRoleMessage;
+
+  /// Every role correction body that reached the wire, as `(id, body)`.
+  final List<(String, Map<String, dynamic>)> rolePatches = [];
+
+  int setRolePermissionsStatus;
+  String setRolePermissionsMessage;
+
+  /// Every permission-set replacement that reached the wire, as
+  /// `(id, codes)` — what a test asserts on to prove the whole set was sent
+  /// rather than a patch.
+  final List<(String, List<String>)> rolePermissionPuts = [];
+
+  /// Every assignment that reached the wire, as `(accountId, roleIds)`.
+  final List<(String, List<String>)> accountRolePuts = [];
+
+  // ---------------------------------------------------------------------
+  // The assessment Question bank (issue #588). One flat list of Questions, each
+  // carrying its own `orgUnitId`; the list route filters by the `orgUnitId`,
+  // `q`, `includeInactive`, `limit` and `offset` it was asked for, as the
+  // server does, and withholds `correctOption` and `explanation` (null, never
+  // absent) when [assessmentRevealKey] is false.
+  // ---------------------------------------------------------------------
+
+  /// `GET /api/people/assessment-questions`.
+  List<Map<String, dynamic>> assessmentQuestions;
+  int assessmentQuestionsStatus;
+  bool assessmentRevealKey;
+
+  // ---------------------------------------------------------------------
+  // Assessments and their Attempts (issue #588, slice 3). The register's rows,
+  // the caller's own Attempts, the paper the sitting Screen draws, and the four
+  // writes. Scripted rather than derived: a test states what the server would
+  // answer and asserts what the Screen did with it.
+  // ---------------------------------------------------------------------
+
+  /// `GET /api/people/assessments` — both the plain register and `mine=true`.
+  List<Map<String, dynamic>> assessmentRegister = [];
+  int assessmentRegisterStatus = 200;
+
+  /// `POST /api/people/assessments`, and the refusal a test wants.
+  int createAssessmentStatus = 201;
+  String createAssessmentMessage = 'That assessment could not be created.';
+  final List<Map<String, dynamic>> assessmentPosts = [];
+
+  /// `POST /api/people/assessments/:id/assign`, and its refusal (a thin bank is
+  /// a 409 carrying `available` and `required`).
+  int assignAssessmentStatus = 201;
+  String assignAssessmentMessage = 'That assessment could not be assigned.';
+  int? assignAssessmentAvailable;
+  int? assignAssessmentRequired;
+  final List<(String, Map<String, dynamic>)> assessmentAssigns = [];
+
+  /// The ids `POST /api/people/assessments/:id/close` reached.
+  final List<String> assessmentCloses = [];
+
+  /// `GET /api/people/assessments/assign-preview`.
+  int assignPreviewCount = 0;
+  List<String> assignPreviewUnresolvedNames = [];
+  final List<String> assignPreviewReads = [];
+
+  /// Every `GET /api/people/assessments` as its query parameters, in order, so a
+  /// test can assert which filters were sent (and that unset ones were not).
+  final List<Map<String, String>> assessmentRegisterReads = [];
+
+  /// `POST /assessment-attempts/:id/cancel|retake|end-sitting` (slice 6): what
+  /// reached the wire as (attempt id, body), and the refusal a test wants.
+  final List<(String, Map<String, dynamic>)> assessmentAttemptCancels = [];
+  final List<(String, Map<String, dynamic>)> assessmentAttemptRetakes = [];
+  final List<String> assessmentSittingEnds = [];
+  int assessmentAttemptWriteStatus = 200;
+  String assessmentAttemptWriteMessage = 'That Attempt could not be changed.';
+
+  /// `GET /api/people/assessment-attempts/mine`. A 403 is the Account with no
+  /// Employee, which the register treats as an empty list.
+  List<Map<String, dynamic>> myAssessmentAttempts = [];
+  int myAssessmentAttemptsStatus = 200;
+
+  /// Marking and the result (issue #588, slice 4). `GET /assessment-marking`.
+  List<Map<String, dynamic>> assessmentMarkingQueue = [];
+  int assessmentMarkingQueueStatus = 200;
+
+  /// `GET .../:id/marking`, and what `POST .../:id/mark` answers with.
+  Map<String, dynamic>? assessmentMarkingPaper;
+  int assessmentMarkingPaperStatus = 200;
+
+  /// `POST .../:id/mark`, as `(attemptId, body)`, and its refusal.
+  int markAssessmentStatus = 200;
+  final List<(String, Map<String, dynamic>)> assessmentMarks = [];
+
+  /// `GET .../:id/result`. A 409 is "not marked yet".
+  Map<String, dynamic>? assessmentResult;
+  int assessmentResultStatus = 200;
+
+  /// `POST .../start` and `GET /assessment-attempts/:id`: the paper.
+  Map<String, dynamic>? assessmentPaper;
+  int assessmentPaperStatus = 200;
+  String assessmentPaperMessage = 'That assessment is not available.';
+
+  /// `PATCH .../answers/:position`, as `(attemptId, position, body)`.
+  int saveAssessmentAnswerStatus = 200;
+  final List<(String, int, Map<String, dynamic>)> assessmentAnswers = [];
+
+  /// `POST .../submit`, as the attempt ids submitted.
+  int submitAssessmentStatus = 200;
+  final List<String> assessmentSubmits = [];
+
+  /// Every list read that reached the wire, as the request's path and query
+  /// string, so a test can assert what was asked.
+  final List<String> assessmentQuestionReads = [];
+
+  /// `POST /api/people/assessment-questions`.
+  int createAssessmentQuestionStatus;
+  String createAssessmentQuestionMessage;
+  final List<Map<String, dynamic>> assessmentQuestionPosts = [];
+
+  /// `PATCH /api/people/assessment-questions/:id`, as `(id, body)`.
+  int correctAssessmentQuestionStatus;
+  String correctAssessmentQuestionMessage;
+  final List<(String, Map<String, dynamic>)> assessmentQuestionPatches = [];
+
+  /// `DELETE /api/people/assessment-questions/:id`, the ids retired.
+  final List<String> assessmentQuestionRetires = [];
+
+  /// `POST /api/people/assessment-questions/bulk`. A non-201 status answers
+  /// [assessmentBulkMessage] with [assessmentBulkLine] and files nothing.
+  int assessmentBulkStatus;
+  String assessmentBulkMessage;
+  int? assessmentBulkLine;
+  final List<Map<String, dynamic>> assessmentBulkPosts = [];
+  int _nextAssessmentQuestionId = 1000;
+
+  // ---------------------------------------------------------------------
+  // The two cost catalogues (issue #252). Both are versioned, so beside the
+  // ordinary create and correct there is a *revision*, which closes the row it
+  // names and opens a new one — this wire does the same, so a test can assert
+  // on what the list looks like afterwards rather than only on the request.
+  // ---------------------------------------------------------------------
+
+  /// `GET /api/people/cost-rates`.
+  List<Map<String, dynamic>> costRates;
+  int costRatesStatus;
+
+  /// `GET /api/people/cost-rates/scopes`.
+  List<Map<String, dynamic>> costRateScopes;
+  int costRateScopesStatus;
+
+  /// `POST /api/people/cost-rates` (administrator only).
+  int createCostRateStatus;
+  String createCostRateMessage;
+
+  /// Every cost rate create body that actually reached the wire, decoded.
+  final List<Map<String, dynamic>> costRatePosts = [];
+
+  /// `PATCH /api/people/cost-rates/:id` (administrator only).
+  int updateCostRateStatus;
+  String updateCostRateMessage;
+
+  /// Every cost rate correction that reached the wire, as `(id, body)` — so a
+  /// test can assert exactly one request was sent and that it carried only the
+  /// fields that actually changed.
+  final List<(String, Map<String, dynamic>)> costRatePatches = [];
+
+  /// `POST /api/people/cost-rates/:id/revision` (administrator only).
+  int reviseCostRateStatus;
+  String reviseCostRateMessage;
+
+  /// Every cost rate revision that reached the wire, as `(id, body)`.
+  final List<(String, Map<String, dynamic>)> costRateRevisions = [];
+
+  /// `GET /api/people/product-costs`.
+  List<Map<String, dynamic>> productCosts;
+  int productCostsStatus;
+
+  /// `GET /api/people/product-costs/products`.
+  List<Map<String, dynamic>> costableProducts;
+  int costableProductsStatus;
+
+  /// `POST /api/people/product-costs` (administrator only).
+  int createProductCostStatus;
+  String createProductCostMessage;
+  final List<Map<String, dynamic>> productCostPosts = [];
+
+  /// `PATCH /api/people/product-costs/:id` (administrator only).
+  int updateProductCostStatus;
+  String updateProductCostMessage;
+  final List<(String, Map<String, dynamic>)> productCostPatches = [];
+
+  /// `POST /api/people/product-costs/:id/revision` (administrator only).
+  int reviseProductCostStatus;
+  String reviseProductCostMessage;
+  final List<(String, Map<String, dynamic>)> productCostRevisions = [];
+
+  int _nextCostRateId = 900;
+  int _nextProductCostId = 950;
+
+  /// `POST /api/people/employees` (issue #87, administrator only).
+  int createEmployeeStatus;
+  String createEmployeeMessage;
+
+  /// Every create body that actually reached the wire, decoded — so a test
+  /// can assert exactly one request was sent and what it carried.
+  final List<Map<String, dynamic>> employeePosts = [];
+
+  /// `PATCH /api/people/employees/:id`.
+  int updateEmployeeStatus;
+  String updateEmployeeMessage;
+
+  /// Every correction body that actually reached the wire, as `(id, body)` —
+  /// so a test can assert exactly one request was sent and that it carried
+  /// only the field that actually changed.
+  final List<(String, Map<String, dynamic>)> employeePatches = [];
+
+  /// `POST /api/people/employees/:id/departure`.
+  int departEmployeeStatus;
+  String departEmployeeMessage;
+
+  /// Every departure body that actually reached the wire, as `(id, body)`.
+  final List<(String, Map<String, dynamic>)> employeeDepartures = [];
+
+  /// `POST /api/people/employees/:id/reinstatement`.
+  int reinstateEmployeeStatus;
+  String reinstateEmployeeMessage;
+
+  /// Every Employee id reinstated, in the order the requests reached the wire.
+  final List<String> employeeReinstatements = [];
+
+  /// `POST /api/people/employees/:id/assignments` (issue #88) — not
+  /// administrator only, unlike every write above (ADR-0010).
+  int createAssignmentStatus;
+  String createAssignmentMessage;
+
+  /// Every assignment body that actually reached the wire, as `(employeeId,
+  /// body)` — so a test can assert exactly one request was sent and what it
+  /// carried.
+  final List<(String, Map<String, dynamic>)> assignmentPosts = [];
+
+  /// `POST /api/people/job-roles` (issue #88, administrator only).
+  int createJobRoleStatus;
+  String createJobRoleMessage;
+
+  /// Every job role create body that actually reached the wire, decoded.
+  final List<Map<String, dynamic>> jobRolePosts = [];
+
+  /// `PATCH /api/people/job-roles/:id` (issue #88, administrator only).
+  int updateJobRoleStatus;
+  String updateJobRoleMessage;
+
+  /// Every job role correction body that actually reached the wire, as
+  /// `(id, body)`.
+  final List<(String, Map<String, dynamic>)> jobRolePatches = [];
+
+  /// `GET /api/people/skills` (issue #89).
+  List<Map<String, dynamic>> skills;
+  int skillsStatus;
+
+  /// When set, a `GET /api/people/skills` read hangs until the test completes
+  /// it — the same device [workOrdersGate] uses, needed to prove the catalogue
+  /// shows its placeholder while the read is in flight rather than a bare
+  /// spinner (issue #189).
+  Completer<void>? skillsGate;
+
+  /// `POST /api/people/skills` (administrator only).
+  int createSkillStatus;
+  String createSkillMessage;
+
+  /// Every skill create body that actually reached the wire, decoded.
+  final List<Map<String, dynamic>> skillPosts = [];
+
+  /// `PATCH /api/people/skills/:id` (administrator only).
+  int updateSkillStatus;
+  String updateSkillMessage;
+
+  /// Every skill correction body that actually reached the wire, as
+  /// `(id, body)`.
+  final List<(String, Map<String, dynamic>)> skillPatches = [];
+
+  /// `PUT /api/people/employees/:id/skills/:skillId` — an upsert, so a
+  /// second call for the same pair is a re-assessment, not a duplicate
+  /// (skill-routes.js's own header). Administrator only.
+  int recordEmployeeSkillStatus;
+  String recordEmployeeSkillMessage;
+
+  /// Every assessment PUT that actually reached the wire, as
+  /// `(employeeId, skillId, body)` — so a test can assert exactly one
+  /// request was sent, and that a re-assessment sent the same PUT rather
+  /// than a second, different one.
+  final List<(String, String, Map<String, dynamic>)> employeeSkillPuts = [];
+
+  /// `GET /api/people/skills/:id/qualified-employees` — one scripted list,
+  /// same shape [assigneeCandidates] already uses: a test proves `orgUnitId`
+  /// and `minimumLevel` were sent by asserting [qualifiedEmployeeRequests],
+  /// not by asserting the list narrowed.
+  List<Map<String, dynamic>> qualifiedEmployees;
+  int qualifiedEmployeesStatus;
+
+  /// Every qualified-employees request as `(skillId, orgUnitId,
+  /// minimumLevel)`.
+  final List<(String, String?, String?)> qualifiedEmployeeRequests = [];
+
+  /// `GET /api/people/sites/:siteId/skill-coverage`, keyed by Site id
+  /// (administrator only).
+  Map<String, List<Map<String, dynamic>>> skillCoverage;
+  int skillCoverageStatus;
+
+  /// When set, a `GET .../skill-coverage` read hangs until the test completes
+  /// it — the same device [skillsGate] is, so a test can hold a Site's report
+  /// open and measure the page's own loading state (issue #394: the frame that
+  /// used to throw "Vertical viewport was given unbounded height").
+  Completer<void>? skillCoverageGate;
+
+  /// Every Site id a coverage report was asked for, in the order the
+  /// requests reached the wire.
+  final List<String> skillCoverageRequests = [];
+
+  /// `GET /api/people/shift-instances/:id/attendance-sheet` (issue #249) —
+  /// one scenario at a time, the same simplification [employees] etc.
+  /// already make: not keyed by shift instance id, since every attendance
+  /// test in this suite works with exactly one shift instance's sheet at a
+  /// time. Null [attendanceSheet] with a non-empty [attendanceRecords] is
+  /// not a state the real API can answer (a sheet is created the moment it
+  /// is first pre-filled) — a test scripts both together, or neither.
+  Map<String, dynamic>? attendanceSheet;
+  List<Map<String, dynamic>> attendanceRecords;
+  int attendanceSheetStatus;
+  String attendanceSheetMessage;
+
+  /// `GET /api/people/org-units/:id/shift-instances` (issue #249) — the
+  /// Attendance picker's own listing. One day's worth, not keyed by Org Unit:
+  /// the same one-scenario-at-a-time simplification [attendanceSheet] makes.
+  List<Map<String, dynamic>> shiftInstances;
+
+  /// The status the shift-instances read answers with, and the message it
+  /// carries when it is not 200 — the picker's failed-read case.
+  int shiftInstancesStatus;
+  String shiftInstancesMessage;
+
+  /// Every Org Unit id the picker asked for shifts at, in the order the
+  /// requests reached the wire.
+  final List<String> shiftInstanceRequests = [];
+
+  /// Every shift instance id a sheet was opened for, in the order the
+  /// requests reached the wire.
+  final List<String> attendanceSheetRequests = [];
+
+  /// `POST /api/people/shift-instances/:id/attendance-sheet/confirm`.
+  int confirmAttendanceSheetStatus;
+  String confirmAttendanceSheetMessage;
+
+  /// Every shift instance id confirmed, in the order the requests reached
+  /// the wire.
+  final List<String> attendanceConfirmRequests = [];
+
+  /// `PATCH /api/people/shift-instances/:id/attendance-records/:recordId`.
+  int updateAttendanceRecordStatus;
+  String updateAttendanceRecordMessage;
+
+  /// Every correction body that actually reached the wire, as `(recordId,
+  /// body)` — so a test can assert exactly one request was sent and what it
+  /// carried.
+  final List<(String, Map<String, dynamic>)> attendanceRecordPatches = [];
+
+  /// `POST /api/people/shift-instances/:id/attendance-records` — a
+  /// stand-in, drawn from the Directory.
+  int addStandInStatus;
+  String addStandInMessage;
+
+  /// Every stand-in body that actually reached the wire, as
+  /// `(shiftInstanceId, body)`.
+  final List<(String, Map<String, dynamic>)> attendanceStandInPosts = [];
+
+  /// `DELETE /api/people/shift-instances/:id/attendance-records/:recordId`.
+  int removeAttendanceRecordStatus;
+
+  /// Every Attendance record id removed, in the order the requests reached
+  /// the wire.
+  final List<String> attendanceRecordDeletes = [];
+
+  /// `GET /api/people/absence-reasons` (issue #249) — the shared catalogue,
+  /// seeded with two entries by default (mirroring the baseline's own
+  /// `SICK`/`HOL` rows) so a test that never scripts it still sees a
+  /// non-empty dropdown.
+  List<Map<String, dynamic>> absenceReasons;
+  int absenceReasonsStatus;
+
+  /// `GET /api/people/attendance-to-confirm` (issue #250) — the worklist,
+  /// empty by default so a test that never scripts it sees the genuine empty
+  /// state rather than a fixture row nobody asked for.
+  List<Map<String, dynamic>> attendanceToConfirm;
+  int attendanceToConfirmStatus;
+  String attendanceToConfirmMessage;
+
+  /// Every request's own query string, in the order the requests reached the
+  /// wire — so a test can assert exactly which `orgUnitId`/`from`/`to`
+  /// filters were actually sent, not merely that a request happened.
+  final List<Map<String, String>> attendanceToConfirmRequests = [];
+
+  /// `GET /api/people/leave-requests` (issue #265) — the two views, empty by
+  /// default. A successful write updates them the way the real list would
+  /// change: a submitted request joins "mine", a decision or cancellation
+  /// changes the row's status and clears its action flags.
+  List<Map<String, dynamic>> leaveRequestsMine;
+  List<Map<String, dynamic>> leaveRequestsToDecide;
+  int leaveRequestsStatus;
+
+  /// The status (and `{message}`) every leave request `POST` answers with;
+  /// 200 means the write succeeds (a submit answers 201).
+  int leaveRequestWriteStatus;
+  String leaveRequestWriteMessage;
+
+  /// Every list read's query string, and every write's path and decoded body,
+  /// in the order they reached the wire.
+  final List<Map<String, String>> leaveRequestReads = [];
+  final List<(String, Map<String, dynamic>)> leaveRequestWrites = [];
+
+  /// `GET /api/people/training` (issue #287) — the register, empty by default.
+  /// A successful `POST` puts the new draft at the head of it.
+  List<Map<String, dynamic>> trainingRecords;
+  int trainingStatus;
+
+  /// Whether the register read says it was capped (`truncated`).
+  bool trainingTruncated;
+
+  /// The status (and `{message}`) the Training record `POST` answers with; 201
+  /// means the write succeeds.
+  int trainingWriteStatus;
+  String trainingWriteMessage;
+
+  /// Every register read's query string, and every `POST`'s decoded body, in
+  /// the order they reached the wire.
+  final List<Map<String, String>> trainingReads = [];
+  final List<Map<String, dynamic>> trainingWrites = [];
+
+  /// The record's own correction and discard (issue #291):
+  /// `PATCH .../training/:id` and `DELETE .../training/:id`. Any status but 200
+  /// refuses both with `{message}`; 200 lets a correction restate the record's
+  /// facts (answering the whole record) and a discard remove it (answering
+  /// 204). Every one is recorded as its request line with its decoded body
+  /// (empty for a DELETE).
+  int recordWriteStatus;
+  String recordWriteMessage;
+  final List<(String, Map<String, dynamic>)> recordWrites = [];
+
+  /// The Trainee writes (issue #288): `POST .../training/:id/trainees` and
+  /// `DELETE .../training/:id/trainees/:traineeId`. Any status but 200 refuses
+  /// both with `{message}`; 200 lets them succeed (the add answering 201), the
+  /// record in [trainingRecords] gaining or losing the row. Every one is
+  /// recorded as its request line (`POST /api/people/training/1/trainees`)
+  /// with its decoded body (empty for a DELETE).
+  int traineeWriteStatus;
+  String traineeWriteMessage;
+  final List<(String, Map<String, dynamic>)> traineeWrites = [];
+
+  /// The caller's own Signature (issue #317): `GET /api/people/me/signature`
+  /// answers [mySignature] as `image/png`, or a 404 when it is null; `PUT`
+  /// keeps the image it is sent (and records the decoded body in
+  /// [signatureWrites]); `DELETE` clears it. A status other than 200 makes the
+  /// read, or the write, answer that status with `{message}`.
+  Uint8List? mySignature;
+  int mySignatureStatus = 200;
+
+  /// Holds the Signature read open, so a test can measure the loading state the
+  /// way `sitesGate`/`employeeDetailGate` let the People registers' be measured.
+  Completer<void>? mySignatureGate;
+  int keepSignatureStatus = 200;
+  String keepSignatureMessage = 'That Signature could not be kept.';
+  int removeSignatureStatus = 200;
+  String removeSignatureMessage = 'That Signature could not be removed.';
+  final List<(String, Map<String, dynamic>)> signatureWrites = [];
+
+  /// An administrator's door to an Employee's Signature (issue #320):
+  /// [employeeSignatures] by Employee id with [employeeSignatureSetBy] (the
+  /// `/details` body); `PUT`/`DELETE` record into [employeeSignatureWrites]
+  /// and answer [employeeSignatureWriteStatus] with `{message}` when not 200.
+  final Map<String, Uint8List> employeeSignatures = {};
+  final Map<String, Map<String, dynamic>> employeeSignatureSetBy = {};
+  int employeeSignatureWriteStatus = 200;
+  String employeeSignatureWriteMessage = 'That Signature could not be kept.';
+  final List<(String, Map<String, dynamic>)> employeeSignatureWrites = [];
+
+  /// `GET /api/people/training/to-confirm` (issue #289) — the caller's own
+  /// outstanding answers, empty by default. A successful answer removes its
+  /// row.
+  List<Map<String, dynamic>> trainingToConfirm;
+  int trainingToConfirmStatus;
+
+  /// The floor door onto the same queue (issue #293): `GET
+  /// /api/maintenance/floor/training/to-confirm` lists
+  /// [floorTrainingToConfirm] and `POST
+  /// /api/maintenance/floor/training/trainees/:id/answer` removes the row it
+  /// answers. Every request is recorded with the device credential, the
+  /// identification and (for an answer) the decoded body.
+  List<Map<String, dynamic>> floorTrainingToConfirm = [];
+  int floorTrainingToConfirmStatus = 200;
+  int floorTrainingAnswerStatus = 200;
+  String floorTrainingAnswerMessage = 'That answer could not be saved.';
+  final List<Map<String, dynamic>> floorTrainingRequests = [];
+
+  /// The floor door onto an Assessment (issue #588, slice 5). `GET
+  /// /api/maintenance/floor/assessments/mine` lists [floorAssessmentsMine]; `POST
+  /// .../:id/start` answers [floorAssessmentPaper] with a sitting token
+  /// ([floorSittingToken]); the sitting routes answer under `x-assessment-sitting`
+  /// only, refusing any other token with 401, and [floorSittingStatus] forces a
+  /// status on them (401 is the sitting being ended). A `PATCH` is applied to the
+  /// stored paper, so what the dialog reads back is what it saved. Every request
+  /// is recorded with its device credential, identification and sitting header.
+  List<Map<String, dynamic>> floorAssessmentsMine = [];
+  Map<String, dynamic>? floorAssessmentPaper;
+  Map<String, dynamic>? floorAssessmentResult;
+  String floorSittingToken = 'sitting-1';
+  int floorSittingStatus = 200;
+  int floorAssessmentStartStatus = 200;
+  final List<Map<String, dynamic>> floorAssessmentRequests = [];
+
+  /// The identified Employee's kept Signature at the device (issue #319):
+  /// `GET /api/maintenance/floor/signature` answers it as `image/png`, or a
+  /// 404 when null. Recorded in [floorTrainingRequests] like the rest.
+  Uint8List? floorSignature;
+
+  /// The status (and `{message}`) the send and the answer answer with; 200
+  /// means the write succeeds. A send flips the record to `sent`; an answer
+  /// writes the answer onto the Trainee row.
+  int trainingSendStatus;
+  String trainingSendMessage;
+  int trainingAnswerStatus;
+  String trainingAnswerMessage;
+
+  /// Every send's request line (`POST /api/people/training/1/send`), and every
+  /// answer's request line with its decoded body.
+  final List<String> trainingSends = [];
+  final List<(String, Map<String, dynamic>)> trainingAnswers = [];
+
+  /// The image applied to a Trainee's answer (issue #318): `GET
+  /// /api/people/training/trainees/:id/signature` answers
+  /// [traineeSignatures] for that Trainee row id as `image/png`, a 404 where
+  /// there is none, and [traineeSignatureStatus] when it is not 200. Every read
+  /// is recorded in [traineeSignatureReads].
+  final Map<String, Uint8List> traineeSignatures = {};
+  int traineeSignatureStatus = 200;
+  final List<String> traineeSignatureReads = [];
+
+  /// Every Trainee evaluation's request line
+  /// (`PATCH /api/people/training/1/trainees/t1`) with its decoded body
+  /// (issue #290). A [traineeWriteStatus] other than 200 refuses it too.
+  final List<(String, Map<String, dynamic>)> traineeEvaluations = [];
+
+  /// Every `GET /api/people/absence-reasons` query string.
+  final List<Map<String, String>> absenceReasonRequests = [];
+
+  /// `GET /api/people/employees/:employeeId/work-hours` (issue #263) — the
+  /// per-Employee worked-hours summary, empty by default so a test that never
+  /// scripts it sees the genuine empty state rather than invented hours.
+  Map<String, dynamic> employeeWorkedHours;
+  int employeeWorkedHoursStatus;
+  String employeeWorkedHoursMessage;
+
+  /// Every request's own query string, in the order requests reached the
+  /// wire — so a test can assert exactly which `from`/`to` filters were
+  /// actually sent, the same shape `attendanceToConfirmRequests` records for
+  /// the worklist.
+  final List<(String, Map<String, String>)> employeeWorkedHoursRequests = [];
+
+  int _nextEmployeeId = 900;
+  int _nextAttendanceRecordId = 600;
+  int _nextAssignmentId = 500;
+  int _nextJobRoleId = 950;
+  int _nextRoleId = 970;
+  int _nextSkillId = 970;
+  int _nextEmployeeSkillId = 800;
+
+  /// The scoped record's own name, resolved out of [costRateScopes] the way the
+  /// server resolves it out of its own joins — so a rate created through this
+  /// wire renders with a real scope name rather than a placeholder.
+  String _scopeNameFor(String scopeType, String scopeId) {
+    for (final scope in costRateScopes) {
+      if (scope['scopeType'] == scopeType && scope['id'] == scopeId) {
+        return scope['name'] as String;
+      }
+    }
+    return 'Scope $scopeId';
+  }
+
+  /// The Org Unit name for [orgUnitId] — see [_orgUnitRowFor] for why it has
+  /// to be resolved off the fixture rather than fetched.
+  String orgUnitNameFor(String orgUnitId) =>
+      wire.maintenance.orgUnitRowFor(orgUnitId)?['name'] as String? ?? 'Org Unit $orgUnitId';
+
+  String? _jobRoleNameFor(String? jobRoleId) {
+    if (jobRoleId == null) return null;
+    for (final jobRole in jobRoles) {
+      if (jobRole['id'] == jobRoleId) return jobRole['name'] as String;
+    }
+    return null;
+  }
+
+  /// Mirrors `createAssignment`'s own transfer semantics (directory.js): the
+  /// Employee's currently open Assignment (`effectiveTo == null`), if there is
+  /// one, is closed with the new row's own `effectiveFrom`; the new
+  /// Assignment is inserted as current. Applied to every `employeeDetails`
+  /// entry naming this Employee, the same `_applyEmployeeChanges` shape uses.
+  Map<String, dynamic> _applyAssignment(String employeeId, Map<String, dynamic> body) {
+    final orgUnitId = body['orgUnitId'] as String;
+    final jobRoleId = body['jobRoleId'] as String?;
+    final effectiveFrom = body['effectiveFrom'] as String;
+    final newId = (_nextAssignmentId++).toString();
+
+    final created = employeeAssignmentJson(
+      newId,
+      orgUnitId: orgUnitId,
+      orgUnitName: orgUnitNameFor(orgUnitId),
+      jobRoleId: jobRoleId,
+      jobRoleName: _jobRoleNameFor(jobRoleId),
+      isCurrent: true,
+      effectiveFrom: effectiveFrom,
+    );
+
+    Map<String, dynamic> close(Map<String, dynamic> detail) {
+      final existing = (detail['assignments'] as List<dynamic>? ?? const [])
+          .cast<Map<String, dynamic>>();
+      final closed = [
+        for (final assignment in existing)
+          if (assignment['effectiveTo'] == null)
+            {...assignment, 'effectiveTo': effectiveFrom, 'isCurrent': false}
+          else
+            assignment,
+      ];
+      return {...detail, 'assignments': [created, ...closed]};
+    }
+
+    employeeDetails = {
+      for (final entry in employeeDetails.entries)
+        entry.key: entry.value['id'] == employeeId ? close(entry.value) : entry.value,
+    };
+
+    return created;
+  }
+
+  /// The skill's own `(code, name)` for [skillId], resolved off whatever
+  /// catalogue this Fake Wire was given — the same "no lookup endpoint, so
+  /// resolve off what is already on hand" idiom [_orgUnitNameFor] follows.
+  (String, String) skillCodeNameFor(String skillId) {
+    for (final skill in skills) {
+      if (skill['id'] == skillId) return (skill['code'] as String, skill['name'] as String);
+    }
+    return ('SKILL-$skillId', 'Skill $skillId');
+  }
+
+  /// A lapsed qualification the same way `QUALIFICATION_IS_CURRENT_SQL`
+  /// decides it server-side: expired against *today*, an expiry of null
+  /// meaning "never expires". Mirrors the real trigger's own reasoning
+  /// closely enough for this Fake Wire's own upsert below to answer an
+  /// honest `isLapsed` after a PUT — a widget test that cares about a
+  /// *specific* lapsed row still scripts `isLapsed` explicitly on
+  /// `employeeSkillJson` rather than relying on this.
+  bool _isLapsedFor(String? expiresOn) {
+    if (expiresOn == null) return false;
+    final expiry = DateTime.tryParse(expiresOn);
+    if (expiry == null) return false;
+    final today = DateTime.now();
+    return expiry.isBefore(DateTime(today.year, today.month, today.day));
+  }
+
+  /// Records, or re-assesses, an Employee holding a skill — mirrors
+  /// `recordEmployeeSkill`'s own upsert (skills.js): a second call for the
+  /// same `(employeeId, skillId)` pair updates the existing row in place
+  /// rather than appending a duplicate. Applied to every `employeeDetails`
+  /// entry naming this Employee, the same shape [_applyAssignment] uses.
+  /// Returns the bare `employeeSkill` row, the same shape the real route's
+  /// own response carries — unused by `PeopleApi.recordEmployeeSkill` itself
+  /// (it re-reads the record instead, per its own header), but built anyway
+  /// so this Fake Wire answers something shaped like the real response.
+  Map<String, dynamic> _applyEmployeeSkill(String employeeId, String skillId, Map<String, dynamic> body) {
+    final (code, name) = skillCodeNameFor(skillId);
+    final proficiencyLevel = body['proficiencyLevel'] as int;
+    final expiresOn = body['expiresOn'] as String?;
+    final isLapsed = _isLapsedFor(expiresOn);
+
+    Map<String, dynamic>? existingRow;
+    for (final detail in employeeDetails.values) {
+      if (detail['id'] != employeeId) continue;
+      for (final row in (detail['skills'] as List<dynamic>? ?? const [])) {
+        final mapped = row as Map<String, dynamic>;
+        if ((mapped['skill'] as Map<String, dynamic>)['id'] == skillId) existingRow = mapped;
+      }
+    }
+    final rowId = (existingRow?['id'] as String?) ?? (_nextEmployeeSkillId++).toString();
+    final updated = employeeSkillJson(
+      rowId,
+      skillId,
+      code,
+      name,
+      proficiencyLevel: proficiencyLevel,
+      expiresOn: expiresOn,
+      isLapsed: isLapsed,
+    );
+
+    Map<String, dynamic> upsert(Map<String, dynamic> detail) {
+      final existing = (detail['skills'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
+      final matchedIndex =
+          existing.indexWhere((row) => (row['skill'] as Map<String, dynamic>)['id'] == skillId);
+      final rows = [...existing];
+      if (matchedIndex >= 0) {
+        rows[matchedIndex] = updated;
+      } else {
+        rows.add(updated);
+      }
+      return {...detail, 'skills': rows};
+    }
+
+    employeeDetails = {
+      for (final entry in employeeDetails.entries)
+        entry.key: entry.value['id'] == employeeId ? upsert(entry.value) : entry.value,
+    };
+
+    return updated;
+  }
+
+  /// Applies a write's own changes to every row this Fake Wire holds naming
+  /// [id] — both [employees] (the listing) and [employeeDetails] (the detail
+  /// view, keyed by id or by `'me'`) — so a re-read after a successful write,
+  /// exactly what `DirectoryBloc`/`EmployeeDetailBloc` do rather than splice
+  /// the write's own bare response in, actually shows the change.
+  void _applyEmployeeChanges(String id, Map<String, dynamic> changes) {
+    Map<String, dynamic> merge(Map<String, dynamic> row) {
+      final merged = {...row, ...changes};
+      // `display_name` is a Postgres GENERATED column (`first_name || ' ' ||
+      // last_name`, baseline migration) — recomputed here so a correction to
+      // either name is honestly reflected, the same way the real column
+      // would be, rather than left stale until some unrelated field changed.
+      if (changes.containsKey('firstName') || changes.containsKey('lastName')) {
+        merged['displayName'] = '${merged['firstName']} ${merged['lastName']}';
+      }
+      return merged;
+    }
+
+    employees = [
+      for (final e in employees)
+        if (e['id'] == id) merge(e) else e,
+    ];
+    employeeDetails = {
+      for (final entry in employeeDetails.entries)
+        entry.key: entry.value['id'] == id ? merge(entry.value) : entry.value,
+    };
+  }
+
+  @override
+  Future<http.Response?> handle(http.Request request) async {
+    final path = request.url.path;
+    final floorAssessmentPath =
+        RegExp(r'^/api/maintenance/floor/assessments/(mine|[0-9]+)(/start|/submit|/result|/answers/([0-9]+))?$')
+            .firstMatch(path);
+    if (floorAssessmentPath != null) {
+      final target = floorAssessmentPath.group(1)!;
+      final action = floorAssessmentPath.group(2);
+      final sitting = request.headers['x-assessment-sitting'];
+      final recorded = <String, dynamic>{
+        'request': '${request.method} $path',
+        'device': request.headers['x-floor-device'],
+        'identification': request.headers['x-technician-identification'],
+        'sitting': sitting,
+        if (request.method == 'PATCH' || request.method == 'POST') 'body': request.body.isEmpty ? null : jsonDecode(request.body),
+      };
+      floorAssessmentRequests.add(recorded);
+      http.Response refuse(int status, String message) => utf8Json({'message': message}, status);
+      if (target == 'mine') {
+        return utf8Json({'attempts': floorAssessmentsMine}, 200);
+      }
+      if (action == '/start') {
+        if (floorAssessmentStartStatus != 200) {
+          return refuse(floorAssessmentStartStatus, 'That assessment could not be started.');
+        }
+        return utf8Json({...?floorAssessmentPaper, 'sittingToken': floorSittingToken}, 200);
+      }
+      // Every other floor route is a sitting route.
+      if (sitting != floorSittingToken || floorSittingStatus == 401) {
+        return refuse(401, 'This sitting is invalid or has ended; identify again to continue');
+      }
+      if (floorSittingStatus != 200) return refuse(floorSittingStatus, 'That sitting could not be read.');
+      final paper = floorAssessmentPaper!;
+      if (action == '/result') {
+        if (floorAssessmentResult == null) return refuse(409, 'this Assessment has not been marked yet');
+        return utf8Json(floorAssessmentResult!, 200);
+      }
+      if (action != null && action.startsWith('/answers/')) {
+        final position = int.parse(floorAssessmentPath.group(3)!);
+        final sent = jsonDecode(request.body) as Map<String, dynamic>;
+        for (final question in (paper['paper'] as List<dynamic>).cast<Map<String, dynamic>>()) {
+          if (question['position'] == position) {
+            question['chosenOption'] = sent['chosenOption'];
+            question['otherText'] = sent['otherText'];
+          }
+        }
+      }
+      if (action == '/submit') {
+        (paper['attempt'] as Map<String, dynamic>)['status'] = 'submitted';
+      }
+      // Each answer is a fresh payload whose `serverNow` has moved on.
+      paper['serverNow'] = '2026-11-24T10:00:30.000Z';
+      return utf8Json(paper, 200);
+    }
+    if (path == '/api/maintenance/floor/training/to-confirm' && request.method == 'GET') {
+      floorTrainingRequests.add({
+        'request': 'GET $path',
+        'device': request.headers['x-floor-device'],
+        'identification': request.headers['x-technician-identification'],
+      });
+      if (floorTrainingToConfirmStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'Your training is unavailable.'}),
+          floorTrainingToConfirmStatus,
+        );
+      }
+      return http.Response(jsonEncode({'trainingToConfirm': floorTrainingToConfirm}), 200);
+    }
+    if (path == '/api/maintenance/floor/signature' && request.method == 'GET') {
+      floorTrainingRequests.add({
+        'request': 'GET $path',
+        'device': request.headers['x-floor-device'],
+        'identification': request.headers['x-technician-identification'],
+      });
+      if (floorSignature == null) {
+        return http.Response(jsonEncode({'message': 'Signature not found'}), 404);
+      }
+      return http.Response.bytes(floorSignature!, 200, headers: {'content-type': 'image/png'});
+    }
+    final floorAnswerPath =
+        RegExp(r'^/api/maintenance/floor/training/trainees/([^/]+)/answer$').firstMatch(path);
+    if (request.method == 'POST' && floorAnswerPath != null) {
+      final traineeId = floorAnswerPath.group(1)!;
+      floorTrainingRequests.add({
+        'request': 'POST $path',
+        'device': request.headers['x-floor-device'],
+        'identification': request.headers['x-technician-identification'],
+        'body': jsonDecode(request.body),
+      });
+      if (floorTrainingAnswerStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': floorTrainingAnswerMessage}),
+          floorTrainingAnswerStatus,
+        );
+      }
+      floorTrainingToConfirm = [
+        for (final row in floorTrainingToConfirm)
+          if (row['traineeId'] != traineeId) row,
+      ];
+      return http.Response(jsonEncode({'trainingRecord': trainingRecordJson('1')}), 200);
+    }
+    if (path == '/api/people/employees/assignee-candidates') {
+      if (assigneeCandidatesStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'The candidates are unavailable.'}),
+          assigneeCandidatesStatus,
+        );
+      }
+      return http.Response(jsonEncode({'candidates': wire.maintenance.assigneeCandidates}), 200);
+    }
+    if (request.method == 'POST' && path == '/api/people/employees') {
+      final sent = jsonDecode(request.body) as Map<String, dynamic>;
+      employeePosts.add(sent);
+      if (createEmployeeStatus != 201) {
+        return http.Response(jsonEncode({'message': createEmployeeMessage}), createEmployeeStatus);
+      }
+      final id = (_nextEmployeeId++).toString();
+      final firstName = sent['firstName'] as String? ?? '';
+      final lastName = sent['lastName'] as String? ?? '';
+      final displayName = [firstName, lastName].where((n) => n.isNotEmpty).join(' ');
+      final created = employeeJson(
+        id,
+        sent['employeeNo'] as String,
+        displayName,
+        employmentType: sent['employmentType'] as String? ?? 'permanent',
+      );
+      employees = [...employees, created];
+      // The real route's own RETURNING clause answers the bare
+      // `toEmployee` shape — no `orgUnit`, no `jobRole` — so this mirrors
+      // that exactly rather than the listing row [employees] itself just
+      // got, which does carry both (issue #87's own trap).
+      final bare = {...created}..remove('orgUnit')..remove('jobRole');
+      return http.Response(jsonEncode({'employee': bare}), 201);
+    }
+    if (request.method == 'PATCH' && path.startsWith('/api/people/employees/')) {
+      final id = path.substring('/api/people/employees/'.length);
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      employeePatches.add((id, body));
+      if (updateEmployeeStatus != 200) {
+        return http.Response(jsonEncode({'message': updateEmployeeMessage}), updateEmployeeStatus);
+      }
+      _applyEmployeeChanges(id, body);
+      final matched = [
+        for (final e in employees) if (e['id'] == id) e,
+        for (final d in employeeDetails.values) if (d['id'] == id) d,
+      ];
+      if (matched.isEmpty) {
+        return http.Response(jsonEncode({'message': 'Employee not found'}), 404);
+      }
+      final bare = {...matched.first}..remove('orgUnit')..remove('jobRole');
+      return http.Response(jsonEncode({'employee': bare}), 200);
+    }
+    if (request.method == 'POST' &&
+        path.startsWith('/api/people/employees/') &&
+        path.endsWith('/departure')) {
+      // '', 'api', 'people', 'employees', ':id', 'departure'.
+      final id = path.split('/')[4];
+      final body = request.body.isEmpty
+          ? const <String, dynamic>{}
+          : jsonDecode(request.body) as Map<String, dynamic>;
+      employeeDepartures.add((id, body));
+      if (departEmployeeStatus != 200) {
+        return http.Response(jsonEncode({'message': departEmployeeMessage}), departEmployeeStatus);
+      }
+      final terminatedOn = body['terminatedOn'] as String? ?? '2024-06-01';
+      _applyEmployeeChanges(id, {'isActive': false, 'terminatedOn': terminatedOn});
+      final matched = [
+        for (final e in employees) if (e['id'] == id) e,
+        for (final d in employeeDetails.values) if (d['id'] == id) d,
+      ];
+      if (matched.isEmpty) {
+        return http.Response(jsonEncode({'message': 'Employee not found'}), 404);
+      }
+      final bare = {...matched.first}..remove('orgUnit')..remove('jobRole');
+      // `linkedAccount` rides along on this one response only (issue
+      // #116, ADR-0022) — null when nothing was scripted for this
+      // Employee id.
+      bare['linkedAccount'] = employeeLinkedAccounts[id];
+      return http.Response(jsonEncode({'employee': bare}), 200);
+    }
+    if (request.method == 'POST' &&
+        path.startsWith('/api/people/employees/') &&
+        path.endsWith('/reinstatement')) {
+      final id = path.split('/')[4];
+      employeeReinstatements.add(id);
+      if (reinstateEmployeeStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': reinstateEmployeeMessage}),
+          reinstateEmployeeStatus,
+        );
+      }
+      _applyEmployeeChanges(id, {'isActive': true, 'terminatedOn': null});
+      final matched = [
+        for (final e in employees) if (e['id'] == id) e,
+        for (final d in employeeDetails.values) if (d['id'] == id) d,
+      ];
+      if (matched.isEmpty) {
+        return http.Response(jsonEncode({'message': 'Employee not found'}), 404);
+      }
+      final bare = {...matched.first}..remove('orgUnit')..remove('jobRole');
+      return http.Response(jsonEncode({'employee': bare}), 200);
+    }
+    if (request.method == 'POST' &&
+        path.startsWith('/api/people/employees/') &&
+        path.endsWith('/assignments')) {
+      // '', 'api', 'people', 'employees', ':id', 'assignments'.
+      final id = path.split('/')[4];
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      assignmentPosts.add((id, body));
+      if (createAssignmentStatus != 201) {
+        return http.Response(
+          jsonEncode({'message': createAssignmentMessage}),
+          createAssignmentStatus,
+        );
+      }
+      final created = _applyAssignment(id, body);
+      return http.Response(jsonEncode({'assignment': created}), 201);
+    }
+    if (request.method == 'PUT' &&
+        path.startsWith('/api/people/employees/') &&
+        path.contains('/skills/')) {
+      // '', 'api', 'people', 'employees', ':id', 'skills', ':skillId'.
+      final segments = path.split('/');
+      final employeeId = segments[4];
+      final skillId = segments[6];
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      employeeSkillPuts.add((employeeId, skillId, body));
+      if (recordEmployeeSkillStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': recordEmployeeSkillMessage}),
+          recordEmployeeSkillStatus,
+        );
+      }
+      // Always 200, never 201 — an upsert, mirroring skill-routes.js's
+      // own PUT exactly (this file's own header on why).
+      final employeeSkill = _applyEmployeeSkill(employeeId, skillId, body);
+      return http.Response(jsonEncode({'employeeSkill': employeeSkill}), 200);
+    }
+    if (path == '/api/people/employees') {
+      final search = request.url.queryParameters['search'];
+      final orgUnitId = request.url.queryParameters['orgUnitId'];
+      final jobRoleId = request.url.queryParameters['jobRoleId'];
+      final includeDeparted = request.url.queryParameters['includeDeparted'] == 'true';
+      final limit = request.url.queryParameters['limit'];
+      employeeRequests.add({
+        'search': search,
+        'orgUnitId': orgUnitId,
+        'jobRoleId': jobRoleId,
+        'includeDeparted': includeDeparted.toString(),
+        'limit': limit,
+      });
+      if (employeesStatus != 200) {
+        return http.Response(jsonEncode({'message': 'The Directory is unavailable.'}), employeesStatus);
+      }
+      var sent = employees;
+      if (!includeDeparted) {
+        sent = [for (final e in sent) if (e['isActive'] != false) e];
+      }
+      if (search != null && search.isNotEmpty) {
+        final needle = search.toLowerCase();
+        sent = [
+          for (final e in sent)
+            if ((e['displayName'] as String).toLowerCase().contains(needle)) e,
+        ];
+      }
+      final limitValue = limit == null ? null : int.tryParse(limit);
+      if (limitValue != null && limitValue > 0 && sent.length > limitValue) {
+        sent = sent.sublist(0, limitValue);
+      }
+      return http.Response(jsonEncode({'employees': sent}), 200);
+    }
+    // GET /api/people/employees/:employeeId/work-hours (issue #263) — the
+    // per-Employee worked-hours summary. It must be matched before the
+    // `/api/people/employees/` catch-all directly below, whose `:id`
+    // segment would otherwise swallow `:employeeId/work-hours` whole; the
+    // two are told apart exactly as directory-routes.js's own
+    // declaration order does (`work-hours` is not a plausible Employee id,
+    // the same trick `/employees/me` plays against `/employees/:id`).
+    if (request.method == 'GET' && path.endsWith('/work-hours') &&
+        path.startsWith('/api/people/employees/')) {
+      final employeeId = path.substring(
+        '/api/people/employees/'.length,
+        path.length - '/work-hours'.length,
+      );
+      employeeWorkedHoursRequests.add((employeeId, request.url.queryParameters));
+      if (employeeWorkedHoursStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': employeeWorkedHoursMessage}),
+          employeeWorkedHoursStatus,
+        );
+      }
+      return http.Response(jsonEncode(employeeWorkedHours), 200);
+    }
+    // An administrator's door to an Employee's Signature (issue #320).
+    final employeeSignaturePath =
+        RegExp(r'^/api/people/employees/([^/]+)/signature(/details)?$').firstMatch(path);
+    if (employeeSignaturePath != null) {
+      final id = employeeSignaturePath.group(1)!;
+      final isDetails = employeeSignaturePath.group(2) != null;
+      if (request.method == 'GET') {
+        final image = employeeSignatures[id];
+        if (image == null) return http.Response(jsonEncode({'message': 'Signature not found'}), 404);
+        if (isDetails) {
+          return http.Response(
+            jsonEncode({'signature': employeeSignatureSetBy[id] ?? {'setByName': 'Test Admin', 'setForEmployee': true, 'origin': 'upload'}}),
+            200,
+          );
+        }
+        return http.Response.bytes(image, 200, headers: {'content-type': 'image/png'});
+      }
+      if (request.method == 'PUT') {
+        final sent = jsonDecode(request.body) as Map<String, dynamic>;
+        employeeSignatureWrites.add(('PUT $path', sent));
+        if (employeeSignatureWriteStatus != 200) {
+          return http.Response(
+            jsonEncode({'message': employeeSignatureWriteMessage}),
+            employeeSignatureWriteStatus,
+          );
+        }
+        employeeSignatures[id] = base64Decode(sent['image'] as String);
+        employeeSignatureSetBy[id] = {
+          'setByName': 'Test Admin',
+          'setForEmployee': true,
+          'origin': sent['origin'],
+        };
+        return http.Response(jsonEncode({'signature': {'id': '1', 'origin': sent['origin']}}), 200);
+      }
+      if (request.method == 'DELETE') {
+        employeeSignatureWrites.add(('DELETE $path', const {}));
+        if (employeeSignatureWriteStatus != 200) {
+          return http.Response(
+            jsonEncode({'message': employeeSignatureWriteMessage}),
+            employeeSignatureWriteStatus,
+          );
+        }
+        employeeSignatures.remove(id);
+        return http.Response('', 204);
+      }
+    }
+    // GET /api/people/employees/me and GET /api/people/employees/:id
+    // (issue #86) — `me` is a distinct fixture key, not a real Employee
+    // id, mirroring directory-routes.js's own declaration-order trick
+    // (GET /employees/me is matched before :id could ever swallow it).
+    if (path.startsWith('/api/people/employees/')) {
+      final id = path.substring('/api/people/employees/'.length);
+      // A test can hold the read open to see the Screen's own loading state.
+      if (employeeDetailGate != null) await employeeDetailGate!.future;
+      if (employeeDetailStatus != 200) {
+        return http.Response(jsonEncode({'message': employeeDetailMessage}), employeeDetailStatus);
+      }
+      final detail = employeeDetails[id];
+      if (detail == null) {
+        return http.Response(
+          jsonEncode({
+            'message': id == 'me'
+                ? 'This Account has no linked Employee record'
+                : 'Employee not found',
+          }),
+          404,
+        );
+      }
+      return http.Response(jsonEncode({'employee': detail}), 200);
+    }
+    // --- Assessments and their Attempts (issue #588, slice 3) ----------
+    // `/assessments/assign-preview` is matched before `/assessments/:id`,
+    // exactly as the server declares it: `assign-preview` is not an id.
+    if (path == '/api/people/assessments/assign-preview' && request.method == 'GET') {
+      assignPreviewReads.add(request.url.toString().replaceFirst(RegExp(r'^[a-z]+://[^/]*'), ''));
+      return utf8Json({
+        'count': assignPreviewCount,
+        'employees': const [],
+        'unresolvedCount': assignPreviewUnresolvedNames.length,
+        'unresolved': [
+          for (final name in assignPreviewUnresolvedNames)
+            {'employeeId': '0', 'displayName': name},
+        ],
+      }, 200);
+    }
+    if (path == '/api/people/assessments' && request.method == 'GET') {
+      assessmentRegisterReads.add(Map<String, String>.of(request.url.queryParameters));
+      final mine = request.url.queryParameters['mine'] == 'true';
+      final rows = mine ? assessmentRegister.take(1).toList() : assessmentRegister;
+      return utf8Json({
+        'assessments': rows,
+        'total': rows.length,
+        'truncated': false,
+      }, assessmentRegisterStatus);
+    }
+    if (path == '/api/people/assessments' && request.method == 'POST') {
+      final sent = jsonDecode(request.body) as Map<String, dynamic>;
+      assessmentPosts.add(sent);
+      if (createAssessmentStatus != 201) {
+        return utf8Json({'message': createAssessmentMessage}, createAssessmentStatus);
+      }
+      final created = assessmentJson(
+        900 + assessmentPosts.length,
+        orgUnitId: sent['orgUnitId'] as String,
+        title: sent['title'] as String,
+        questionCount: (sent['questionCount'] as num).toInt(),
+        minutes: (sent['minutes'] as num?)?.toInt() ?? 20,
+        passMark: (sent['passMark'] as num?)?.toInt() ?? 8,
+        dueOn: sent['dueOn'] as String?,
+        status: 'draft',
+      );
+      assessmentRegister = [created, ...assessmentRegister];
+      return utf8Json({'assessment': created}, 201);
+    }
+    final assessmentAction = RegExp(r'^/api/people/assessments/([0-9]+)(/assign|/close)?$')
+        .firstMatch(path);
+    if (assessmentAction != null) {
+      final id = assessmentAction.group(1)!;
+      final action = assessmentAction.group(2);
+      if (action == '/assign' && request.method == 'POST') {
+        final sent = jsonDecode(request.body) as Map<String, dynamic>;
+        assessmentAssigns.add((id, sent));
+        if (assignAssessmentStatus != 201) {
+          return utf8Json({
+            'message': assignAssessmentMessage,
+            if (assignAssessmentAvailable != null) 'available': assignAssessmentAvailable,
+            if (assignAssessmentRequired != null) 'required': assignAssessmentRequired,
+          }, assignAssessmentStatus);
+        }
+        final row = assessmentRegister.firstWhere((entry) => entry['id'] == id);
+        return utf8Json({'assigned': 1, 'assessment': row}, 201);
+      }
+      if (action == '/close' && request.method == 'POST') {
+        assessmentCloses.add(id);
+        final row = assessmentRegister.firstWhere((entry) => entry['id'] == id);
+        return utf8Json({'assessment': {...row, 'status': 'closed'}}, 200);
+      }
+      if (action == null && request.method == 'GET') {
+        final row = assessmentRegister.firstWhere(
+          (entry) => entry['id'] == id,
+          orElse: () => const {},
+        );
+        if (row.isEmpty) return utf8Json({'message': 'Assessment not found'}, 404);
+        return utf8Json({'assessment': row}, 200);
+      }
+      if (action == null && request.method == 'DELETE') {
+        assessmentRegister = [
+          for (final entry in assessmentRegister)
+            if (entry['id'] != id) entry,
+        ];
+        return http.Response('', 204);
+      }
+      if (action == null && request.method == 'PATCH') {
+        final sent = jsonDecode(request.body) as Map<String, dynamic>;
+        final row = assessmentRegister.firstWhere((entry) => entry['id'] == id);
+        return utf8Json({'assessment': {...row, ...sent}}, 200);
+      }
+    }
+    final attemptWrite = RegExp(r'^/api/people/assessment-attempts/([0-9]+)/(cancel|retake|end-sitting)$')
+        .firstMatch(path);
+    if (attemptWrite != null && request.method == 'POST') {
+      final attemptId = attemptWrite.group(1)!;
+      final action = attemptWrite.group(2)!;
+      final sent = request.body.isEmpty
+          ? <String, dynamic>{}
+          : jsonDecode(request.body) as Map<String, dynamic>;
+      if (action == 'cancel') assessmentAttemptCancels.add((attemptId, sent));
+      if (action == 'retake') assessmentAttemptRetakes.add((attemptId, sent));
+      if (action == 'end-sitting') assessmentSittingEnds.add(attemptId);
+      if (assessmentAttemptWriteStatus >= 300) {
+        return utf8Json({'message': assessmentAttemptWriteMessage}, assessmentAttemptWriteStatus);
+      }
+      return utf8Json({'attempt': assessmentAttemptJson(int.parse(attemptId))}, action == 'retake' ? 201 : 200);
+    }
+    if (path == '/api/people/assessment-marking' && request.method == 'GET') {
+      if (assessmentMarkingQueueStatus != 200) {
+        return utf8Json({'message': 'This Account lacks a permission.'}, assessmentMarkingQueueStatus);
+      }
+      return utf8Json({
+        'attempts': assessmentMarkingQueue,
+        'total': assessmentMarkingQueue.length,
+        'truncated': false,
+      }, 200);
+    }
+    final markingRoute =
+        RegExp(r'^/api/people/assessment-attempts/([0-9]+)/(marking|mark|result)$').firstMatch(path);
+    if (markingRoute != null) {
+      final attemptId = markingRoute.group(1)!;
+      final which = markingRoute.group(2);
+      if (which == 'marking' && request.method == 'GET') {
+        if (assessmentMarkingPaperStatus != 200) {
+          return utf8Json({'message': 'Outside the caller\'s granted Org Units'}, assessmentMarkingPaperStatus);
+        }
+        return utf8Json(assessmentMarkingPaper ?? assessmentMarkingPaperJson(attemptId: int.parse(attemptId)), 200);
+      }
+      if (which == 'mark' && request.method == 'POST') {
+        final sent = jsonDecode(request.body) as Map<String, dynamic>;
+        assessmentMarks.add((attemptId, sent));
+        if (markAssessmentStatus != 200) {
+          return utf8Json({'message': 'this Assessment has already been marked'}, markAssessmentStatus);
+        }
+        return utf8Json(
+          assessmentMarkingPaper ??
+              assessmentMarkingPaperJson(attemptId: int.parse(attemptId), status: 'marked', finalScore: 7),
+          200,
+        );
+      }
+      if (which == 'result' && request.method == 'GET') {
+        if (assessmentResultStatus != 200) {
+          return utf8Json({'message': 'this Assessment has not been marked yet'}, assessmentResultStatus);
+        }
+        return utf8Json(assessmentResult ?? assessmentResultJson(attemptId: int.parse(attemptId)), 200);
+      }
+    }
+    if (path == '/api/people/assessment-attempts/mine' && request.method == 'GET') {
+      if (myAssessmentAttemptsStatus != 200) {
+        return utf8Json({
+          'message': 'this Account is not linked to an Employee, so it has no Assessment of its own',
+        }, myAssessmentAttemptsStatus);
+      }
+      return utf8Json({'attempts': myAssessmentAttempts}, 200);
+    }
+    final attemptAction = RegExp(r'^/api/people/assessment-attempts/([0-9]+)(/start|/submit|/answers/([0-9]+))?$')
+        .firstMatch(path);
+    if (attemptAction != null) {
+      final attemptId = attemptAction.group(1)!;
+      final action = attemptAction.group(2);
+      if (action == '/start' && request.method == 'POST') {
+        if (assessmentPaperStatus != 200) {
+          return utf8Json({'message': assessmentPaperMessage}, assessmentPaperStatus);
+        }
+        // The real route refuses a closed Attempt with a 409 rather than
+        // handing its paper back (`assessments.js` `startAttempt`), so a
+        // fake that answered 200 here would let a Screen pass a case
+        // production fails. Only an Attempt that can still be sat starts.
+        final storedStatus =
+            (assessmentPaper?['attempt'] as Map<String, dynamic>?)?['status'] as String?;
+        if (storedStatus != null && !const {'assigned', 'in_progress'}.contains(storedStatus)) {
+          return utf8Json({'message': assessmentPaperMessage}, 409);
+        }
+        return utf8Json(assessmentPaper ?? assessmentPaperJson(), 200);
+      }
+      if (action == '/submit' && request.method == 'POST') {
+        assessmentSubmits.add(attemptId);
+        if (submitAssessmentStatus != 200) {
+          return utf8Json(
+            {'message': 'the deadline passed and this Assessment was submitted automatically'},
+            submitAssessmentStatus,
+          );
+        }
+        return utf8Json(
+          assessmentPaperJson(attemptId: int.parse(attemptId), status: 'submitted'),
+          200,
+        );
+      }
+      if (action != null && action.startsWith('/answers/') && request.method == 'PATCH') {
+        final position = int.parse(attemptAction.group(3)!);
+        final sent = jsonDecode(request.body) as Map<String, dynamic>;
+        assessmentAnswers.add((attemptId, position, sent));
+        if (saveAssessmentAnswerStatus != 200) {
+          return utf8Json({
+            'message': 'the deadline passed and this Assessment was submitted automatically',
+          }, saveAssessmentAnswerStatus);
+        }
+        return utf8Json(
+          assessmentPaper ??
+              assessmentPaperJson(
+                attemptId: int.parse(attemptId),
+                answers: {
+                  position: (sent['chosenOption'] as String?, sent['otherText'] as String?),
+                },
+              ),
+          200,
+        );
+      }
+      if (action == null && request.method == 'GET') {
+        if (assessmentPaperStatus != 200) {
+          return utf8Json({'message': assessmentPaperMessage}, assessmentPaperStatus);
+        }
+        return utf8Json(assessmentPaper ?? assessmentPaperJson(), 200);
+      }
+    }
+    // --- The assessment Question bank (issue #588) --------------------
+    if (path == '/api/people/assessment-questions/bulk' && request.method == 'POST') {
+      final sent = jsonDecode(request.body) as Map<String, dynamic>;
+      assessmentBulkPosts.add(sent);
+      if (assessmentBulkStatus != 201) {
+        return utf8Json({
+          'message': assessmentBulkMessage,
+          if (assessmentBulkLine != null) 'line': assessmentBulkLine,
+        }, assessmentBulkStatus);
+      }
+      // One Question per 'Câu hỏi:' / 'Question:' line, as a stand-in for
+      // the server's own parse: the test asserts what was sent.
+      final created = RegExp(r'^\s*(câu hỏi|question)\s*:', caseSensitive: false, multiLine: true)
+          .allMatches(sent['text'] as String)
+          .length;
+      return utf8Json({'created': created, 'questions': const []}, 201);
+    }
+    if (path == '/api/people/assessment-questions' && request.method == 'POST') {
+      final sent = jsonDecode(request.body) as Map<String, dynamic>;
+      assessmentQuestionPosts.add(sent);
+      if (createAssessmentQuestionStatus != 201) {
+        return utf8Json({'message': createAssessmentQuestionMessage}, createAssessmentQuestionStatus);
+      }
+      final created = assessmentQuestionJson(
+        _nextAssessmentQuestionId++,
+        sent['orgUnitId'] as String,
+        sent['questionText'] as String,
+        optionA: sent['optionA'] as String,
+        optionB: sent['optionB'] as String,
+        optionC: sent['optionC'] as String,
+        correctOption: sent['correctOption'] as String?,
+        explanation: sent['explanation'] as String?,
+      );
+      assessmentQuestions = [...assessmentQuestions, created];
+      return utf8Json({'question': created}, 201);
+    }
+    if (path == '/api/people/assessment-questions' && request.method == 'GET') {
+      assessmentQuestionReads.add(request.url.toString().replaceFirst(RegExp(r'^[a-z]+://[^/]*'), ''));
+      if (assessmentQuestionsStatus != 200) {
+        return utf8Json({'message': 'The Question bank is unavailable.'}, assessmentQuestionsStatus);
+      }
+      final query = request.url.queryParameters;
+      final inProcess = [
+        for (final row in assessmentQuestions)
+          if (row['orgUnitId'] == query['orgUnitId']) row,
+      ];
+      final term = (query['q'] ?? '').toLowerCase();
+      final shown = [
+        for (final row in inProcess)
+          if ((query['includeInactive'] == 'true' || row['isActive'] != false) &&
+              (term.isEmpty || (row['questionText'] as String).toLowerCase().contains(term)))
+            row,
+      ];
+      final limit = int.tryParse(query['limit'] ?? '') ?? 50;
+      final offset = int.tryParse(query['offset'] ?? '') ?? 0;
+      final page = [
+        for (final row in shown.skip(offset).take(limit))
+          assessmentRevealKey ? row : {...row, 'correctOption': null, 'explanation': null},
+      ];
+      return utf8Json({
+        'questions': page,
+        'total': shown.length,
+        'activeCount': inProcess.where((row) => row['isActive'] != false).length,
+      }, 200);
+    }
+    if (path.startsWith('/api/people/assessment-questions/') && request.method == 'PATCH') {
+      final id = path.substring('/api/people/assessment-questions/'.length);
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      assessmentQuestionPatches.add((id, body));
+      if (correctAssessmentQuestionStatus != 200) {
+        return utf8Json({'message': correctAssessmentQuestionMessage}, correctAssessmentQuestionStatus);
+      }
+      Map<String, dynamic>? updated;
+      assessmentQuestions = [
+        for (final row in assessmentQuestions)
+          if (row['id'] == id) (updated = {...row, ...body}) else row,
+      ];
+      if (updated == null) {
+        return utf8Json({'message': 'Question not found'}, 404);
+      }
+      return utf8Json({'question': updated}, 200);
+    }
+    if (path.startsWith('/api/people/assessment-questions/') && request.method == 'DELETE') {
+      final id = path.substring('/api/people/assessment-questions/'.length);
+      assessmentQuestionRetires.add(id);
+      assessmentQuestions = [
+        for (final row in assessmentQuestions)
+          if (row['id'] == id) {...row, 'isActive': false} else row,
+      ];
+      return http.Response('', 204);
+    }
+    // --- The cost rate catalogue (issue #252) -------------------------
+    if (request.method == 'POST' && path == '/api/people/cost-rates') {
+      final sent = jsonDecode(request.body) as Map<String, dynamic>;
+      costRatePosts.add(sent);
+      if (createCostRateStatus != 201) {
+        return http.Response(
+          jsonEncode({'message': createCostRateMessage}),
+          createCostRateStatus,
+        );
+      }
+      final id = (_nextCostRateId++).toString();
+      final created = costRateJson(
+        id,
+        scopeType: sent['scopeType'] as String,
+        scopeId: sent['scopeId'] as String,
+        scopeName: _scopeNameFor(sent['scopeType'] as String, sent['scopeId'] as String),
+        rateType: sent['rateType'] as String,
+        amount: sent['amount'] as num,
+        currency: sent['currency'] as String? ?? 'USD',
+        effectiveFrom: sent['effectiveFrom'] as String,
+        effectiveTo: sent['effectiveTo'] as String?,
+        note: sent['note'] as String?,
+      );
+      costRates = [...costRates, created];
+      return http.Response(jsonEncode({'costRate': created}), 201);
+    }
+    if (request.method == 'POST' && path.startsWith('/api/people/cost-rates/') &&
+        path.endsWith('/revision')) {
+      final id = path.substring(
+        '/api/people/cost-rates/'.length,
+        path.length - '/revision'.length,
+      );
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      costRateRevisions.add((id, body));
+      if (reviseCostRateStatus != 201) {
+        return http.Response(
+          jsonEncode({'message': reviseCostRateMessage}),
+          reviseCostRateStatus,
+        );
+      }
+      final existing = costRates.where((rate) => rate['id'] == id).toList();
+      if (existing.isEmpty) {
+        return http.Response(jsonEncode({'message': 'Cost rate not found'}), 404);
+      }
+      // Exactly what the server does: close the old row on the day the new
+      // one starts, and open a new one carrying the old row's own scope.
+      final closed = {...existing.single, 'effectiveTo': body['effectiveFrom']};
+      final opened = {
+        ...existing.single,
+        'id': (_nextCostRateId++).toString(),
+        'amount': body['amount'],
+        'currency': body['currency'] ?? existing.single['currency'],
+        'effectiveFrom': body['effectiveFrom'],
+        'effectiveTo': existing.single['effectiveTo'],
+        'note': body['note'],
+      };
+      costRates = [
+        for (final rate in costRates)
+          if (rate['id'] == id) closed else rate,
+        opened,
+      ];
+      return http.Response(jsonEncode({'closed': closed, 'opened': opened}), 201);
+    }
+    if (request.method == 'PATCH' && path.startsWith('/api/people/cost-rates/')) {
+      final id = path.substring('/api/people/cost-rates/'.length);
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      costRatePatches.add((id, body));
+      if (updateCostRateStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': updateCostRateMessage}),
+          updateCostRateStatus,
+        );
+      }
+      Map<String, dynamic>? updated;
+      costRates = [
+        for (final rate in costRates)
+          if (rate['id'] == id) (updated = {...rate, ...body}) else rate,
+      ];
+      if (updated == null) {
+        return http.Response(jsonEncode({'message': 'Cost rate not found'}), 404);
+      }
+      return http.Response(jsonEncode({'costRate': updated}), 200);
+    }
+    if (path == '/api/people/cost-rates/scopes') {
+      if (costRateScopesStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'The scope list is unavailable.'}),
+          costRateScopesStatus,
+        );
+      }
+      return http.Response(jsonEncode({'scopes': costRateScopes}), 200);
+    }
+    if (path == '/api/people/cost-rates') {
+      if (costRatesStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'Cost rates are unavailable.'}),
+          costRatesStatus,
+        );
+      }
+      return http.Response(jsonEncode({'costRates': costRates}), 200);
+    }
+    // --- The product standard cost catalogue (issue #252) --------------
+    if (request.method == 'POST' && path == '/api/people/product-costs') {
+      final sent = jsonDecode(request.body) as Map<String, dynamic>;
+      productCostPosts.add(sent);
+      if (createProductCostStatus != 201) {
+        return http.Response(
+          jsonEncode({'message': createProductCostMessage}),
+          createProductCostStatus,
+        );
+      }
+      final id = (_nextProductCostId++).toString();
+      final product = costableProducts
+          .where((row) => row['id'] == sent['productId'])
+          .toList();
+      final created = productCostJson(
+        id,
+        productId: sent['productId'] as String,
+        productCode: product.isEmpty ? 'PRD-?' : product.single['code'] as String,
+        productName: product.isEmpty ? 'Unknown' : product.single['name'] as String,
+        standardCost: sent['standardCost'] as num,
+        currency: sent['currency'] as String? ?? 'USD',
+        effectiveFrom: sent['effectiveFrom'] as String,
+        effectiveTo: sent['effectiveTo'] as String?,
+        note: sent['note'] as String?,
+      );
+      productCosts = [...productCosts, created];
+      return http.Response(jsonEncode({'productCost': created}), 201);
+    }
+    if (request.method == 'POST' && path.startsWith('/api/people/product-costs/') &&
+        path.endsWith('/revision')) {
+      final id = path.substring(
+        '/api/people/product-costs/'.length,
+        path.length - '/revision'.length,
+      );
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      productCostRevisions.add((id, body));
+      if (reviseProductCostStatus != 201) {
+        return http.Response(
+          jsonEncode({'message': reviseProductCostMessage}),
+          reviseProductCostStatus,
+        );
+      }
+      final existing = productCosts.where((cost) => cost['id'] == id).toList();
+      if (existing.isEmpty) {
+        return http.Response(jsonEncode({'message': 'Product standard cost not found'}), 404);
+      }
+      final closed = {...existing.single, 'effectiveTo': body['effectiveFrom']};
+      final opened = {
+        ...existing.single,
+        'id': (_nextProductCostId++).toString(),
+        'standardCost': body['standardCost'],
+        'currency': body['currency'] ?? existing.single['currency'],
+        'effectiveFrom': body['effectiveFrom'],
+        'effectiveTo': existing.single['effectiveTo'],
+        'note': body['note'],
+      };
+      productCosts = [
+        for (final cost in productCosts)
+          if (cost['id'] == id) closed else cost,
+        opened,
+      ];
+      return http.Response(jsonEncode({'closed': closed, 'opened': opened}), 201);
+    }
+    if (request.method == 'PATCH' && path.startsWith('/api/people/product-costs/')) {
+      final id = path.substring('/api/people/product-costs/'.length);
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      productCostPatches.add((id, body));
+      if (updateProductCostStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': updateProductCostMessage}),
+          updateProductCostStatus,
+        );
+      }
+      Map<String, dynamic>? updated;
+      productCosts = [
+        for (final cost in productCosts)
+          if (cost['id'] == id) (updated = {...cost, ...body}) else cost,
+      ];
+      if (updated == null) {
+        return http.Response(jsonEncode({'message': 'Product standard cost not found'}), 404);
+      }
+      return http.Response(jsonEncode({'productCost': updated}), 200);
+    }
+    if (path == '/api/people/product-costs/products') {
+      if (costableProductsStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'The Product list is unavailable.'}),
+          costableProductsStatus,
+        );
+      }
+      return http.Response(jsonEncode({'products': costableProducts}), 200);
+    }
+    if (path == '/api/people/product-costs') {
+      if (productCostsStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'Standard costs are unavailable.'}),
+          productCostsStatus,
+        );
+      }
+      return http.Response(jsonEncode({'productCosts': productCosts}), 200);
+    }
+    // --- The roles editor (issue #492, ADR-0061) ---------------------
+    if (request.method == 'GET' && path == '/api/people/permissions') {
+      if (permissionsStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'This action requires the ADM_ROLES_DISPLAY permission.',
+            'code': 'PERMISSION_REQUIRED', 'permission': 'ADM_ROLES_DISPLAY'}),
+          permissionsStatus,
+        );
+      }
+      return http.Response(jsonEncode({'permissions': permissions}), 200);
+    }
+    if (request.method == 'POST' && path == '/api/people/roles') {
+      final sent = jsonDecode(request.body) as Map<String, dynamic>;
+      rolePosts.add(sent);
+      if (createRoleStatus != 201) {
+        return http.Response(jsonEncode({'message': createRoleMessage}), createRoleStatus);
+      }
+      final id = (_nextRoleId++).toString();
+      final created = appRoleJson(
+        id,
+        (sent['code'] as String).trim().toUpperCase(),
+        name: sent['name'] as String,
+        description: sent['description'] as String? ?? '',
+        permissionCodes: [
+          for (final code in (sent['permissions'] as List<dynamic>? ?? const []))
+            if (permissions.any((permission) => permission['code'] == code)) code as String,
+        ],
+      );
+      roles = [...roles, created];
+      return http.Response(jsonEncode({'role': created}), 201);
+    }
+    if (request.method == 'PUT' &&
+        path.startsWith('/api/people/roles/') &&
+        path.endsWith('/permissions')) {
+      final id = path.substring(
+        '/api/people/roles/'.length,
+        path.length - '/permissions'.length,
+      );
+      final sent = jsonDecode(request.body) as Map<String, dynamic>;
+      final codes = [
+        for (final code in (sent['permissions'] as List<dynamic>? ?? const [])) code as String,
+      ];
+      rolePermissionPuts.add((id, codes));
+      if (setRolePermissionsStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': setRolePermissionsMessage}),
+          setRolePermissionsStatus,
+        );
+      }
+      Map<String, dynamic>? updated;
+      roles = [
+        for (final role in roles)
+          if (role['id'] == id)
+            (updated = {...role, 'permissionCodes': codes})
+          else
+            role,
+      ];
+      if (updated == null) {
+        return http.Response(jsonEncode({'message': 'Role not found'}), 404);
+      }
+      return http.Response(jsonEncode({'role': updated}), 200);
+    }
+    if (request.method == 'PATCH' && path.startsWith('/api/people/roles/')) {
+      final id = path.substring('/api/people/roles/'.length);
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      rolePatches.add((id, body));
+      if (updateRoleStatus != 200) {
+        return http.Response(jsonEncode({'message': updateRoleMessage}), updateRoleStatus);
+      }
+      Map<String, dynamic>? updated;
+      roles = [
+        for (final role in roles)
+          if (role['id'] == id) (updated = {...role, ...body}) else role,
+      ];
+      if (updated == null) {
+        return http.Response(jsonEncode({'message': 'Role not found'}), 404);
+      }
+      return http.Response(jsonEncode({'role': updated}), 200);
+    }
+    if (path == '/api/people/roles') {
+      if (rolesStatus != 200) {
+        return http.Response(jsonEncode({'message': 'Roles are unavailable.'}), rolesStatus);
+      }
+      final includeInactive = request.url.queryParameters['includeInactive'] == 'true';
+      final sent = includeInactive
+          ? roles
+          : [for (final role in roles) if (role['isActive'] != false) role];
+      return http.Response(jsonEncode({'roles': sent}), 200);
+    }
+    if (path.startsWith('/api/people/accounts/') && path.endsWith('/roles')) {
+      final id = path.substring(
+        '/api/people/accounts/'.length,
+        path.length - '/roles'.length,
+      );
+      if (request.method == 'PUT') {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        final wanted = [
+          for (final roleId in (body['roleIds'] as List<dynamic>? ?? const []))
+            roleId.toString(),
+        ];
+        accountRolePuts.add((id, wanted));
+        if (assignAccountRolesStatus != 200) {
+          return http.Response(
+            jsonEncode({'message': assignAccountRolesMessage}),
+            assignAccountRolesStatus,
+          );
+        }
+        // The automatic roles stay automatic; the rest are ticked exactly
+        // when an assignment names them — the server's own replace.
+        final ownRole = (accountRoles[id]?['accountRole'] as String?) ?? 'operator';
+        final view = [
+          for (final role in roles)
+            {
+              ...role,
+              'isAutomatic': role['isDefault'] == true || role['legacyRole'] == ownRole,
+              'isAssignable': role['isDefault'] != true && role['legacyRole'] == null,
+              'isAssigned':
+                  role['isDefault'] != true &&
+                  role['legacyRole'] == null &&
+                  wanted.contains(role['id']),
+            },
+        ];
+        final answered = accountRolesJson(id, accountRole: ownRole, roles: view);
+        accountRoles[id] = answered;
+        return http.Response(jsonEncode(answered), 200);
+      }
+      if (accountRolesStatus != 200) {
+        return http.Response(jsonEncode({'message': 'Roles are unavailable.'}), accountRolesStatus);
+      }
+      final stored = accountRoles[id] ?? accountRolesJson(id, roles: roles);
+      return http.Response(jsonEncode(stored), 200);
+    }
+    if (request.method == 'POST' && path == '/api/people/job-roles') {
+      final sent = jsonDecode(request.body) as Map<String, dynamic>;
+      jobRolePosts.add(sent);
+      if (createJobRoleStatus != 201) {
+        return http.Response(jsonEncode({'message': createJobRoleMessage}), createJobRoleStatus);
+      }
+      final id = (_nextJobRoleId++).toString();
+      final created = jobRoleJson(id, sent['code'] as String, sent['name'] as String);
+      jobRoles = [...jobRoles, created];
+      return http.Response(jsonEncode({'jobRole': created}), 201);
+    }
+    if (request.method == 'PATCH' && path.startsWith('/api/people/job-roles/')) {
+      final id = path.substring('/api/people/job-roles/'.length);
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      jobRolePatches.add((id, body));
+      if (updateJobRoleStatus != 200) {
+        return http.Response(jsonEncode({'message': updateJobRoleMessage}), updateJobRoleStatus);
+      }
+      Map<String, dynamic>? updated;
+      jobRoles = [
+        for (final jobRole in jobRoles)
+          if (jobRole['id'] == id) (updated = {...jobRole, ...body}) else jobRole,
+      ];
+      if (updated == null) {
+        return http.Response(jsonEncode({'message': 'Job role not found'}), 404);
+      }
+      return http.Response(jsonEncode({'jobRole': updated}), 200);
+    }
+    if (path == '/api/people/job-roles') {
+      if (jobRolesStatus != 200) {
+        return http.Response(jsonEncode({'message': 'Job roles are unavailable.'}), jobRolesStatus);
+      }
+      final includeInactive = request.url.queryParameters['includeInactive'] == 'true';
+      final sent = includeInactive
+          ? jobRoles
+          : [for (final jobRole in jobRoles) if (jobRole['isActive'] != false) jobRole];
+      return http.Response(jsonEncode({'jobRoles': sent}), 200);
+    }
+    if (request.method == 'POST' && path == '/api/people/skills') {
+      final sent = jsonDecode(request.body) as Map<String, dynamic>;
+      skillPosts.add(sent);
+      if (createSkillStatus != 201) {
+        return http.Response(jsonEncode({'message': createSkillMessage}), createSkillStatus);
+      }
+      final id = (_nextSkillId++).toString();
+      final created = skillJson(
+        id,
+        sent['code'] as String,
+        sent['name'] as String,
+        skillCategory: sent['skillCategory'] as String? ?? 'operation',
+        requiresCertification: sent['requiresCertification'] == true,
+        revalidationMonths: (sent['revalidationMonths'] as num?)?.toInt(),
+      );
+      skills = [...skills, created];
+      return http.Response(jsonEncode({'skill': created}), 201);
+    }
+    if (request.method == 'PATCH' &&
+        path.startsWith('/api/people/skills/') &&
+        !path.endsWith('/qualified-employees')) {
+      final id = path.substring('/api/people/skills/'.length);
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      skillPatches.add((id, body));
+      if (updateSkillStatus != 200) {
+        return http.Response(jsonEncode({'message': updateSkillMessage}), updateSkillStatus);
+      }
+      Map<String, dynamic>? updated;
+      skills = [
+        for (final skill in skills)
+          if (skill['id'] == id) (updated = {...skill, ...body}) else skill,
+      ];
+      if (updated == null) {
+        return http.Response(jsonEncode({'message': 'Skill not found'}), 404);
+      }
+      return http.Response(jsonEncode({'skill': updated}), 200);
+    }
+    if (path.startsWith('/api/people/skills/') && path.endsWith('/qualified-employees')) {
+      // '', 'api', 'people', 'skills', ':id', 'qualified-employees'.
+      final skillId = path.split('/')[4];
+      final orgUnitId = request.url.queryParameters['orgUnitId'];
+      final minimumLevel = request.url.queryParameters['minimumLevel'];
+      qualifiedEmployeeRequests.add((skillId, orgUnitId, minimumLevel));
+      if (qualifiedEmployeesStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'That skill could not be read.'}),
+          qualifiedEmployeesStatus,
+        );
+      }
+      if (orgUnitId == null) {
+        return http.Response(
+          jsonEncode({'message': 'orgUnitId is required and must be a valid Org Unit id'}),
+          400,
+        );
+      }
+      return http.Response(jsonEncode({'employees': qualifiedEmployees}), 200);
+    }
+    if (path == '/api/people/skills') {
+      if (skillsGate != null) await skillsGate!.future;
+      if (skillsStatus != 200) {
+        return http.Response(jsonEncode({'message': 'The skill catalogue is unavailable.'}), skillsStatus);
+      }
+      final includeInactive = request.url.queryParameters['includeInactive'] == 'true';
+      final skillCategory = request.url.queryParameters['skillCategory'];
+      var sent = includeInactive ? skills : [for (final skill in skills) if (skill['isActive'] != false) skill];
+      if (skillCategory != null) {
+        sent = [for (final skill in sent) if (skill['skillCategory'] == skillCategory) skill];
+      }
+      return http.Response(jsonEncode({'skills': sent}), 200);
+    }
+    if (path.startsWith('/api/people/sites/') && path.endsWith('/skill-coverage')) {
+      final siteId = path.split('/')[4];
+      skillCoverageRequests.add(siteId);
+      if (skillCoverageGate != null) await skillCoverageGate!.future;
+      if (skillCoverageStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'Skill coverage is unavailable.'}),
+          skillCoverageStatus,
+        );
+      }
+      return http.Response(jsonEncode({'coverage': skillCoverage[siteId] ?? []}), 200);
+    }
+    // A production day's shift instances at one Org Unit (issue #249) —
+    // the Attendance picker's own listing.
+    if (path.startsWith('/api/people/org-units/') && path.endsWith('/shift-instances')) {
+      final orgUnitId = path.split('/')[4];
+      shiftInstanceRequests.add(orgUnitId);
+      if (shiftInstancesStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': shiftInstancesMessage}),
+          shiftInstancesStatus,
+        );
+      }
+      return http.Response(jsonEncode({'shiftInstances': shiftInstances}), 200);
+    }
+    // The attendance sheet (issue #249) — GET .../attendance-sheet,
+    // POST .../attendance-sheet/confirm, POST/PATCH/DELETE
+    // .../attendance-records[/:id]. One scenario at a time, not keyed by
+    // shift instance id — see [attendanceSheet]'s own doc comment.
+    if (path.startsWith('/api/people/shift-instances/') && path.endsWith('/attendance-sheet')) {
+      final shiftInstanceId = path.split('/')[4];
+      attendanceSheetRequests.add(shiftInstanceId);
+      if (attendanceSheetStatus != 200) {
+        return http.Response(jsonEncode({'message': attendanceSheetMessage}), attendanceSheetStatus);
+      }
+      // `started` mirrors the real route's own Grant-gated rule (issue
+      // #249's fix): a sheet exists (and is returned) only once someone
+      // who could record has started it — derived here from whether
+      // [attendanceSheet] was scripted at all, so a test scripting the
+      // not-started state simply leaves it (and [attendanceRecords]) at
+      // their defaults rather than needing a third field to say so.
+      return http.Response(
+        jsonEncode({
+          'started': attendanceSheet != null,
+          'sheet': attendanceSheet,
+          'records': attendanceSheet != null ? attendanceRecords : const <Map<String, dynamic>>[],
+        }),
+        200,
+      );
+    }
+    if (request.method == 'POST' &&
+        path.startsWith('/api/people/shift-instances/') &&
+        path.endsWith('/attendance-sheet/confirm')) {
+      final shiftInstanceId = path.split('/')[4];
+      attendanceConfirmRequests.add(shiftInstanceId);
+      if (confirmAttendanceSheetStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': confirmAttendanceSheetMessage}),
+          confirmAttendanceSheetStatus,
+        );
+      }
+      attendanceSheet = {
+        ...?attendanceSheet,
+        'confirmedAt': DateTime.now().toUtc().toIso8601String(),
+        'confirmedByAccountId': wire.selfId,
+      };
+      return http.Response(jsonEncode({'sheet': attendanceSheet}), 200);
+    }
+    if (request.method == 'POST' &&
+        path.startsWith('/api/people/shift-instances/') &&
+        path.endsWith('/attendance-records')) {
+      final shiftInstanceId = path.split('/')[4];
+      final sent = jsonDecode(request.body) as Map<String, dynamic>;
+      attendanceStandInPosts.add((shiftInstanceId, sent));
+      if (addStandInStatus != 201) {
+        return http.Response(jsonEncode({'message': addStandInMessage}), addStandInStatus);
+      }
+      final created = attendanceRecordJson(
+        (_nextAttendanceRecordId++).toString(),
+        sent['employeeId'] as String,
+        'Stand-in Employee',
+      );
+      attendanceRecords = [...attendanceRecords, created];
+      return http.Response(jsonEncode({'record': created}), 201);
+    }
+    if (path.startsWith('/api/people/shift-instances/') &&
+        path.contains('/attendance-records/')) {
+      // '', 'api', 'people', 'shift-instances', ':id', 'attendance-records', ':recordId'.
+      final recordId = path.split('/')[6];
+      if (request.method == 'PATCH') {
+        final sent = jsonDecode(request.body) as Map<String, dynamic>;
+        attendanceRecordPatches.add((recordId, sent));
+        if (updateAttendanceRecordStatus != 200) {
+          return http.Response(
+            jsonEncode({'message': updateAttendanceRecordMessage}),
+            updateAttendanceRecordStatus,
+          );
+        }
+        attendanceRecords = [
+          for (final r in attendanceRecords) if (r['id'] == recordId) {...r, ...sent} else r,
+        ];
+        final updated = attendanceRecords.firstWhere((r) => r['id'] == recordId);
+        return http.Response(jsonEncode({'record': updated}), 200);
+      }
+      if (request.method == 'DELETE') {
+        attendanceRecordDeletes.add(recordId);
+        if (removeAttendanceRecordStatus != 204) {
+          return http.Response(
+            jsonEncode({'message': 'That row could not be removed.'}),
+            removeAttendanceRecordStatus,
+          );
+        }
+        attendanceRecords = [for (final r in attendanceRecords) if (r['id'] != recordId) r];
+        return http.Response('', 204);
+      }
+    }
+    if (path == '/api/people/absence-reasons') {
+      absenceReasonRequests.add(request.url.queryParameters);
+      if (absenceReasonsStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'The absence reason catalogue is unavailable.'}),
+          absenceReasonsStatus,
+        );
+      }
+      final requestableOnly = request.url.queryParameters['requestable'] == 'true';
+      return http.Response(
+        jsonEncode({
+          'absenceReasons': [
+            for (final r in absenceReasons)
+              if (!requestableOnly || r['isRequestable'] == true) r,
+          ],
+        }),
+        200,
+      );
+    }
+    // The caller's own Signature (issue #317).
+    if (path == '/api/people/me/signature') {
+      if (request.method == 'GET') {
+        if (mySignatureGate != null) await mySignatureGate!.future;
+        if (mySignatureStatus != 200) {
+          return http.Response(jsonEncode({'message': 'Your Signature is unavailable.'}), mySignatureStatus);
+        }
+        if (mySignature == null) {
+          return http.Response(jsonEncode({'message': 'Signature not found'}), 404);
+        }
+        return http.Response.bytes(mySignature!, 200, headers: {'content-type': 'image/png'});
+      }
+      if (request.method == 'PUT') {
+        final sent = jsonDecode(request.body) as Map<String, dynamic>;
+        signatureWrites.add(('PUT $path', sent));
+        if (keepSignatureStatus != 200) {
+          return http.Response(jsonEncode({'message': keepSignatureMessage}), keepSignatureStatus);
+        }
+        mySignature = base64Decode(sent['image'] as String);
+        return http.Response(jsonEncode({'signature': {'id': '1', 'origin': sent['origin']}}), 200);
+      }
+      if (request.method == 'DELETE') {
+        signatureWrites.add(('DELETE $path', const {}));
+        if (removeSignatureStatus != 200) {
+          return http.Response(jsonEncode({'message': removeSignatureMessage}), removeSignatureStatus);
+        }
+        mySignature = null;
+        return http.Response('', 204);
+      }
+    }
+    // /api/people/training (issue #287).
+    if (path == '/api/people/training' || path.startsWith('/api/people/training/')) {
+      if (request.method == 'GET' && path == '/api/people/training/to-confirm') {
+        if (trainingToConfirmStatus != 200) {
+          return http.Response(
+            jsonEncode({'message': 'Your Training to confirm is unavailable.'}),
+            trainingToConfirmStatus,
+          );
+        }
+        return http.Response(jsonEncode({'trainingToConfirm': trainingToConfirm}), 200);
+      }
+      final sendPath = RegExp(r'^/api/people/training/([^/]+)/send$').firstMatch(path);
+      if (request.method == 'POST' && sendPath != null) {
+        trainingSends.add('POST $path');
+        if (trainingSendStatus != 200) {
+          return http.Response(jsonEncode({'message': trainingSendMessage}), trainingSendStatus);
+        }
+        final index = trainingRecords.indexWhere((row) => row['id'] == sendPath.group(1));
+        if (index < 0) return http.Response(jsonEncode({'message': 'Training record not found'}), 404);
+        final record = {...trainingRecords[index], 'status': 'sent', 'sentAt': '2026-05-05T08:00:00.000Z'};
+        trainingRecords = [...trainingRecords]..[index] = record;
+        return http.Response(jsonEncode({'trainingRecord': record}), 200);
+      }
+      final answerPath = RegExp(r'^/api/people/training/trainees/([^/]+)/answer$').firstMatch(path);
+      if (request.method == 'POST' && answerPath != null) {
+        final traineeId = answerPath.group(1)!;
+        final sent = jsonDecode(request.body) as Map<String, dynamic>;
+        trainingAnswers.add(('POST $path', sent));
+        if (trainingAnswerStatus != 200) {
+          return http.Response(jsonEncode({'message': trainingAnswerMessage}), trainingAnswerStatus);
+        }
+        trainingToConfirm = [for (final row in trainingToConfirm) if (row['traineeId'] != traineeId) row];
+        Map<String, dynamic>? answered;
+        for (var i = 0; i < trainingRecords.length; i++) {
+          final trainees = (trainingRecords[i]['trainees'] as List<dynamic>).cast<Map<String, dynamic>>();
+          if (!trainees.any((t) => t['id'] == traineeId)) continue;
+          final updated = [
+            for (final t in trainees)
+              if (t['id'] == traineeId)
+                {
+                  ...t,
+                  'answer': sent['answer'],
+                  'answeredAt': '2026-05-06T09:30:00.000Z',
+                  'answeredOn': '2026-05-06',
+                  'answeredVia': 'account',
+                  'signatureAppliedAs': sent['signature'] == null
+                      ? null
+                      : ((sent['signature'] as Map<String, dynamic>).containsKey('use') ? 'stored' : 'drawn'),
+                  'hasSignature': sent['signature'] != null,
+                }
+              else
+                t,
+          ];
+          answered = {...trainingRecords[i], 'trainees': updated, ..._trainingReading(updated)};
+          trainingRecords = [...trainingRecords]..[i] = answered;
+          break;
+        }
+        return http.Response(jsonEncode({'trainingRecord': answered ?? trainingRecordJson('0')}), 200);
+      }
+      final signaturePath = RegExp(r'^/api/people/training/trainees/([^/]+)/signature$').firstMatch(path);
+      if (request.method == 'GET' && signaturePath != null) {
+        traineeSignatureReads.add('GET $path');
+        if (traineeSignatureStatus != 200) {
+          return http.Response(jsonEncode({'message': 'Signature unavailable.'}), traineeSignatureStatus);
+        }
+        final image = traineeSignatures[signaturePath.group(1)];
+        if (image == null) return http.Response(jsonEncode({'message': 'Signature not found'}), 404);
+        return http.Response.bytes(image, 200, headers: {'content-type': 'image/png'});
+      }
+      if (request.method == 'GET') {
+        if (path == '/api/people/training') {
+          trainingReads.add(request.url.queryParameters);
+          if (trainingStatus != 200) {
+            return http.Response(
+              jsonEncode({'message': 'Training records are unavailable.'}),
+              trainingStatus,
+            );
+          }
+          return http.Response(
+            jsonEncode({'trainingRecords': trainingRecords, 'truncated': trainingTruncated}),
+            200,
+          );
+        }
+        final id = path.substring('/api/people/training/'.length);
+        for (final row in trainingRecords) {
+          if (row['id'] == id) return http.Response(jsonEncode({'trainingRecord': row}), 200);
+        }
+        return http.Response(jsonEncode({'message': 'Training record not found'}), 404);
+      }
+      final recordPath = RegExp(r'^/api/people/training/([^/]+)$').firstMatch(path);
+      if (recordPath != null && (request.method == 'PATCH' || request.method == 'DELETE')) {
+        final sent = request.body.isEmpty
+            ? <String, dynamic>{}
+            : jsonDecode(request.body) as Map<String, dynamic>;
+        recordWrites.add(('${request.method} $path', sent));
+        if (recordWriteStatus != 200) {
+          return http.Response(jsonEncode({'message': recordWriteMessage}), recordWriteStatus);
+        }
+        final index = trainingRecords.indexWhere((row) => row['id'] == recordPath.group(1));
+        if (index < 0) return http.Response(jsonEncode({'message': 'Training record not found'}), 404);
+        if (request.method == 'DELETE') {
+          trainingRecords = [...trainingRecords]..removeAt(index);
+          return http.Response('', 204);
+        }
+        final record = {...trainingRecords[index], ...sent};
+        trainingRecords = [...trainingRecords]..[index] = record;
+        return http.Response(jsonEncode({'trainingRecord': record}), 200);
+      }
+      final evaluationPath = RegExp(r'^/api/people/training/([^/]+)/trainees/([^/]+)$').firstMatch(path);
+      if (request.method == 'PATCH' && evaluationPath != null) {
+        final sent = jsonDecode(request.body) as Map<String, dynamic>;
+        traineeEvaluations.add(('PATCH $path', sent));
+        if (traineeWriteStatus != 200) {
+          return http.Response(jsonEncode({'message': traineeWriteMessage}), traineeWriteStatus);
+        }
+        final index = trainingRecords.indexWhere((row) => row['id'] == evaluationPath.group(1));
+        if (index < 0) return http.Response(jsonEncode({'message': 'Training record not found'}), 404);
+        final trainees = (trainingRecords[index]['trainees'] as List<dynamic>).cast<Map<String, dynamic>>();
+        final updated = [
+          for (final t in trainees)
+            if (t['id'] == evaluationPath.group(2)) {...t, 'evaluation': sent['evaluation']} else t,
+        ];
+        final record = {...trainingRecords[index], 'trainees': updated};
+        trainingRecords = [...trainingRecords]..[index] = record;
+        return http.Response(jsonEncode({'trainingRecord': record}), 200);
+      }
+      final traineePath = RegExp(r'^/api/people/training/([^/]+)/trainees(?:/([^/]+))?$').firstMatch(path);
+      if (traineePath != null) {
+        final recordId = traineePath.group(1)!;
+        final traineeId = traineePath.group(2);
+        final sent = request.body.isEmpty
+            ? <String, dynamic>{}
+            : jsonDecode(request.body) as Map<String, dynamic>;
+        traineeWrites.add(('${request.method} $path', sent));
+        if (traineeWriteStatus != 200) {
+          return http.Response(jsonEncode({'message': traineeWriteMessage}), traineeWriteStatus);
+        }
+        final index = trainingRecords.indexWhere((row) => row['id'] == recordId);
+        if (index < 0) return http.Response(jsonEncode({'message': 'Training record not found'}), 404);
+        final record = {...trainingRecords[index]};
+        var trainees = [...(record['trainees'] as List<dynamic>).cast<Map<String, dynamic>>()];
+        if (request.method == 'POST') {
+          final employee = employees.firstWhere((row) => row['id'] == sent['employeeId']);
+          trainees = [
+            ...trainees,
+            traineeJson(
+              'tr-${trainees.length + 1}',
+              employee['id'] as String,
+              employee['employeeNo'] as String,
+              employee['displayName'] as String,
+            ),
+          ];
+        } else {
+          trainees = [for (final t in trainees) if (t['id'] != traineeId) t];
+        }
+        record['trainees'] = trainees;
+        record.addAll(_trainingReading(trainees));
+        trainingRecords = [...trainingRecords]..[index] = record;
+        return http.Response(jsonEncode({'trainingRecord': record}), request.method == 'POST' ? 201 : 200);
+      }
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      trainingWrites.add(body);
+      if (trainingWriteStatus != 201) {
+        return http.Response(jsonEncode({'message': trainingWriteMessage}), trainingWriteStatus);
+      }
+      final created = trainingRecordJson(
+        'new-${trainingRecords.length + 1}',
+        number: 'TR-HCM-2026-${(trainingRecords.length + 1).toString().padLeft(5, '0')}',
+        title: body['title'] as String,
+        orgUnitId: body['orgUnitId'].toString(),
+        trainedOn: body['trainedOn'] as String,
+        durationHours: (body['durationHours'] as num).toDouble(),
+        trainerEmployeeId: body['trainerEmployeeId']?.toString(),
+        objective: body['objective'] as String?,
+      );
+      trainingRecords = [created, ...trainingRecords];
+      return http.Response(jsonEncode({'trainingRecord': created}), 201);
+    }
+    // /api/people/leave-requests (issue #265).
+    if (path.startsWith('/api/people/leave-requests')) {
+      if (request.method == 'GET') {
+        leaveRequestReads.add(request.url.queryParameters);
+        if (leaveRequestsStatus != 200) {
+          return http.Response(
+            jsonEncode({'message': 'Leave requests are unavailable.'}),
+            leaveRequestsStatus,
+          );
+        }
+        final rows =
+            request.url.queryParameters['view'] == 'to-decide' ? leaveRequestsToDecide : leaveRequestsMine;
+        return http.Response(jsonEncode({'leaveRequests': rows}), 200);
+      }
+      final body = request.body.isEmpty
+          ? <String, dynamic>{}
+          : jsonDecode(request.body) as Map<String, dynamic>;
+      leaveRequestWrites.add((path, body));
+      if (leaveRequestWriteStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': leaveRequestWriteMessage}),
+          leaveRequestWriteStatus,
+        );
+      }
+      final segments = path.split('/');
+      if (segments.length == 4) {
+        final created = leaveRequestJson(
+          'new-${leaveRequestsMine.length + 1}',
+          note: body['note'] as String?,
+          startsOn: body['startsOn'] as String,
+          endsOn: body['endsOn'] as String,
+          canCancel: true,
+        );
+        leaveRequestsMine = [created, ...leaveRequestsMine];
+        return http.Response(jsonEncode({'leaveRequest': created}), 201);
+      }
+      final id = segments[4];
+      final newStatus = switch (segments[5]) {
+        'approve' => 'approved',
+        'reject' => 'rejected',
+        _ => 'cancelled',
+      };
+      Map<String, dynamic> settle(Map<String, dynamic> row) => row['id'] == id
+          ? {...row, 'status': newStatus, 'decisionNote': body['note'], 'canDecide': false, 'canCancel': false}
+          : row;
+      leaveRequestsMine = [for (final r in leaveRequestsMine) settle(r)];
+      leaveRequestsToDecide = [
+        for (final r in leaveRequestsToDecide)
+          if (r['id'] != id || newStatus == 'cancelled') settle(r),
+      ];
+      final all = [...leaveRequestsMine, ...leaveRequestsToDecide];
+      return http.Response(
+        jsonEncode({'leaveRequest': all.firstWhere((r) => r['id'] == id, orElse: () => leaveRequestJson(id, status: newStatus))}),
+        200,
+      );
+    }
+    if (path == '/api/people/attendance-to-confirm') {
+      attendanceToConfirmRequests.add(request.url.queryParameters);
+      if (attendanceToConfirmStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': attendanceToConfirmMessage}),
+          attendanceToConfirmStatus,
+        );
+      }
+      return http.Response(jsonEncode({'entries': attendanceToConfirm}), 200);
+    }
+    if (request.method == 'GET' &&
+        RegExp(r'^/api/people/sites/[^/]+/crews$').hasMatch(path)) {
+      // '', 'api', 'people', 'sites', ':siteId', 'crews'.
+      crewSearchRequests.add((path.split('/')[4], request.url.queryParameters['search']));
+      return utf8Json({'crews': crewSearchResults}, 200);
+    }
+    if (request.method == 'POST' &&
+        path.startsWith('/api/people/accounts/') &&
+        path.endsWith('/password')) {
+      // '', 'api', 'people', 'accounts', ':id', 'password'.
+      final id = path.split('/')[4];
+      passwordResets.add((id, jsonDecode(request.body) as Map<String, dynamic>));
+      if (resetPasswordStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': resetPasswordMessage}),
+          resetPasswordStatus,
+        );
+      }
+      return http.Response(jsonEncode({'account': {'id': id}}), 200);
+    }
+    if (request.method == 'PUT' && path == '/api/people/me/password') {
+      passwordChanges.add(jsonDecode(request.body) as Map<String, dynamic>);
+      if (changePasswordStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': changePasswordMessage}),
+          changePasswordStatus,
+        );
+      }
+      return http.Response(jsonEncode({'account': {'id': '1'}}), 200);
+    }
+    if (path == '/api/people/accounts') {
+      if (accountsStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'The Accounts are unavailable.'}),
+          accountsStatus,
+        );
+      }
+      return http.Response(jsonEncode({'accounts': accounts}), 200);
+    }
+    if (request.method == 'PATCH' && path.startsWith('/api/people/accounts/')) {
+      final id = path.split('/')[4];
+      final isActive = (jsonDecode(request.body) as Map<String, dynamic>)['isActive'] == true;
+      activations.add((id, isActive));
+      if (patchGate != null) await patchGate!.future;
+      if (patchStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'That Account could not be changed.'}),
+          patchStatus,
+        );
+      }
+      accounts = [
+        for (final a in accounts)
+          if (a['id'] == id) {...a, 'isActive': isActive} else a,
+      ];
+      return http.Response(jsonEncode({'account': {'id': id}}), 200);
+    }
+    if (request.method == 'PUT' &&
+        path.startsWith('/api/people/accounts/') &&
+        path.endsWith('/employee')) {
+      // '', 'api', 'people', 'accounts', ':id', 'employee'.
+      final id = path.split('/')[4];
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      final employeeId = body['employeeId'] as String?;
+      employeeLinkPuts.add((id, employeeId));
+      if (putEmployeeLinkStatus != 200) {
+        return http.Response(jsonEncode({'message': putEmployeeLinkMessage}), putEmployeeLinkStatus);
+      }
+      accounts = [
+        for (final a in accounts)
+          if (a['id'] == id) {...a, 'employeeId': employeeId} else a,
+      ];
+      return http.Response(jsonEncode({'account': {'id': id, 'employeeId': employeeId}}), 200);
+    }
+    if (path == '/api/people/accounts/pending') {
+      if (queueStatus != 200) {
+        return http.Response(jsonEncode({'message': 'The queue is unavailable.'}), queueStatus);
+      }
+      return http.Response(jsonEncode({'accounts': queue}), 200);
+    }
+    if (path.endsWith('/approval')) {
+      approvals.add(jsonDecode(request.body) as Map<String, dynamic>);
+      if (approvalGate != null) await approvalGate!.future;
+      if (approveStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': approveMessage, if (approveCode != null) 'code': approveCode}),
+          approveStatus,
+        );
+      }
+      final id = path.split('/')[4];
+      queue = [for (final a in queue) if (a['id'] != id) a];
+      final sent = approvals.last;
+      // `employeeId` is optional (issue #116, ADR-0022): omitted leaves
+      // whatever link the Account already holds untouched, the same
+      // "only touch a key that was actually sent" contract
+      // `approveAccount`'s own `parseOptionalEmployeeId` keeps server-side
+      // — so this only ever writes the field when the request actually
+      // carried the key, never defaulting a bare absence to null.
+      accounts = [
+        for (final a in accounts)
+          if (a['id'] == id)
+            {
+              ...a,
+              'role': sent['role'],
+              'isActive': true,
+              'approvalStatus': 'approved',
+              if (sent.containsKey('employeeId')) 'employeeId': sent['employeeId'],
+              'grants': [
+                for (final g in (sent['grants'] as List<dynamic>))
+                  grantJson(
+                    (g as Map<String, dynamic>)['orgUnitId'] as String,
+                    canWrite: g['canWrite'] == true,
+                    // Quality authority (issue #204, ADR-0035) — carried
+                    // through exactly as sent, so a test that ticks the
+                    // picker's box sees it come back on the row rather
+                    // than only on the request.
+                    qualityAuthority: g['qualityAuthority'] == true,
+                    // Safety authority (issue #225, ADR-0035 applied a
+                    // second time) — the same round trip as
+                    // qualityAuthority above.
+                    safetyAuthority: g['safetyAuthority'] == true,
+                  ),
+              ],
+            }
+          else
+            a,
+      ];
+      return http.Response(jsonEncode({'account': {'id': id}}), 200);
+    }
+    if (path.endsWith('/rejection')) {
+      if (rejectStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'This Account is no longer pending.'}),
+          rejectStatus,
+        );
+      }
+      final id = path.split('/')[4];
+      queue = [for (final a in queue) if (a['id'] != id) a];
+      return http.Response(jsonEncode({'account': {'id': id}}), 200);
+    }
+    return null;
+  }
+}
+
+/// Forwarders so tests keep reading and writing `wire.x` for the members that now live on
+/// [PeopleWire] (only the ones a test or helper actually touches).
+extension PeopleWireMembers on FakeWire {
+  List<Map<String, dynamic>> get queue => people.queue;
+  set queue(List<Map<String, dynamic>> value) => people.queue = value;
+  int get queueStatus => people.queueStatus;
+  set queueStatus(int value) => people.queueStatus = value;
+  int get approveStatus => people.approveStatus;
+  set approveStatus(int value) => people.approveStatus = value;
+  String? get approveCode => people.approveCode;
+  set approveCode(String? value) => people.approveCode = value;
+  List<Map<String, dynamic>> get accounts => people.accounts;
+  set accounts(List<Map<String, dynamic>> value) => people.accounts = value;
+  int get accountsStatus => people.accountsStatus;
+  set accountsStatus(int value) => people.accountsStatus = value;
+  Completer<void>? get patchGate => people.patchGate;
+  set patchGate(Completer<void>? value) => people.patchGate = value;
+  List<(String, bool)> get activations => people.activations;
+  int get putEmployeeLinkStatus => people.putEmployeeLinkStatus;
+  set putEmployeeLinkStatus(int value) => people.putEmployeeLinkStatus = value;
+  String get putEmployeeLinkMessage => people.putEmployeeLinkMessage;
+  set putEmployeeLinkMessage(String value) => people.putEmployeeLinkMessage = value;
+  List<(String, String?)> get employeeLinkPuts => people.employeeLinkPuts;
+  int get resetPasswordStatus => people.resetPasswordStatus;
+  set resetPasswordStatus(int value) => people.resetPasswordStatus = value;
+  String get resetPasswordMessage => people.resetPasswordMessage;
+  set resetPasswordMessage(String value) => people.resetPasswordMessage = value;
+  List<(String, Map<String, dynamic>)> get passwordResets => people.passwordResets;
+  int get changePasswordStatus => people.changePasswordStatus;
+  set changePasswordStatus(int value) => people.changePasswordStatus = value;
+  List<Map<String, dynamic>> get passwordChanges => people.passwordChanges;
+  List<Map<String, dynamic>> get crewSearchResults => people.crewSearchResults;
+  set crewSearchResults(List<Map<String, dynamic>> value) => people.crewSearchResults = value;
+  List<(String, String?)> get crewSearchRequests => people.crewSearchRequests;
+  Completer<void>? get approvalGate => people.approvalGate;
+  set approvalGate(Completer<void>? value) => people.approvalGate = value;
+  List<Map<String, dynamic>> get approvals => people.approvals;
+  List<Map<String, String?>> get employeeRequests => people.employeeRequests;
+  Completer<void>? get employeeDetailGate => people.employeeDetailGate;
+  set employeeDetailGate(Completer<void>? value) => people.employeeDetailGate = value;
+  List<Map<String, dynamic>> get jobRoles => people.jobRoles;
+  set jobRoles(List<Map<String, dynamic>> value) => people.jobRoles = value;
+  int get jobRolesStatus => people.jobRolesStatus;
+  set jobRolesStatus(int value) => people.jobRolesStatus = value;
+  List<Map<String, dynamic>> get roles => people.roles;
+  String get assignAccountRolesMessage => people.assignAccountRolesMessage;
+  set assignAccountRolesMessage(String value) => people.assignAccountRolesMessage = value;
+  List<Map<String, dynamic>> get rolePosts => people.rolePosts;
+  List<(String, Map<String, dynamic>)> get rolePatches => people.rolePatches;
+  List<(String, List<String>)> get rolePermissionPuts => people.rolePermissionPuts;
+  List<(String, List<String>)> get accountRolePuts => people.accountRolePuts;
+  List<Map<String, dynamic>> get assessmentQuestions => people.assessmentQuestions;
+  int get assessmentQuestionsStatus => people.assessmentQuestionsStatus;
+  set assessmentQuestionsStatus(int value) => people.assessmentQuestionsStatus = value;
+  List<Map<String, dynamic>> get assessmentRegister => people.assessmentRegister;
+  set assessmentRegister(List<Map<String, dynamic>> value) => people.assessmentRegister = value;
+  List<Map<String, dynamic>> get assessmentPosts => people.assessmentPosts;
+  List<(String, Map<String, dynamic>)> get assessmentAssigns => people.assessmentAssigns;
+  List<String> get assessmentCloses => people.assessmentCloses;
+  int get assignPreviewCount => people.assignPreviewCount;
+  set assignPreviewCount(int value) => people.assignPreviewCount = value;
+  List<String> get assignPreviewUnresolvedNames => people.assignPreviewUnresolvedNames;
+  set assignPreviewUnresolvedNames(List<String> value) => people.assignPreviewUnresolvedNames = value;
+  List<String> get assignPreviewReads => people.assignPreviewReads;
+  List<Map<String, String>> get assessmentRegisterReads => people.assessmentRegisterReads;
+  List<(String, Map<String, dynamic>)> get assessmentAttemptCancels => people.assessmentAttemptCancels;
+  List<(String, Map<String, dynamic>)> get assessmentAttemptRetakes => people.assessmentAttemptRetakes;
+  List<String> get assessmentSittingEnds => people.assessmentSittingEnds;
+  int get assessmentAttemptWriteStatus => people.assessmentAttemptWriteStatus;
+  set assessmentAttemptWriteStatus(int value) => people.assessmentAttemptWriteStatus = value;
+  String get assessmentAttemptWriteMessage => people.assessmentAttemptWriteMessage;
+  set assessmentAttemptWriteMessage(String value) => people.assessmentAttemptWriteMessage = value;
+  List<Map<String, dynamic>> get myAssessmentAttempts => people.myAssessmentAttempts;
+  set myAssessmentAttempts(List<Map<String, dynamic>> value) => people.myAssessmentAttempts = value;
+  int get myAssessmentAttemptsStatus => people.myAssessmentAttemptsStatus;
+  set myAssessmentAttemptsStatus(int value) => people.myAssessmentAttemptsStatus = value;
+  List<Map<String, dynamic>> get assessmentMarkingQueue => people.assessmentMarkingQueue;
+  set assessmentMarkingQueue(List<Map<String, dynamic>> value) => people.assessmentMarkingQueue = value;
+  int get assessmentMarkingQueueStatus => people.assessmentMarkingQueueStatus;
+  set assessmentMarkingQueueStatus(int value) => people.assessmentMarkingQueueStatus = value;
+  Map<String, dynamic>? get assessmentMarkingPaper => people.assessmentMarkingPaper;
+  set assessmentMarkingPaper(Map<String, dynamic>? value) => people.assessmentMarkingPaper = value;
+  int get markAssessmentStatus => people.markAssessmentStatus;
+  set markAssessmentStatus(int value) => people.markAssessmentStatus = value;
+  List<(String, Map<String, dynamic>)> get assessmentMarks => people.assessmentMarks;
+  Map<String, dynamic>? get assessmentResult => people.assessmentResult;
+  int get assessmentResultStatus => people.assessmentResultStatus;
+  set assessmentResultStatus(int value) => people.assessmentResultStatus = value;
+  Map<String, dynamic>? get assessmentPaper => people.assessmentPaper;
+  set assessmentPaper(Map<String, dynamic>? value) => people.assessmentPaper = value;
+  int get saveAssessmentAnswerStatus => people.saveAssessmentAnswerStatus;
+  set saveAssessmentAnswerStatus(int value) => people.saveAssessmentAnswerStatus = value;
+  List<(String, int, Map<String, dynamic>)> get assessmentAnswers => people.assessmentAnswers;
+  List<String> get assessmentSubmits => people.assessmentSubmits;
+  List<String> get assessmentQuestionReads => people.assessmentQuestionReads;
+  List<Map<String, dynamic>> get assessmentQuestionPosts => people.assessmentQuestionPosts;
+  List<(String, Map<String, dynamic>)> get assessmentQuestionPatches => people.assessmentQuestionPatches;
+  List<String> get assessmentQuestionRetires => people.assessmentQuestionRetires;
+  List<Map<String, dynamic>> get assessmentBulkPosts => people.assessmentBulkPosts;
+  List<Map<String, dynamic>> get costRates => people.costRates;
+  List<Map<String, dynamic>> get costRatePosts => people.costRatePosts;
+  List<(String, Map<String, dynamic>)> get costRatePatches => people.costRatePatches;
+  List<(String, Map<String, dynamic>)> get costRateRevisions => people.costRateRevisions;
+  List<Map<String, dynamic>> get productCosts => people.productCosts;
+  List<Map<String, dynamic>> get productCostPosts => people.productCostPosts;
+  List<(String, Map<String, dynamic>)> get productCostPatches => people.productCostPatches;
+  List<(String, Map<String, dynamic>)> get productCostRevisions => people.productCostRevisions;
+  List<Map<String, dynamic>> get employeePosts => people.employeePosts;
+  List<(String, Map<String, dynamic>)> get employeePatches => people.employeePatches;
+  List<(String, Map<String, dynamic>)> get employeeDepartures => people.employeeDepartures;
+  List<String> get employeeReinstatements => people.employeeReinstatements;
+  List<(String, Map<String, dynamic>)> get assignmentPosts => people.assignmentPosts;
+  List<Map<String, dynamic>> get jobRolePosts => people.jobRolePosts;
+  List<(String, Map<String, dynamic>)> get jobRolePatches => people.jobRolePatches;
+  List<Map<String, dynamic>> get skills => people.skills;
+  int get skillsStatus => people.skillsStatus;
+  set skillsStatus(int value) => people.skillsStatus = value;
+  Completer<void>? get skillsGate => people.skillsGate;
+  set skillsGate(Completer<void>? value) => people.skillsGate = value;
+  List<Map<String, dynamic>> get skillPosts => people.skillPosts;
+  List<(String, Map<String, dynamic>)> get skillPatches => people.skillPatches;
+  List<(String, String, Map<String, dynamic>)> get employeeSkillPuts => people.employeeSkillPuts;
+  List<(String, String?, String?)> get qualifiedEmployeeRequests => people.qualifiedEmployeeRequests;
+  Map<String, List<Map<String, dynamic>>> get skillCoverage => people.skillCoverage;
+  set skillCoverage(Map<String, List<Map<String, dynamic>>> value) => people.skillCoverage = value;
+  int get skillCoverageStatus => people.skillCoverageStatus;
+  set skillCoverageStatus(int value) => people.skillCoverageStatus = value;
+  Completer<void>? get skillCoverageGate => people.skillCoverageGate;
+  set skillCoverageGate(Completer<void>? value) => people.skillCoverageGate = value;
+  List<String> get skillCoverageRequests => people.skillCoverageRequests;
+  List<String> get attendanceSheetRequests => people.attendanceSheetRequests;
+  List<String> get attendanceConfirmRequests => people.attendanceConfirmRequests;
+  List<(String, Map<String, dynamic>)> get attendanceRecordPatches => people.attendanceRecordPatches;
+  List<(String, Map<String, dynamic>)> get attendanceStandInPosts => people.attendanceStandInPosts;
+  List<String> get attendanceRecordDeletes => people.attendanceRecordDeletes;
+  List<Map<String, String>> get attendanceToConfirmRequests => people.attendanceToConfirmRequests;
+  List<Map<String, String>> get leaveRequestReads => people.leaveRequestReads;
+  List<(String, Map<String, dynamic>)> get leaveRequestWrites => people.leaveRequestWrites;
+  int get trainingStatus => people.trainingStatus;
+  set trainingStatus(int value) => people.trainingStatus = value;
+  List<Map<String, String>> get trainingReads => people.trainingReads;
+  List<Map<String, dynamic>> get trainingWrites => people.trainingWrites;
+  List<(String, Map<String, dynamic>)> get recordWrites => people.recordWrites;
+  List<(String, Map<String, dynamic>)> get traineeWrites => people.traineeWrites;
+  Uint8List? get mySignature => people.mySignature;
+  set mySignature(Uint8List? value) => people.mySignature = value;
+  int get mySignatureStatus => people.mySignatureStatus;
+  set mySignatureStatus(int value) => people.mySignatureStatus = value;
+  Completer<void>? get mySignatureGate => people.mySignatureGate;
+  set mySignatureGate(Completer<void>? value) => people.mySignatureGate = value;
+  int get keepSignatureStatus => people.keepSignatureStatus;
+  set keepSignatureStatus(int value) => people.keepSignatureStatus = value;
+  String get keepSignatureMessage => people.keepSignatureMessage;
+  set keepSignatureMessage(String value) => people.keepSignatureMessage = value;
+  List<(String, Map<String, dynamic>)> get signatureWrites => people.signatureWrites;
+  Map<String, Uint8List> get employeeSignatures => people.employeeSignatures;
+  Map<String, Map<String, dynamic>> get employeeSignatureSetBy => people.employeeSignatureSetBy;
+  int get employeeSignatureWriteStatus => people.employeeSignatureWriteStatus;
+  set employeeSignatureWriteStatus(int value) => people.employeeSignatureWriteStatus = value;
+  String get employeeSignatureWriteMessage => people.employeeSignatureWriteMessage;
+  set employeeSignatureWriteMessage(String value) => people.employeeSignatureWriteMessage = value;
+  List<(String, Map<String, dynamic>)> get employeeSignatureWrites => people.employeeSignatureWrites;
+  List<Map<String, dynamic>> get trainingToConfirm => people.trainingToConfirm;
+  set trainingToConfirm(List<Map<String, dynamic>> value) => people.trainingToConfirm = value;
+  int get trainingToConfirmStatus => people.trainingToConfirmStatus;
+  set trainingToConfirmStatus(int value) => people.trainingToConfirmStatus = value;
+  List<Map<String, dynamic>> get floorTrainingToConfirm => people.floorTrainingToConfirm;
+  set floorTrainingToConfirm(List<Map<String, dynamic>> value) => people.floorTrainingToConfirm = value;
+  int get floorTrainingToConfirmStatus => people.floorTrainingToConfirmStatus;
+  set floorTrainingToConfirmStatus(int value) => people.floorTrainingToConfirmStatus = value;
+  int get floorTrainingAnswerStatus => people.floorTrainingAnswerStatus;
+  set floorTrainingAnswerStatus(int value) => people.floorTrainingAnswerStatus = value;
+  String get floorTrainingAnswerMessage => people.floorTrainingAnswerMessage;
+  set floorTrainingAnswerMessage(String value) => people.floorTrainingAnswerMessage = value;
+  List<Map<String, dynamic>> get floorTrainingRequests => people.floorTrainingRequests;
+  List<Map<String, dynamic>> get floorAssessmentsMine => people.floorAssessmentsMine;
+  set floorAssessmentsMine(List<Map<String, dynamic>> value) => people.floorAssessmentsMine = value;
+  Map<String, dynamic>? get floorAssessmentPaper => people.floorAssessmentPaper;
+  set floorAssessmentPaper(Map<String, dynamic>? value) => people.floorAssessmentPaper = value;
+  Map<String, dynamic>? get floorAssessmentResult => people.floorAssessmentResult;
+  set floorAssessmentResult(Map<String, dynamic>? value) => people.floorAssessmentResult = value;
+  String get floorSittingToken => people.floorSittingToken;
+  set floorSittingToken(String value) => people.floorSittingToken = value;
+  int get floorSittingStatus => people.floorSittingStatus;
+  set floorSittingStatus(int value) => people.floorSittingStatus = value;
+  List<Map<String, dynamic>> get floorAssessmentRequests => people.floorAssessmentRequests;
+  Uint8List? get floorSignature => people.floorSignature;
+  set floorSignature(Uint8List? value) => people.floorSignature = value;
+  List<String> get trainingSends => people.trainingSends;
+  List<(String, Map<String, dynamic>)> get trainingAnswers => people.trainingAnswers;
+  Map<String, Uint8List> get traineeSignatures => people.traineeSignatures;
+  int get traineeSignatureStatus => people.traineeSignatureStatus;
+  set traineeSignatureStatus(int value) => people.traineeSignatureStatus = value;
+  List<String> get traineeSignatureReads => people.traineeSignatureReads;
+  List<(String, Map<String, dynamic>)> get traineeEvaluations => people.traineeEvaluations;
+  List<Map<String, String>> get absenceReasonRequests => people.absenceReasonRequests;
+  List<(String, Map<String, String>)> get employeeWorkedHoursRequests => people.employeeWorkedHoursRequests;
+}
+
+/// One Grant as `/me` reports it — `canWrite` is what decides whether a Screen
+/// offers a write affordance. `orgUnitIds` is the Grant's whole reach, the
+/// granted unit plus every descendant (issue #110); left unset, the wire keeps
+/// the older "reaches only its own Org Unit" shape. `qualityAuthority` is the
+/// flag independent of `canWrite` (issue #204, ADR-0035), and `safetyAuthority`
+/// is the same shape again (issue #225) — both default false exactly as the
+/// server's own columns do.
+Map<String, dynamic> scopeGrantJson(
+  String orgUnitId, {
+  String siteId = '1',
+  bool canWrite = false,
+  bool qualityAuthority = false,
+  bool safetyAuthority = false,
+  List<String>? orgUnitIds,
+}) =>
+    {
+      'orgUnitId': orgUnitId,
+      'siteId': siteId,
+      'canWrite': canWrite,
+      'qualityAuthority': qualityAuthority,
+      'safetyAuthority': safetyAuthority,
+      'orgUnitIds': ?orgUnitIds,
+    };
+
+/// One row of `GET /api/people/employees` (issue #86) — mirrors
+/// `toEmployeeListingRow` (directory.js) exactly: `toEmployee`'s own fields
+/// plus the current Org Unit and current job role (issue #91), each `{id,
+/// name}` or null when there is nothing to resolve. See `Employee`'s own
+/// header (`lib/people/employee.dart`).
+Map<String, dynamic> employeeJson(
+  String id,
+  String employeeNo,
+  String displayName, {
+  String employmentType = 'permanent',
+  bool isActive = true,
+  Map<String, dynamic>? orgUnit,
+  Map<String, dynamic>? jobRole,
+}) =>
+    {
+      'id': id,
+      'employeeNo': employeeNo,
+      'firstName': displayName.split(' ').first,
+      'lastName': displayName.contains(' ') ? displayName.split(' ').last : '',
+      'displayName': displayName,
+      'hiredOn': '2020-01-01',
+      'terminatedOn': isActive ? null : '2024-06-01',
+      'employmentType': employmentType,
+      'defaultOrgUnitId': null,
+      'defaultCrewId': null,
+      'costCenterId': null,
+      'isActive': isActive,
+      'workEmail': null,
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
+      'updatedAt': DateTime.now().toUtc().toIso8601String(),
+      'orgUnit': orgUnit,
+      'jobRole': jobRole,
+    };
+
+/// One row of an Employee's Assignment history, as `getAssignmentHistory`
+/// (directory.js) sends it, nested under `GET /api/people/employees/:id`'s
+/// own `assignments`.
+Map<String, dynamic> employeeAssignmentJson(
+  String id, {
+  required String orgUnitId,
+  required String orgUnitName,
+  String? jobRoleId,
+  String? jobRoleName,
+  required bool isCurrent,
+  String effectiveFrom = '2024-01-01',
+  String? effectiveTo,
+}) =>
+    {
+      'id': id,
+      'effectiveFrom': effectiveFrom,
+      'effectiveTo': effectiveTo,
+      'isCurrent': isCurrent,
+      'crewId': null,
+      'orgUnit': {
+        'id': orgUnitId,
+        'code': orgUnitName.toUpperCase().replaceAll(' ', '-'),
+        'name': orgUnitName,
+      },
+      'jobRole': jobRoleId == null
+          ? null
+          : {'id': jobRoleId, 'code': jobRoleName!.toUpperCase().replaceAll(' ', '-'), 'name': jobRoleName},
+    };
+
+/// One skill on `GET /api/people/employees/:id`'s own `skills` — `isLapsed`
+/// is sent explicitly now (issue #91): `getEmployeeDetail` (directory.js)
+/// derives it server-side, the same way `listAssigneeCandidates` already
+/// does, so a test scripts it directly rather than relying on the client to
+/// infer it from `expiresOn` against the device clock.
+Map<String, dynamic> employeeSkillJson(
+  String id,
+  String skillId,
+  String code,
+  String name, {
+  int proficiencyLevel = 3,
+  String? expiresOn,
+  bool isLapsed = false,
+}) =>
+    {
+      'id': id,
+      'proficiencyLevel': proficiencyLevel,
+      'assessedOn': '2024-01-01',
+      'expiresOn': expiresOn,
+      'isLapsed': isLapsed,
+      'skill': {'id': skillId, 'code': code, 'name': name},
+    };
+
+/// The full body of `GET /api/people/employees/:id` and
+/// `GET /api/people/employees/me` (issue #86) — the Employee's own fields
+/// ([employeeJson]) plus `jobRole`, `assignments` and `skills`.
+Map<String, dynamic> employeeDetailJson(
+  String id,
+  String employeeNo,
+  String displayName, {
+  String employmentType = 'permanent',
+  bool isActive = true,
+  Map<String, dynamic>? jobRole,
+  List<Map<String, dynamic>> assignments = const [],
+  List<Map<String, dynamic>> skills = const [],
+}) =>
+    {
+      ...employeeJson(id, employeeNo, displayName, employmentType: employmentType, isActive: isActive),
+      'jobRole': jobRole,
+      'assignments': assignments,
+      'skills': skills,
+    };
+
+/// One row of `GET /api/people/job-roles` (`job-roles.js`'s own `toJobRole`).
+Map<String, dynamic> jobRoleJson(String id, String code, String name, {bool isActive = true}) => {
+      'id': id,
+      'code': code,
+      'name': name,
+      'isActive': isActive,
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
+      'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    };
+
+/// One row of `GET /api/people/permissions` (issue #492, ADR-0061) —
+/// `permissions.js`'s own `{ code, module, label, description }`.
+Map<String, dynamic> permissionJson(
+  String code, {
+  String module = 'Maintenance',
+  String? label,
+  String description = 'What this permission permits.',
+}) =>
+    {
+      'code': code,
+      'module': module,
+      'label': label ?? code,
+      'description': description,
+    };
+
+/// One row of `GET /api/people/roles` (`roles.js`'s own `toRole`, issue #492).
+/// [isAutomatic] and [isAssigned] are the two facts only an Account's own view
+/// carries; they are `false` here because a role list does not know an Account.
+Map<String, dynamic> appRoleJson(
+  String id,
+  String code, {
+  String? name,
+  String description = '',
+  bool isDefault = false,
+  String? legacyRole,
+  bool isActive = true,
+  List<String> permissionCodes = const [],
+  int holderCount = 0,
+  bool isAutomatic = false,
+  bool isAssigned = false,
+  bool isAssignable = false,
+}) =>
+    {
+      'id': id,
+      'code': code,
+      'name': name ?? code,
+      'description': description,
+      'isDefault': isDefault,
+      'legacyRole': legacyRole,
+      'isActive': isActive,
+      'permissionCodes': permissionCodes,
+      'holderCount': holderCount,
+      'isAutomatic': isAutomatic,
+      'isAssigned': isAssigned,
+      'isAssignable': isAssignable,
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
+      'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    };
+
+/// One Account's roles as `GET /api/people/accounts/:id/roles` answers —
+/// `roles.js`'s own `accountRoles` (issue #492).
+Map<String, dynamic> accountRolesJson(
+  String accountId, {
+  String accountRole = 'operator',
+  List<Map<String, dynamic>> roles = const [],
+}) =>
+    {
+      'accountId': accountId,
+      'accountRole': accountRole,
+      'roles': roles,
+    };
+
+/// One row of `GET /api/people/cost-rates` (`cost-rates.js`'s own
+/// `toCostRate`, issue #252). `effectiveTo` null is an open period — the rate
+/// that is still current.
+Map<String, dynamic> costRateJson(
+  String id, {
+  String scopeType = 'site',
+  String scopeId = '1',
+  String scopeName = 'Ho Chi Minh',
+  String rateType = 'labor_per_hour',
+  num amount = 22.5,
+  String currency = 'USD',
+  String effectiveFrom = '2026-01-01',
+  String? effectiveTo,
+  String? note,
+}) =>
+    {
+      'id': id,
+      'scopeType': scopeType,
+      'scopeId': scopeId,
+      'scopeName': scopeName,
+      'rateType': rateType,
+      'amount': amount,
+      'currency': currency,
+      'effectiveFrom': effectiveFrom,
+      'effectiveTo': effectiveTo,
+      'note': note,
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
+      'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    };
+
+/// One row of `GET /api/people/cost-rates/scopes` (issue #252) — something a
+/// rate can be scoped to, carrying its own scope type.
+Map<String, dynamic> costRateScopeJson(
+  String scopeType,
+  String id,
+  String code,
+  String name, {
+  String? siteName = 'Ho Chi Minh',
+}) =>
+    {
+      'scopeType': scopeType,
+      'id': id,
+      'code': code,
+      'name': name,
+      'siteName': siteName,
+    };
+
+/// One row of `GET /api/people/product-costs` (`product-costs.js`'s own
+/// `toProductCost`, issue #252).
+Map<String, dynamic> productCostJson(
+  String id, {
+  String productId = '40',
+  String productCode = 'PRD-1',
+  String productName = 'Gearbox',
+  num standardCost = 4.25,
+  String currency = 'USD',
+  String effectiveFrom = '2026-01-01',
+  String? effectiveTo,
+  String? note,
+}) =>
+    {
+      'id': id,
+      'productId': productId,
+      'productCode': productCode,
+      'productName': productName,
+      'standardCost': standardCost,
+      'currency': currency,
+      'effectiveFrom': effectiveFrom,
+      'effectiveTo': effectiveTo,
+      'note': note,
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
+      'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    };
+
+/// One row of `GET /api/people/product-costs/products` (issue #252) — a
+/// Product a standard cost can be recorded against.
+Map<String, dynamic> costableProductJson(String id, String code, String name) => {
+      'id': id,
+      'code': code,
+      'name': name,
+    };
+
+/// One row of `GET /api/people/skills` (`skills.js`'s own `toSkill`, issue
+/// #89). `orgUnitId` is sent by the real route but carried by no model on
+/// this client (`Skill`'s own header) — omitted here for the same reason.
+Map<String, dynamic> skillJson(
+  String id,
+  String code,
+  String name, {
+  String skillCategory = 'operation',
+  bool requiresCertification = false,
+  int? revalidationMonths,
+  bool isActive = true,
+}) =>
+    {
+      'id': id,
+      'code': code,
+      'name': name,
+      'skillCategory': skillCategory,
+      'orgUnitId': null,
+      'requiresCertification': requiresCertification,
+      'revalidationMonths': revalidationMonths,
+      'isActive': isActive,
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
+      'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    };
+
+/// One row of `GET /api/people/skills/:id/qualified-employees`
+/// (`listQualifiedEmployees`, skills.js, issue #89) — already excludes a
+/// lapsed qualification server-side (`QUALIFICATION_IS_CURRENT_SQL`), so
+/// there is no `isLapsed` flag on this shape at all, unlike `heldSkillJson`/
+/// `employeeSkillJson` beside it.
+Map<String, dynamic> qualifiedEmployeeJson(
+  String id,
+  String employeeNo,
+  String displayName, {
+  int proficiencyLevel = 3,
+  String? expiresOn,
+}) =>
+    {
+      'id': id,
+      'employeeNo': employeeNo,
+      'displayName': displayName,
+      'proficiencyLevel': proficiencyLevel,
+      'assessedOn': '2024-01-01',
+      'expiresOn': expiresOn,
+    };
+
+/// One `attendance_records` row exactly as `GET .../attendance-sheet`,
+/// `PATCH .../attendance-records/:id` and `POST .../attendance-records`
+/// answer it (`toAttendanceRecord`, attendance.js, issue #249).
+Map<String, dynamic> attendanceRecordJson(
+  String id,
+  String employeeId,
+  String displayName, {
+  String employeeNo = 'EMP-1',
+  String attendanceStatus = 'present',
+  String? absenceReasonId,
+  int scheduledMinutes = 450,
+  int workedMinutes = 450,
+  int overtimeMinutes = 0,
+  String? note,
+}) =>
+    {
+      'id': id,
+      'employeeId': employeeId,
+      'employeeNo': employeeNo,
+      'displayName': displayName,
+      'attendanceStatus': attendanceStatus,
+      'absenceReasonId': absenceReasonId,
+      'absenceReason': null,
+      'scheduledMinutes': scheduledMinutes,
+      'workedMinutes': workedMinutes,
+      'overtimeMinutes': overtimeMinutes,
+      'note': note,
+    };
+
+/// One `attendance_sheets` row (`toAttendanceSheet`, attendance.js, issue
+/// #249). `confirmedAt`/`confirmedByAccountId` null is an opened-but-not-yet-
+/// confirmed sheet — the ordinary starting state a test builds from.
+Map<String, dynamic> attendanceSheetJson(
+  String id,
+  String shiftInstanceId, {
+  String? confirmedAt,
+  String? confirmedByAccountId,
+}) =>
+    {
+      'id': id,
+      'shiftInstanceId': shiftInstanceId,
+      'confirmedAt': confirmedAt,
+      'confirmedByAccountId': confirmedByAccountId,
+    };
+
+/// One `shift_instances` row as `GET /api/people/org-units/:id/shift-instances`
+/// sends it (`toShiftInstanceSummary`, attendance.js, issue #249) — the
+/// Attendance picker's own fixture.
+Map<String, dynamic> shiftInstanceSummaryJson(
+  String id, {
+  String shiftDefinitionCode = 'DAY',
+  String shiftDefinitionName = 'Day shift',
+  String productionDate = '2026-05-04',
+  String startsAt = '2026-05-04T06:00:00.000Z',
+  bool hasSheet = false,
+  String? confirmedAt,
+}) =>
+    {
+      'id': id,
+      'shiftDefinitionCode': shiftDefinitionCode,
+      'shiftDefinitionName': shiftDefinitionName,
+      'productionDate': productionDate,
+      'startsAt': startsAt,
+      'hasSheet': hasSheet,
+      'confirmedAt': confirmedAt,
+    };
+
+/// One `absence_reasons` row (`GET /api/people/absence-reasons`,
+/// `toAbsenceReason`, attendance.js, issue #249) — shared reference data,
+/// mirroring `skillJson`'s own shape for a catalogue row.
+Map<String, dynamic> absenceReasonJson(
+  String code,
+  String name, {
+  String? id,
+  bool isPlanned = false,
+  bool countsAsAbsenteeism = true,
+  bool isActive = true,
+  bool isRequestable = false,
+}) =>
+    {
+      'id': id ?? code,
+      'code': code,
+      'name': name,
+      'isPlanned': isPlanned,
+      'countsAsAbsenteeism': countsAsAbsenteeism,
+      'isActive': isActive,
+      'isRequestable': isRequestable,
+    };
+
+/// One `LeaveRequest` as `GET /api/people/leave-requests` sends it (issue
+/// #265). Ids are strings, as node-postgres sends BIGINTs.
+Map<String, dynamic> leaveRequestJson(
+  String id, {
+  String employeeName = 'Ada Lovelace',
+  String leaveTypeId = 'HOL',
+  String leaveTypeName = 'Annual leave',
+  String startsOn = '2026-06-01',
+  String endsOn = '2026-06-03',
+  int days = 3,
+  String? note,
+  String status = 'pending',
+  String? decisionNote,
+  bool canDecide = false,
+  bool canCancel = false,
+}) =>
+    {
+      'id': id,
+      'employee': {'id': '7', 'employeeNo': 'E007', 'displayName': employeeName},
+      'absenceReason': {'id': leaveTypeId, 'code': leaveTypeId, 'name': leaveTypeName},
+      'orgUnit': {'id': '10', 'name': 'Line 1'},
+      'startsOn': startsOn,
+      'endsOn': endsOn,
+      'days': days,
+      'note': note,
+      'status': status,
+      'requestedBy': {'id': '3', 'displayName': employeeName},
+      'requestedAt': '2026-05-01T08:00:00.000Z',
+      'decidedBy': null,
+      'decidedAt': null,
+      'decisionNote': decisionNote,
+      'cancelledBy': null,
+      'cancelledAt': null,
+      'canDecide': canDecide,
+      'canCancel': canCancel,
+    };
+
+/// One Trainee on a Training record (issue #288; `listTrainees`,
+/// backend/src/modules/people/training.js).
+Map<String, dynamic> traineeJson(
+  String id,
+  String employeeId,
+  String employeeNo,
+  String employeeName, {
+  String? answer,
+  String? answeredAt,
+  String? answeredVia,
+  String? answeredOn,
+  String? evaluation,
+  String? signatureAppliedAs,
+}) =>
+    {
+      'id': id,
+      'employeeId': employeeId,
+      'employeeNo': employeeNo,
+      'employeeName': employeeName,
+      'addedAt': '2026-05-04T08:00:00.000Z',
+      'answer': answer,
+      'answeredAt': answeredAt ?? (answer == null ? null : '2026-05-06T09:30:00.000Z'),
+      'answeredOn': answeredOn ?? (answer == null ? null : '2026-05-06'),
+      'answeredVia': answeredVia ?? (answer == null ? null : 'account'),
+      'evaluation': evaluation,
+      'signatureAppliedAs': signatureAppliedAs,
+      'hasSignature': signatureAppliedAs != null,
+    };
+
+/// One row of `GET /api/people/training/to-confirm` (issue #289;
+/// `listTrainingToConfirm`, backend/src/modules/people/training.js).
+Map<String, dynamic> trainingToConfirmJson(
+  String traineeId, {
+  String id = '1',
+  String number = 'TR-HCM-2026-00001',
+  String title = 'Lockout and tagout refresher',
+  String trainedOn = '2026-05-04',
+  double durationHours = 2,
+  String? trainerName = 'Tina Trainer',
+  String? objective = 'Everyone can isolate the press',
+  String orgUnitName = 'Assembly',
+}) =>
+    {
+      'traineeId': traineeId,
+      'id': id,
+      'number': number,
+      'title': title,
+      'trainedOn': trainedOn,
+      'durationHours': durationHours,
+      'trainerName': trainerName,
+      'objective': objective,
+      'orgUnitName': orgUnitName,
+      'sentAt': '2026-05-05T08:00:00.000Z',
+    };
+
+/// One Training record as `GET /api/people/training` sends it (issue #287;
+/// `toTrainingRecord`, backend/src/modules/people/training.js). Ids are
+/// strings, as node-postgres sends BIGINTs.
+Map<String, dynamic> trainingRecordJson(
+  String id, {
+  String number = 'TR-HCM-2026-00001',
+  String title = 'Lockout and tagout refresher',
+  String orgUnitId = '10',
+  String orgUnitName = 'Assembly',
+  String trainedOn = '2026-05-04',
+  double durationHours = 2,
+  String? trainerEmployeeId,
+  String? trainerName,
+  String? objective,
+  String status = 'draft',
+  List<Map<String, dynamic>> trainees = const [],
+}) =>
+    {
+      'id': id,
+      'siteId': '1',
+      'orgUnitId': orgUnitId,
+      'orgUnitName': orgUnitName,
+      'number': number,
+      'title': title,
+      'trainedOn': trainedOn,
+      'durationHours': durationHours,
+      'trainerEmployeeId': trainerEmployeeId,
+      'trainerName': trainerName,
+      'objective': objective,
+      'status': status,
+      'trainees': trainees,
+      ..._trainingReading(trainees),
+      'createdAt': '2026-05-04T08:00:00.000Z',
+      'updatedAt': '2026-05-04T08:00:00.000Z',
+    };
+
+/// The record's computed reading of its Trainees' answers, as `toReading`
+/// (training.js) sends it.
+Map<String, dynamic> _trainingReading(List<Map<String, dynamic>> trainees) {
+  final answered = trainees.where((t) => t['answer'] != null).length;
+  final confirmed = trainees.where((t) => t['answer'] == 'confirmed').length;
+  return {
+    'traineeCount': trainees.length,
+    'answeredCount': answered,
+    'confirmedCount': confirmed,
+    'declinedCount': answered - confirmed,
+    'fullyConfirmed': trainees.isNotEmpty && confirmed == trainees.length,
+  };
+}
+
+/// One row of `GET /api/people/attendance-to-confirm`
+/// (`toAttendanceToConfirmEntry`, attendance.js, issue #250) — a past shift
+/// instance whose sheet is missing or unconfirmed.
+Map<String, dynamic> attendanceToConfirmEntryJson(
+  String shiftInstanceId, {
+  String siteId = '1',
+  String siteName = 'Site A',
+  String orgUnitId = '10',
+  String orgUnitName = 'Line 1',
+  String shiftDefinitionCode = 'DAY',
+  String shiftDefinitionName = 'Day shift',
+  String productionDate = '2026-05-04',
+  String startsAt = '2026-05-04T06:00:00.000Z',
+  String endsAt = '2026-05-04T14:00:00.000Z',
+  String sheetState = 'missing',
+}) =>
+    {
+      'shiftInstanceId': shiftInstanceId,
+      'siteId': siteId,
+      'siteName': siteName,
+      'orgUnitId': orgUnitId,
+      'orgUnitName': orgUnitName,
+      'shiftDefinitionCode': shiftDefinitionCode,
+      'shiftDefinitionName': shiftDefinitionName,
+      'productionDate': productionDate,
+      'startsAt': startsAt,
+      'endsAt': endsAt,
+      'sheetState': sheetState,
+    };
+
+/// One row of `GET /api/people/sites/:siteId/skill-coverage`
+/// (`getSiteSkillCoverage`, skills.js, issue #89) — already filtered to
+/// `shortfall > 0` server-side, so every row this fixture builds is thin by
+/// construction, the same way the real view's own filter guarantees it.
+Map<String, dynamic> skillCoverageEntryJson(
+  String orgUnitId,
+  String orgUnitName,
+  String skillId,
+  String skillCode,
+  String skillName, {
+  int minimumLevel = 1,
+  int minimumQualifiedHeadcount = 2,
+  int qualifiedHeadcount = 0,
+  int expiredHeadcount = 0,
+  int shortfall = 2,
+}) =>
+    {
+      'orgUnitId': orgUnitId,
+      'orgUnitCode': orgUnitName.toUpperCase().replaceAll(' ', '-'),
+      'orgUnitName': orgUnitName,
+      'skillId': skillId,
+      'skillCode': skillCode,
+      'skillName': skillName,
+      'minimumLevel': minimumLevel,
+      'minimumQualifiedHeadcount': minimumQualifiedHeadcount,
+      'qualifiedHeadcount': qualifiedHeadcount,
+      'expiredHeadcount': expiredHeadcount,
+      'shortfall': shortfall,
+    };
+
+Map<String, dynamic> pendingJson(
+  String id,
+  String email,
+  DateTime since, {
+  Map<String, dynamic>? suggestedEmployee,
+}) =>
+    {
+      'id': id,
+      'email': email,
+      'createdAt': since.toUtc().toIso8601String(),
+      'suggestedEmployee': suggestedEmployee,
+    };
+
+/// The minimal Employee reference `GET /accounts/pending`'s own
+/// `suggestedEmployee` sends (issue #116, ADR-0022) — `{id, employeeNo,
+/// displayName}`, nothing else.
+Map<String, dynamic> suggestedEmployeeJson(String id, String employeeNo, String displayName) =>
+    {'id': id, 'employeeNo': employeeNo, 'displayName': displayName};
+
+/// The Account left linked to a just-Departed Employee, as
+/// `POST .../departure`'s own `linkedAccount` sends it (issue #116,
+/// ADR-0022).
+Map<String, dynamic> linkedAccountJson(String id, String email, {bool isActive = true}) =>
+    {'id': id, 'email': email, 'isActive': isActive};
+
+/// One row of `GET /api/people/assessment-questions` (issue #588) exactly as
+/// `toQuestion` (assessment-questions.js) sends it. [correctOption] and
+/// [explanation] are nullable on purpose: null is how the server says "not
+/// yours to read".
+Map<String, dynamic> assessmentQuestionJson(
+  int id,
+  String orgUnitId,
+  String questionText, {
+  String optionA = 'Mở cửa bảo vệ',
+  String optionB = 'Gọi Team Leader',
+  String optionC = 'Nhấn nút dừng khẩn cấp',
+  String? correctOption = 'C',
+  String? explanation = 'Dừng khẩn cấp trước.',
+  bool isActive = true,
+}) =>
+    {
+      'id': '$id',
+      'orgUnitId': orgUnitId,
+      'questionText': questionText,
+      'optionA': optionA,
+      'optionB': optionB,
+      'optionC': optionC,
+      'correctOption': correctOption,
+      'explanation': explanation,
+      'isActive': isActive,
+    };
+
+/// One Assessment row as `GET /api/people/assessments` sends it (issue #588,
+/// slice 3): the six facts, the process name, and the four sitting counts.
+Map<String, dynamic> assessmentJson(
+  int id, {
+  String orgUnitId = '11',
+  String orgUnitName = 'Braiding',
+  String? number,
+  String title = 'Kiểm tra quy trình Braiding',
+  int questionCount = 10,
+  int minutes = 20,
+  int passMark = 8,
+  int attemptsAllowed = 1,
+  String? dueOn,
+  String status = 'assigned',
+  int assignedCount = 0,
+  int runningCount = 0,
+  int awaitingMarkingCount = 0,
+  int markedCount = 0,
+  List<Map<String, dynamic>> attempts = const [],
+  bool viewerMayChange = true,
+  bool viewerMayMark = true,
+}) =>
+    {
+      'id': '$id',
+      'siteId': '1',
+      'siteCode': 'HCM',
+      'viewerMayChange': viewerMayChange,
+      'viewerMayMark': viewerMayMark,
+      'orgUnitId': orgUnitId,
+      'orgUnitName': orgUnitName,
+      'number': number ?? 'AS-HCM-2026-0000$id',
+      'title': title,
+      'questionCount': questionCount,
+      'minutes': minutes,
+      'passMark': passMark,
+      'attemptsAllowed': attemptsAllowed,
+      'dueOn': dueOn,
+      'status': status,
+      'assignedCount': assignedCount,
+      'runningCount': runningCount,
+      'awaitingMarkingCount': awaitingMarkingCount,
+      'markedCount': markedCount,
+      if (attempts.isNotEmpty) 'attempts': attempts,
+    };
+
+/// One Attempt row, as the Assessment detail read and `/assessment-attempts/mine`
+/// send it. `mine` adds the flattened Assessment fields.
+Map<String, dynamic> assessmentAttemptJson(
+  int id, {
+  String assessmentId = '1',
+  String employeeId = '7',
+  String? employeeName = 'Sitter Person',
+  int attemptNo = 1,
+  String status = 'assigned',
+  bool submittedLate = false,
+  int otherAnswerCount = 0,
+  int blankCount = 0,
+  String? startedAt,
+  String? deadlineAt,
+  String? submittedAt,
+  String? assessmentNumber,
+  String? assessmentTitle,
+  String? processName,
+  int? questionCount,
+  int? passMark,
+  String? dueOn,
+  bool isCounting = false,
+  bool isLatest = true,
+  String? retakeReason,
+  bool viewerMayChange = true,
+  int? finalScore,
+  bool? passed,
+  bool? scoreHidden,
+  String? markedByName,
+}) =>
+    {
+      'id': '$id',
+      'assessmentId': assessmentId,
+      'employeeId': employeeId,
+      'attemptNo': attemptNo,
+      'orgUnitId': '11',
+      'isCounting': isCounting,
+      'isLatest': isLatest,
+      'retakeReason': retakeReason,
+      'viewerMayChange': viewerMayChange,
+      'finalScore': ?finalScore,
+      'score': ?finalScore,
+      'passed': ?passed,
+      'scoreHidden': ?scoreHidden,
+      'markedByName': ?markedByName,
+      'orgUnitResolvedOn': '2026-11-24',
+      'status': status,
+      'startedAt': startedAt,
+      'deadlineAt': deadlineAt,
+      'submittedAt': submittedAt,
+      'submittedLate': submittedLate,
+      'otherAnswerCount': otherAnswerCount,
+      'blankCount': blankCount,
+      'employeeName': ?employeeName,
+      'assessmentNumber': ?assessmentNumber,
+      'assessmentTitle': ?assessmentTitle,
+      'processName': ?processName,
+      'questionCount': ?questionCount,
+      'passMark': ?passMark,
+      'dueOn': ?dueOn,
+    };
+
+/// One drawn Question of a paper. There is deliberately no `correctOption` and
+/// no `explanation`: the server does not send them before marking, and a fake
+/// that did would let a Screen read what production never gives it.
+Map<String, dynamic> assessmentPaperQuestionJson(
+  int position, {
+  String? questionText,
+  String? chosenOption,
+  String? otherText,
+}) =>
+    {
+      'position': position,
+      'questionText': questionText ?? 'Câu số $position của quy trình này là gì?',
+      'optionA': 'Phương án A $position',
+      'optionB': 'Phương án B $position',
+      'optionC': 'Phương án C $position',
+      'chosenOption': chosenOption,
+      'otherText': otherText,
+    };
+
+/// One Attempt's paper, as `POST .../start` and `GET /assessment-attempts/:id`
+/// answer: the Attempt, the drawn paper and the server's own `now`.
+Map<String, dynamic> assessmentPaperJson({
+  int attemptId = 1,
+  int assessmentId = 1,
+  int questions = 10,
+  String status = 'in_progress',
+  String? deadlineAt = '2026-11-24T10:20:00.000Z',
+  String serverNow = '2026-11-24T10:00:00.000Z',
+  Map<int, (String?, String?)> answers = const {},
+}) {
+  final attempt = assessmentAttemptJson(
+    attemptId,
+    assessmentId: '$assessmentId',
+    status: status,
+    startedAt: status == 'in_progress' ? '2026-11-24T10:00:00.000Z' : null,
+    deadlineAt: deadlineAt,
+    assessmentNumber: 'AS-HCM-2026-00001',
+    assessmentTitle: 'Kiểm tra quy trình Braiding',
+    processName: 'Braiding',
+    questionCount: questions,
+    passMark: 8,
+  );
+  return {
+    'attempt': attempt,
+    'paper': [
+      for (var position = 1; position <= questions; position += 1)
+        assessmentPaperQuestionJson(
+          position,
+          chosenOption: answers[position]?.$1,
+          otherText: answers[position]?.$2,
+        ),
+    ],
+    'serverNow': serverNow,
+  };
+}
+
+/// One Question as the Marker's paper and the result send it: the paper's own
+/// fields plus the key, the explanation and the point (slice 4).
+Map<String, dynamic> assessmentMarkedQuestionJson(
+  int position, {
+  String? chosenOption,
+  String? otherText,
+  int points = 0,
+  String correctOption = 'C',
+}) =>
+    {
+      ...assessmentPaperQuestionJson(position, chosenOption: chosenOption, otherText: otherText),
+      'correctOption': correctOption,
+      'explanation': 'Lý do $position.',
+      'points': points,
+    };
+
+/// `GET /assessment-attempts/:id/marking`: ten Questions, six keyed, the seventh
+/// an Other answer scored 0 by the machine — the paper of the card's own case.
+Map<String, dynamic> assessmentMarkingPaperJson({
+  int attemptId = 1,
+  String status = 'submitted',
+  int? finalScore,
+}) =>
+    {
+      'attempt': {
+        ...assessmentAttemptJson(
+          attemptId,
+          status: status,
+          submittedAt: '2026-11-24T10:15:00.000Z',
+          assessmentNumber: 'AS-HCM-2026-00001',
+          assessmentTitle: 'Kiểm tra quy trình Braiding',
+          processName: 'Braiding',
+          questionCount: 10,
+          passMark: 8,
+        ),
+        'employeeName': 'Sitter Person',
+        'score': 6,
+        'finalScore': finalScore,
+        'passed': finalScore == null ? null : finalScore >= 8,
+      },
+      'questions': [
+        for (var position = 1; position <= 10; position += 1)
+          assessmentMarkedQuestionJson(
+            position,
+            chosenOption: position <= 6 ? 'C' : null,
+            otherText: position == 7 ? 'E. Dừng máy rồi báo Team Leader' : null,
+            points: position <= 6 ? 1 : (position == 7 && finalScore == 7 ? 1 : 0),
+          ),
+      ],
+    };
+
+/// `GET /assessment-attempts/:id/result` of a marked Attempt: 7/10 against a
+/// pass mark of 8, so not passed.
+Map<String, dynamic> assessmentResultJson({int attemptId = 1}) {
+  final paper = assessmentMarkingPaperJson(attemptId: attemptId, status: 'marked', finalScore: 7);
+  return {
+    'attempt': paper['attempt'],
+    'verdict': {'score': 6, 'finalScore': 7, 'passMark': 8, 'questionCount': 10, 'passed': false},
+    'questions': paper['questions'],
+  };
+}
+
+/// One Account as `GET /api/people/accounts` sends it.
+Map<String, dynamic> accountJson(
+  String id,
+  String email, {
+  String role = Roles.operator,
+  bool isActive = true,
+  String approvalStatus = 'approved',
+  List<Map<String, dynamic>> grants = const [],
+  DateTime? createdAt,
+  String? employeeId,
+}) =>
+    {
+      'id': id,
+      'email': email,
+      'displayName': email.split('@').first,
+      'role': role,
+      'isActive': isActive,
+      'approvalStatus': approvalStatus,
+      'grants': grants,
+      'createdAt': (createdAt ?? DateTime.now()).toUtc().toIso8601String(),
+      'employeeId': employeeId,
+    };
+
+/// One Grant on an Account row, as the accounts listing sends it.
+/// `qualityAuthority` is the flag independent of the level (issue #204,
+/// ADR-0035), and `safetyAuthority` is the same shape again (issue #225) —
+/// both false unless a test gives them, the same default the server's own
+/// columns have.
+Map<String, dynamic> grantJson(
+  String orgUnitId, {
+  String name = 'Assembly',
+  String siteName = 'Ho Chi Minh',
+  bool canWrite = false,
+  bool qualityAuthority = false,
+  bool safetyAuthority = false,
+}) =>
+    {
+      'orgUnitId': orgUnitId,
+      'parentId': null,
+      'code': name.toUpperCase().replaceAll(' ', '-'),
+      'name': name,
+      'unitType': 'area',
+      'siteId': '1',
+      'siteName': siteName,
+      'canWrite': canWrite,
+      'qualityAuthority': qualityAuthority,
+      'safetyAuthority': safetyAuthority,
+    };
+
+/// The wire, faked: `/me` answers the role under test, and the queue endpoints
+/// answer whatever the test scripted. Every request is recorded so a test can
+/// assert what was — and was not — sent.
+/// One Crew as `GET /api/people/sites/:siteId/crews` sends it.
+Map<String, dynamic> crewJson(
+  String id,
+  String name, {
+  String siteId = '1',
+  String? code,
+  bool isActive = true,
+  int employeeCount = 0,
+}) {
+  return {
+    'id': id,
+    'siteId': siteId,
+    'code': code ?? 'CREW$id',
+    'name': name,
+    'isActive': isActive,
+    'employeeCount': employeeCount,
+  };
+}
+
+/// A [SignatureFilePicker] that answers with whatever the test says the person
+/// chose (null: they chose nothing), and counts how often it was asked.
+class FakeSignatureFilePicker implements SignatureFilePicker {
+  FakeSignatureFilePicker({this.chosen});
+
+  Uint8List? chosen;
+  int asked = 0;
+
+  @override
+  Future<Uint8List?> pickSignatureImage() async {
+    asked += 1;
+    return chosen;
+  }
+}
+
+/// A [DocumentChrome] that records what the app told the browser's document to
+/// say (issue #399), in order — the tab's title per navigation, and the colour
+/// each palette handed over. There is no document on the Dart VM a widget test
+/// runs on, so this stands in for the browser's own.
+class RecordingDocumentChrome implements DocumentChrome {
+  /// Every title written, oldest first. `.last` is what the tab says now.
+  final List<String> titles = <String>[];
+
+  /// Every theme colour written, oldest first.
+  final List<Color> themeColors = <Color>[];
+
+  String get title => titles.isEmpty ? '' : titles.last;
+  Color? get themeColor => themeColors.isEmpty ? null : themeColors.last;
+
+  @override
+  void setTitle(String title) => titles.add(title);
+
+  @override
+  void setThemeColor(Color color) => themeColors.add(color);
+}

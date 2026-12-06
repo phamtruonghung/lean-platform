@@ -69,19 +69,21 @@ const _record = 'PRD_CARTON_QC_RECORD';
 /// The matrix with every tile state in one shift (see the library comment).
 FakeWire _matrixWire() => FakeWire(
       mePermissions: const [_display, _record],
-      cartonQcMatrix: cartonQcMatrixJson(
-        carryOver: [
-          cartonQcTileJson('9', productionDate: '2026-06-07', batch: '094L-32790', hasMeasurement: true),
-        ],
-        shifts: [
-          cartonQcShiftGroupJson([
-            cartonQcTileJson('1'),
-            cartonQcTileJson('2', status: 'complete', scannedBags: 18),
-            cartonQcTileJson('3', status: 'complete', scannedBags: 18, qc: 'pass'),
-            cartonQcTileJson('4', status: 'complete', scannedBags: 18, qc: 'fail'),
-            cartonQcTileJson('5', status: 'complete', scannedBags: 18, qc: 'pass', hasMeasurement: true),
-          ]),
-        ],
+      production: ProductionWire(
+        cartonQcMatrix: cartonQcMatrixJson(
+          carryOver: [
+            cartonQcTileJson('9', productionDate: '2026-06-07', batch: '094L-32790', hasMeasurement: true),
+          ],
+          shifts: [
+            cartonQcShiftGroupJson([
+              cartonQcTileJson('1'),
+              cartonQcTileJson('2', status: 'complete', scannedBags: 18),
+              cartonQcTileJson('3', status: 'complete', scannedBags: 18, qc: 'pass'),
+              cartonQcTileJson('4', status: 'complete', scannedBags: 18, qc: 'fail'),
+              cartonQcTileJson('5', status: 'complete', scannedBags: 18, qc: 'pass', hasMeasurement: true),
+            ]),
+          ],
+        ),
       ),
     );
 
@@ -89,30 +91,32 @@ FakeWire _matrixWire() => FakeWire(
 /// are enabled), a live measurement and a cancelled one.
 FakeWire _detailWire() => FakeWire(
       mePermissions: const [_display, _record],
-      cartonQcMatrix: cartonQcMatrixJson(
-        shifts: [
-          cartonQcShiftGroupJson([cartonQcTileJson('2', status: 'complete', scannedBags: 18)]),
-        ],
-      ),
-      cartonQcDetails: {
-        '2': cartonQcDetailJson(
-          '2',
-          status: 'complete',
-          scannedBags: 18,
-          bags: [
-            cartonQcBagJson('10', serial: 'BAG-0001', employeeName: 'Lan Worker'),
-            cartonQcBagJson('11', serial: 'BAG-0002'),
-            cartonQcBagJson('12', serial: 'BAG-0003', employeeName: 'Minh Worker'),
-          ],
-          checks: [
-            cartonQcCheckJson('5', cartonId: '2', status: 'cancelled', cancelReason: 'wrong carton'),
-          ],
-          measurements: [
-            cartonQcMeasurementJson('7', status: 'cancelled', cancelReason: 'wrong bag'),
-            cartonQcMeasurementJson('8', bagId: '11', measuredAt: '2026-06-08T05:00:00.000Z', note: 'seam is even'),
+      production: ProductionWire(
+        cartonQcMatrix: cartonQcMatrixJson(
+          shifts: [
+            cartonQcShiftGroupJson([cartonQcTileJson('2', status: 'complete', scannedBags: 18)]),
           ],
         ),
-      },
+        cartonQcDetails: {
+          '2': cartonQcDetailJson(
+            '2',
+            status: 'complete',
+            scannedBags: 18,
+            bags: [
+              cartonQcBagJson('10', serial: 'BAG-0001', employeeName: 'Lan Worker'),
+              cartonQcBagJson('11', serial: 'BAG-0002'),
+              cartonQcBagJson('12', serial: 'BAG-0003', employeeName: 'Minh Worker'),
+            ],
+            checks: [
+              cartonQcCheckJson('5', cartonId: '2', status: 'cancelled', cancelReason: 'wrong carton'),
+            ],
+            measurements: [
+              cartonQcMeasurementJson('7', status: 'cancelled', cancelReason: 'wrong bag'),
+              cartonQcMeasurementJson('8', bagId: '11', measuredAt: '2026-06-08T05:00:00.000Z', note: 'seam is even'),
+            ],
+          ),
+        },
+      ),
     );
 
 Future<void> _pump(

@@ -32,12 +32,14 @@ FakeWire _wire({
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
       },
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      trainingRecords: trainingRecords,
-      trainingStatus: trainingStatus,
-      trainingTruncated: trainingTruncated,
-      trainingWriteStatus: trainingWriteStatus,
-      trainingWriteMessage: trainingWriteMessage,
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        trainingRecords: trainingRecords,
+        trainingStatus: trainingStatus,
+        trainingTruncated: trainingTruncated,
+        trainingWriteStatus: trainingWriteStatus,
+        trainingWriteMessage: trainingWriteMessage,
+      ),
     );
 
 Future<void> _open(WidgetTester tester, FakeWire wire, String location) {

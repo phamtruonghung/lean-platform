@@ -59,52 +59,54 @@ FakeWire _wire({int readStatus = 200}) => FakeWire(
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
       },
-      customers: [customerJson('60', 'CUST-1', 'Acme Bearings')],
-      products: [productJson('40', 'PRD-1', 'Gearbox')],
-      suppliers: [supplierJson('50', 'SUP-1', 'Northwind Fasteners')],
-      defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
-      nonconformancesStatus: readStatus,
-      complaintDetailStatus: readStatus,
-      supplierNcrDetailStatus: readStatus,
-      nonconformances: {
-        '1': [
-          nonconformanceJson(
-            '701',
-            'NC-HCM-2026-00001',
-            orgUnitId: '10',
-            orgUnitName: 'Assembly',
-            quantityAffected: 20,
-          ),
-        ],
-      },
-      complaints: {
-        '1': [
-          customerComplaintJson(
-            '70',
-            'CC-2026-00001',
-            orgUnitId: '10',
-            responseDueDate: '2020-06-01',
-            isOverdue: true,
-            daysOverdue: 12,
-            nonconformance: complaintNonconformanceJson('950', 'NC-HCM-2026-00050'),
-          ),
-        ],
-      },
-      supplierNcrs: {
-        '1': [
-          supplierNcrJson(
-            '80',
-            'SN-2026-00001',
-            supplierId: '50',
-            supplierCode: 'SUP-1',
-            supplierName: 'Northwind Fasteners',
-            responseDueDate: '2020-06-01',
-            isOverdue: true,
-            daysOverdue: 5,
-            nonconformance: supplierNcrNonconformanceJson('950', 'NC-HCM-2026-00050'),
-          ),
-        ],
-      },
+      quality: QualityWire(
+        customers: [customerJson('60', 'CUST-1', 'Acme Bearings')],
+        products: [productJson('40', 'PRD-1', 'Gearbox')],
+        suppliers: [supplierJson('50', 'SUP-1', 'Northwind Fasteners')],
+        defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
+        nonconformancesStatus: readStatus,
+        complaintDetailStatus: readStatus,
+        supplierNcrDetailStatus: readStatus,
+        nonconformances: {
+          '1': [
+            nonconformanceJson(
+              '701',
+              'NC-HCM-2026-00001',
+              orgUnitId: '10',
+              orgUnitName: 'Assembly',
+              quantityAffected: 20,
+            ),
+          ],
+        },
+        complaints: {
+          '1': [
+            customerComplaintJson(
+              '70',
+              'CC-2026-00001',
+              orgUnitId: '10',
+              responseDueDate: '2020-06-01',
+              isOverdue: true,
+              daysOverdue: 12,
+              nonconformance: complaintNonconformanceJson('950', 'NC-HCM-2026-00050'),
+            ),
+          ],
+        },
+        supplierNcrs: {
+          '1': [
+            supplierNcrJson(
+              '80',
+              'SN-2026-00001',
+              supplierId: '50',
+              supplierCode: 'SUP-1',
+              supplierName: 'Northwind Fasteners',
+              responseDueDate: '2020-06-01',
+              isOverdue: true,
+              daysOverdue: 5,
+              nonconformance: supplierNcrNonconformanceJson('950', 'NC-HCM-2026-00050'),
+            ),
+          ],
+        },
+      ),
     );
 
 Future<void> _pump(

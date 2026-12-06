@@ -79,8 +79,10 @@ FakeWire boardWire({
       role: role,
       sites: sites ?? [siteJson('1', 'HCM', 'Ho Chi Minh')],
       orgUnits: orgUnits ?? const {},
-      board: board ?? boardBody(),
-      boardStatus: boardStatus,
+      maintenance: MaintenanceWire(
+        board: board ?? boardBody(),
+        boardStatus: boardStatus,
+      ),
     );
 
 void main() {

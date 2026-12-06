@@ -101,24 +101,28 @@ FakeWire _wire({
       orgUnits: {
         null: [orgUnitJson('11', 'Line 1')],
       },
-      employees: [
-        employeeJson('7', 'E-7', 'Ada Lead'),
-        employeeJson('8', 'E-8', 'Bo Member'),
-      ],
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E-7', 'Ada Lead'),
+          employeeJson('8', 'E-8', 'Bo Member'),
+        ],
+      ),
       orgUnitScope: {
         'everywhere': false,
         'grants': [scopeGrantJson('11', canWrite: write, qualityAuthority: quality)],
       },
       selfEmployeeId: selfEmployeeId,
-      capas: {'801': capa ?? _capa()},
-      addCauseStatus: addCauseStatus,
-      addCauseMessage: addCauseMessage,
-      changeCauseStatus: changeCauseStatus,
-      changeCauseMessage: changeCauseMessage,
-      removeCauseStatus: removeCauseStatus,
-      removeCauseMessage: removeCauseMessage,
-      startWhyFromCauseStatus: startWhyFromCauseStatus,
-      startWhyFromCauseMessage: startWhyFromCauseMessage,
+      actionsWire: ActionsWire(
+        capas: {'801': capa ?? _capa()},
+        addCauseStatus: addCauseStatus,
+        addCauseMessage: addCauseMessage,
+        changeCauseStatus: changeCauseStatus,
+        changeCauseMessage: changeCauseMessage,
+        removeCauseStatus: removeCauseStatus,
+        removeCauseMessage: removeCauseMessage,
+        startWhyFromCauseStatus: startWhyFromCauseStatus,
+        startWhyFromCauseMessage: startWhyFromCauseMessage,
+      ),
     );
 
 /// A caller who holds nothing at all: no Grant anywhere, and — unless a test
@@ -129,12 +133,16 @@ FakeWire _strangerWire() => FakeWire(
       orgUnits: {
         null: [orgUnitJson('11', 'Line 1')],
       },
-      employees: [
-        employeeJson('7', 'E-7', 'Ada Lead'),
-        employeeJson('8', 'E-8', 'Bo Member'),
-      ],
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E-7', 'Ada Lead'),
+          employeeJson('8', 'E-8', 'Bo Member'),
+        ],
+      ),
       orgUnitScope: {'everywhere': false, 'grants': const <dynamic>[]},
-      capas: {'801': _capa()},
+      actionsWire: ActionsWire(
+        capas: {'801': _capa()},
+      ),
     );
 
 /// The fishbone sits above the chains, but each cause row is a card with its

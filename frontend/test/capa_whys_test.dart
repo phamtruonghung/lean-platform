@@ -94,22 +94,26 @@ FakeWire _wire({
       orgUnits: {
         null: [orgUnitJson('11', 'Line 1')],
       },
-      employees: [
-        employeeJson('7', 'E-7', 'Ada Lead'),
-        employeeJson('8', 'E-8', 'Bo Member'),
-      ],
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E-7', 'Ada Lead'),
+          employeeJson('8', 'E-8', 'Bo Member'),
+        ],
+      ),
       orgUnitScope: {
         'everywhere': false,
         'grants': [scopeGrantJson('11', canWrite: write, qualityAuthority: quality)],
       },
       selfEmployeeId: selfEmployeeId,
-      capas: {'801': capa ?? _capa()},
-      addWhyStatus: addWhyStatus,
-      addWhyMessage: addWhyMessage,
-      changeWhyStatus: changeWhyStatus,
-      changeWhyMessage: changeWhyMessage,
-      removeWhyStatus: removeWhyStatus,
-      removeWhyMessage: removeWhyMessage,
+      actionsWire: ActionsWire(
+        capas: {'801': capa ?? _capa()},
+        addWhyStatus: addWhyStatus,
+        addWhyMessage: addWhyMessage,
+        changeWhyStatus: changeWhyStatus,
+        changeWhyMessage: changeWhyMessage,
+        removeWhyStatus: removeWhyStatus,
+        removeWhyMessage: removeWhyMessage,
+      ),
     );
 
 /// A caller who holds nothing at all: no Grant anywhere, and — unless a test
@@ -120,14 +124,18 @@ FakeWire _strangerWire({int addWhyStatus = 201, String? selfEmployeeId}) => Fake
       orgUnits: {
         null: [orgUnitJson('11', 'Line 1')],
       },
-      employees: [
-        employeeJson('7', 'E-7', 'Ada Lead'),
-        employeeJson('8', 'E-8', 'Bo Member'),
-      ],
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E-7', 'Ada Lead'),
+          employeeJson('8', 'E-8', 'Bo Member'),
+        ],
+      ),
       orgUnitScope: {'everywhere': false, 'grants': const <dynamic>[]},
       selfEmployeeId: selfEmployeeId,
-      capas: {'801': _capa()},
-      addWhyStatus: addWhyStatus,
+      actionsWire: ActionsWire(
+        capas: {'801': _capa()},
+        addWhyStatus: addWhyStatus,
+      ),
     );
 
 /// The chains sit below the team, the problem and the header in a lazily-built

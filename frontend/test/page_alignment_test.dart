@@ -348,168 +348,133 @@ FakeWire _wire() => FakeWire(
       // first card is the role list rather than its empty state: the audit
       // measures where a list's first row sits, and an empty state would be
       // measuring the wrong card.
-      permissions: [
-        permissionJson('PPL_DIRECTORY_DISPLAY', module: 'People', label: 'Directory'),
-      ],
-      roles: [
-        appRoleJson('1', 'ROLE_STANDARD',
-            name: 'Standard', isDefault: true, permissionCodes: ['PPL_DIRECTORY_DISPLAY'], holderCount: 1),
-      ],
+      people: PeopleWire(
+        permissions: [
+          permissionJson('PPL_DIRECTORY_DISPLAY', module: 'People', label: 'Directory'),
+        ],
+        roles: [
+          appRoleJson('1', 'ROLE_STANDARD',
+              name: 'Standard', isDefault: true, permissionCodes: ['PPL_DIRECTORY_DISPLAY'], holderCount: 1),
+        ],
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        jobRoles: [jobRoleJson('20', 'WELD', 'Welder')],
+        costRates: [costRateJson('900')],
+        productCosts: [productCostJson('950')],
+        skills: [skillJson('30', 'WELD', 'Welding')],
+        accounts: [accountJson('1', 'admin@b.c', role: Roles.admin)],
+        queue: [pendingJson('7', 'new@b.c', DateTime.now())],
+        attendanceToConfirm: [attendanceToConfirmEntryJson('501')],
+        leaveRequestsMine: [leaveRequestJson('1')],
+        trainingRecords: [trainingRecordJson('1')],
+        employeeWorkedHours: workedHoursSummaryJson(
+          days: [workedHoursDayJson('2026-05-04')],
+          scheduledMinutes: 450,
+          workedMinutes: 450,
+        ),
+      ),
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
       },
-      assets: {
-        '1': [assetJson('1', 'PRESS-1', 'Press 1')],
-      },
-      workOrders: {
-        '1': [workOrderJson('101', 'WO-101', 'Belt is slipping')],
-      },
-      parts: [partJson('1', 'PART-1', 'Bearing')],
-      stores: {
-        '1': [storeJson('1', 'HCM-STORE', 'Main store')],
-      },
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      jobRoles: [jobRoleJson('20', 'WELD', 'Welder')],
-      // The two cost catalogues (issue #252), so each page renders its card
-      // rather than an empty state and the row assertion actually runs.
-      costRates: [costRateJson('900')],
-      productCosts: [productCostJson('950')],
-      skills: [skillJson('30', 'WELD', 'Welding')],
-      jobPlans: [jobPlanJson('1', 'JP-1', 'Monthly check')],
-      meters: {
-        '1': [meterJson('1', 'M-1', 'Hours')],
-      },
-      accounts: [accountJson('1', 'admin@b.c', role: Roles.admin)],
-      queue: [pendingJson('7', 'new@b.c', DateTime.now())],
-      triageRequests: {
-        '1': [requestJson('1', 'REQ-1', 'Motor running hot')],
-      },
-      actions: {
-        '1': [actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose')],
-      },
-      // The two Actions detail pages (issue #396), so each renders its summary
-      // card rather than a failed read and the card assertion actually runs. The
-      // CAPA both detail pages read is the one the report's own fixture below
-      // already provides.
-      actionDetails: {
-        '501': actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose'),
-      },
+      maintenance: MaintenanceWire(
+        assets: {
+          '1': [assetJson('1', 'PRESS-1', 'Press 1')],
+        },
+        workOrders: {
+          '1': [workOrderJson('101', 'WO-101', 'Belt is slipping')],
+        },
+        parts: [partJson('1', 'PART-1', 'Bearing')],
+        stores: {
+          '1': [storeJson('1', 'HCM-STORE', 'Main store')],
+        },
+        jobPlans: [jobPlanJson('1', 'JP-1', 'Monthly check')],
+        meters: {
+          '1': [meterJson('1', 'M-1', 'Hours')],
+        },
+        triageRequests: {
+          '1': [requestJson('1', 'REQ-1', 'Motor running hot')],
+        },
+      ),
+      actionsWire: ActionsWire(
+        actions: {
+          '1': [actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose')],
+        },
+        actionDetails: {
+          '501': actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose'),
+        },
+        capas: {
+          '801': capaJson('801', 'CA-HCM-2026-00001', 'The guard keeps working loose',
+              orgUnitId: '10', orgUnitName: 'Assembly'),
+        },
+      ),
       // One KPI (ADR-0055), so the KPI catalogue, Review and Targets pages render
       // their rows rather than an empty state and the row assertions actually run.
-      kpis: [_kpi],
-      kpiTargets: {
-        1: kpiTargetsJson(
-          _kpi,
-          current: [kpiCurrentTargetJson('Daily', 85)],
-          history: [kpiHistoryEntryJson(1, 'Daily', '2026-01-01', 85)],
-        ),
-      },
-      kpiReviewRows: [kpiReviewRowJson(1, 'Overall equipment effectiveness', unit: '%', target: 85)],
+      kpi: KpiWire(
+        kpis: [_kpi],
+        kpiTargets: {
+          1: kpiTargetsJson(
+            _kpi,
+            current: [kpiCurrentTargetJson('Daily', 85)],
+            history: [kpiHistoryEntryJson(1, 'Daily', '2026-01-01', 85)],
+          ),
+        },
+        kpiReviewRows: [kpiReviewRowJson(1, 'Overall equipment effectiveness', unit: '%', target: 85)],
+      ),
       // The Quality Module's two catalogues (issue #203), so both pages render
       // their card rather than an empty state and the row assertion actually
       // runs.
-      products: [productJson('40', 'PRD-1', 'Gearbox')],
-      defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
-      // The Customer list and one Site's complaints (issue #214), so both
-      // pages render their rows rather than an empty state and the row
-      // assertions actually run.
-      customers: [customerJson('60', 'CUST-1', 'Acme Bearings')],
-      // The Supplier list and one Site's supplier NCRs (issue #215), for the
-      // same reason: both pages render their rows rather than an empty state.
-      suppliers: [supplierJson('50', 'SUP-1', 'Northwind Fasteners')],
-      supplierNcrs: {
-        '1': [supplierNcrJson('80', 'SN-2026-00001', responseDueDate: '2099-01-01')],
-      },
-      // The Non-conformance detail page (issue #391's design law 3, followed up
-      // after S4), so it renders its summary card rather than a failed read and
-      // the card assertion actually runs.
-      nonconformances: {
-        '1': [nonconformanceJson('701', 'NC-HCM-2026-00001')],
-      },
+      quality: QualityWire(
+        products: [productJson('40', 'PRD-1', 'Gearbox')],
+        defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
+        customers: [customerJson('60', 'CUST-1', 'Acme Bearings')],
+        suppliers: [supplierJson('50', 'SUP-1', 'Northwind Fasteners')],
+        supplierNcrs: {
+          '1': [supplierNcrJson('80', 'SN-2026-00001', responseDueDate: '2099-01-01')],
+        },
+        nonconformances: {
+          '1': [nonconformanceJson('701', 'NC-HCM-2026-00001')],
+        },
+        complaints: {
+          '1': [
+            customerComplaintJson('70', 'CC-2026-00001', responseDueDate: '2099-01-01'),
+          ],
+        },
+      ),
       // The Safety incident register (issue #226), so the page renders its
       // card rather than an empty state and the row assertion actually runs.
-      safetyIncidents: {
-        '1': [safetyIncidentJson('901', 'SI-HCM-2026-00001')],
-      },
-      // The Safety observation register (issue #230), for the same reason.
-      safetyObservations: {
-        '1': [safetyObservationJson('701')],
-      },
-      // The Safety Module's two catalogues (issue #224), for the same reason:
-      // each page renders its card rather than an empty state.
-      injuryTypes: [injuryTypeJson('61', 'FRA', 'Fracture')],
-      bodyParts: [bodyPartJson('71', 'HAND', 'Hand')],
-      complaints: {
-        '1': [
-          customerComplaintJson('70', 'CC-2026-00001', responseDueDate: '2099-01-01'),
-        ],
-      },
-      // The investigation the CAPA report reads (issue #212). Its own read is a
-      // CAPA rather than a collection, so this table's one report page finds it
-      // by id and renders its sections rather than a loading placeholder.
-      capas: {
-        '801': capaJson('801', 'CA-HCM-2026-00001', 'The guard keeps working loose',
-            orgUnitId: '10', orgUnitName: 'Assembly'),
-      },
-      // The attendance-to-confirm worklist (issue #250), so the page renders
-      // an entry rather than the empty state.
-      attendanceToConfirm: [attendanceToConfirmEntryJson('501')],
-      // Leave requests (issue #265), so the page renders a row rather than
-      // the empty state.
-      leaveRequestsMine: [leaveRequestJson('1')],
-      // The Training record register (issue #287), so the page renders a row
-      // rather than the empty state.
-      trainingRecords: [trainingRecordJson('1')],
-      // The per-Employee worked-hours summary (issue #263), so the page
-      // renders its day rows rather than the empty state and the row
-      // assertion actually runs. Employee '7' is the fixture Employee above.
-      employeeWorkedHours: workedHoursSummaryJson(
-        days: [workedHoursDayJson('2026-05-04')],
-        scheduledMinutes: 450,
-        workedMinutes: 450,
+      safety: SafetyWire(
+        safetyIncidents: {
+          '1': [safetyIncidentJson('901', 'SI-HCM-2026-00001')],
+        },
+        safetyObservations: {
+          '1': [safetyObservationJson('701')],
+        },
+        injuryTypes: [injuryTypeJson('61', 'FRA', 'Fracture')],
+        bodyParts: [bodyPartJson('71', 'HAND', 'Hand')],
       ),
       // The Production Module (issue #389): one Section, one shift with no
       // handover (the handover page opens its draft) and one submitted handover
       // with a machine line, so the board renders its counts, a shift header and
       // a machine tile rather than the empty state.
-      sectionAssets: {
-        '30': [sectionAssetJson('a1', 'PRESS-1', 'Press 1')],
-      },
-      sectionDays: {
-        '30': sectionDayJson(
-          '30',
-          shifts: [
-            sectionShiftJson('500', exceptions: const ['no_handover']),
-            sectionShiftJson('501', handover: _submittedHandover),
-          ],
-        ),
-      },
-      handovers: {_submittedHandover['id'] as String: _submittedHandover},
-      // The output declaration (issue #637): one carton two bags into its
-      // eighteen, so the page draws a progress bar and bag rows rather than the
-      // empty state.
-      // Output (issue #644) reads the signed-in person's own day, so the Account
-      // is linked to an Employee and the page is the populated one, not the picker.
-      selfEmployeeId: '7',
-      cartonQcMatrix: cartonQcMatrixJson(shifts: [
-        cartonQcShiftGroupJson([cartonQcTileJson('1')]),
-      ]),
-      outputsMine: outputsMineJson(
-        shift: outputShiftJson('500'),
-        cartons: [
-          outputCartonJson(
-            'c1',
-            scannedBags: 2,
-            bags: [outputBagJson('b1', cartonId: 'c1'), outputBagJson('b2', cartonId: 'c1')],
+      production: ProductionWire(
+        sectionAssets: {
+          '30': [sectionAssetJson('a1', 'PRESS-1', 'Press 1')],
+        },
+        sectionDays: {
+          '30': sectionDayJson(
+            '30',
+            shifts: [
+              sectionShiftJson('500', exceptions: const ['no_handover']),
+              sectionShiftJson('501', handover: _submittedHandover),
+            ],
           ),
-        ],
-        totals: {'cartons': 1, 'bags': 2, 'pcs': 200},
-      ),
-      outputDeclarations: {
-        '500': outputDeclarationJson(
-          orgUnitId: '30',
-          shiftInstanceId: '500',
+        },
+        handovers: {_submittedHandover['id'] as String: _submittedHandover},
+        cartonQcMatrix: cartonQcMatrixJson(shifts: [
+          cartonQcShiftGroupJson([cartonQcTileJson('1')]),
+        ]),
+        outputsMine: outputsMineJson(
+          shift: outputShiftJson('500'),
           cartons: [
             outputCartonJson(
               'c1',
@@ -517,8 +482,28 @@ FakeWire _wire() => FakeWire(
               bags: [outputBagJson('b1', cartonId: 'c1'), outputBagJson('b2', cartonId: 'c1')],
             ),
           ],
+          totals: {'cartons': 1, 'bags': 2, 'pcs': 200},
         ),
-      },
+        outputDeclarations: {
+          '500': outputDeclarationJson(
+            orgUnitId: '30',
+            shiftInstanceId: '500',
+            cartons: [
+              outputCartonJson(
+                'c1',
+                scannedBags: 2,
+                bags: [outputBagJson('b1', cartonId: 'c1'), outputBagJson('b2', cartonId: 'c1')],
+              ),
+            ],
+          ),
+        },
+      ),
+      // The output declaration (issue #637): one carton two bags into its
+      // eighteen, so the page draws a progress bar and bag rows rather than the
+      // empty state.
+      // Output (issue #644) reads the signed-in person's own day, so the Account
+      // is linked to an Employee and the page is the populated one, not the picker.
+      selfEmployeeId: '7',
     );
 
 /// The one submitted handover the board's second shift carries (issue #389).

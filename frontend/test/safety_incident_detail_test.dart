@@ -41,61 +41,63 @@ FakeWire _wire({bool safety = false}) => FakeWire(
         'everywhere': false,
         'grants': [scopeGrantJson('11', canWrite: true, safetyAuthority: safety)],
       },
-      safetyIncidents: {
-        '1': [
-          safetyIncidentJson(
-            '801',
-            'SI-HCM-2026-00001',
-            severityLevel: 'first_aid',
-            orgUnitId: '11',
-            orgUnitName: 'Line 1',
-          ),
-          safetyIncidentJson(
-            '802',
-            'SI-HCM-2026-00002',
-            status: 'investigating',
-            severityLevel: 'medical_treatment',
-            orgUnitId: '11',
-            orgUnitName: 'Line 1',
-            events: [
-              safetyIncidentEventJson(
-                '802-e1',
-                kind: 'status',
-                previousValue: 'open',
-                newValue: 'investigating',
-                changedByAccountName: 'Ann Operator',
-              ),
-              safetyIncidentEventJson(
-                '802-e2',
-                kind: 'days',
-                previousValue: 'lostTimeDays=0,restrictedDays=0',
-                newValue: 'lostTimeDays=0,restrictedDays=2',
-                changedByAccountName: 'Sam Safety',
-              ),
-            ],
-          ),
-          safetyIncidentJson(
-            '803',
-            'SI-HCM-2026-00003',
-            status: 'closed',
-            incidentType: 'near_miss',
-            severityLevel: 'near_miss',
-            closedAt: '2026-04-07T09:30:00.000Z',
-            orgUnitId: '11',
-            orgUnitName: 'Line 1',
-            events: [
-              safetyIncidentEventJson(
-                '803-e1',
-                kind: 'closure',
-                previousValue: 'open',
-                newValue: 'closed',
-                note: 'Nobody was hurt; closing.',
-                changedByAccountName: 'Sam Safety',
-              ),
-            ],
-          ),
-        ],
-      },
+      safety: SafetyWire(
+        safetyIncidents: {
+          '1': [
+            safetyIncidentJson(
+              '801',
+              'SI-HCM-2026-00001',
+              severityLevel: 'first_aid',
+              orgUnitId: '11',
+              orgUnitName: 'Line 1',
+            ),
+            safetyIncidentJson(
+              '802',
+              'SI-HCM-2026-00002',
+              status: 'investigating',
+              severityLevel: 'medical_treatment',
+              orgUnitId: '11',
+              orgUnitName: 'Line 1',
+              events: [
+                safetyIncidentEventJson(
+                  '802-e1',
+                  kind: 'status',
+                  previousValue: 'open',
+                  newValue: 'investigating',
+                  changedByAccountName: 'Ann Operator',
+                ),
+                safetyIncidentEventJson(
+                  '802-e2',
+                  kind: 'days',
+                  previousValue: 'lostTimeDays=0,restrictedDays=0',
+                  newValue: 'lostTimeDays=0,restrictedDays=2',
+                  changedByAccountName: 'Sam Safety',
+                ),
+              ],
+            ),
+            safetyIncidentJson(
+              '803',
+              'SI-HCM-2026-00003',
+              status: 'closed',
+              incidentType: 'near_miss',
+              severityLevel: 'near_miss',
+              closedAt: '2026-04-07T09:30:00.000Z',
+              orgUnitId: '11',
+              orgUnitName: 'Line 1',
+              events: [
+                safetyIncidentEventJson(
+                  '803-e1',
+                  kind: 'closure',
+                  previousValue: 'open',
+                  newValue: 'closed',
+                  note: 'Nobody was hurt; closing.',
+                  changedByAccountName: 'Sam Safety',
+                ),
+              ],
+            ),
+          ],
+        },
+      ),
     );
 
 Future<void> _pump(
@@ -187,26 +189,28 @@ void main() {
         'everywhere': false,
         'grants': [scopeGrantJson('11', canWrite: true, safetyAuthority: true)],
       },
-      safetyIncidents: {
-        '1': [
-          safetyIncidentJson(
-            '804',
-            'SI-HCM-2026-00004',
-            severityLevel: 'first_aid',
-            orgUnitId: '11',
-            orgUnitName: 'Line 1',
-            events: [
-              safetyIncidentEventJson(
-                '804-e1',
-                kind: 'classification',
-                previousValue: 'employeeId=none,injuryType=none,bodyPart=none',
-                newValue: 'employeeId=42,injuryType=FRACTURE,bodyPart=LEFT_HAND',
-                changedByAccountName: 'Sam Safety',
-              ),
-            ],
-          ),
-        ],
-      },
+      safety: SafetyWire(
+        safetyIncidents: {
+          '1': [
+            safetyIncidentJson(
+              '804',
+              'SI-HCM-2026-00004',
+              severityLevel: 'first_aid',
+              orgUnitId: '11',
+              orgUnitName: 'Line 1',
+              events: [
+                safetyIncidentEventJson(
+                  '804-e1',
+                  kind: 'classification',
+                  previousValue: 'employeeId=none,injuryType=none,bodyPart=none',
+                  newValue: 'employeeId=42,injuryType=FRACTURE,bodyPart=LEFT_HAND',
+                  changedByAccountName: 'Sam Safety',
+                ),
+              ],
+            ),
+          ],
+        },
+      ),
     );
     await _pump(tester, wire, location: '/safety/incidents/804');
 

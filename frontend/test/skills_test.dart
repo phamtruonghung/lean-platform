@@ -28,10 +28,12 @@ void main() {
   testWidgets('the skill catalogue renders, deactivated rows included, for an administrator',
       (tester) async {
     final wire = FakeWire(
-      skills: [
-        skillJson('30', 'WELD', 'Welding', skillCategory: 'operation'),
-        skillJson('31', 'FIRST-AID', 'First aid', skillCategory: 'safety', isActive: false),
-      ],
+      people: PeopleWire(
+        skills: [
+          skillJson('30', 'WELD', 'Welding', skillCategory: 'operation'),
+          skillJson('31', 'FIRST-AID', 'First aid', skillCategory: 'safety', isActive: false),
+        ],
+      ),
     );
     await openSkills(tester, wire);
 
@@ -43,7 +45,7 @@ void main() {
   });
 
   testWidgets('an administrator can add a skill, and it appears in the list', (tester) async {
-    final wire = FakeWire(skills: [skillJson('30', 'WELD', 'Welding')]);
+    final wire = FakeWire(people: PeopleWire(skills: [skillJson('30', 'WELD', 'Welding')]));
     await openSkills(tester, wire);
 
     await tapIn(tester, find.byKey(SkillsScreen.addKey));
@@ -63,7 +65,7 @@ void main() {
 
   testWidgets('an administrator can correct a skill, sending only the changed field',
       (tester) async {
-    final wire = FakeWire(skills: [skillJson('30', 'WELD', 'Welding')]);
+    final wire = FakeWire(people: PeopleWire(skills: [skillJson('30', 'WELD', 'Welding')]));
     await openSkills(tester, wire);
 
     await tapIn(tester, find.byKey(SkillsScreen.correctKey('30')));
@@ -81,7 +83,7 @@ void main() {
   });
 
   testWidgets('a non-administrator sees the catalogue but no write control', (tester) async {
-    final wire = FakeWire(role: Roles.supervisor, skills: [skillJson('30', 'WELD', 'Welding')]);
+    final wire = FakeWire(role: Roles.supervisor, people: PeopleWire(skills: [skillJson('30', 'WELD', 'Welding')]));
     await openSkills(tester, wire);
 
     expect(find.text('Welding · WELD · operation'), findsOneWidget);
@@ -94,12 +96,14 @@ void main() {
 
   testWidgets('the qualified-employee list sends both orgUnitId and minimumLevel', (tester) async {
     final wire = FakeWire(
-      skills: [skillJson('30', 'WELD', 'Welding')],
+      people: PeopleWire(
+        skills: [skillJson('30', 'WELD', 'Welding')],
+        qualifiedEmployees: [qualifiedEmployeeJson('7', 'E-7', 'Alice Nguyen', proficiencyLevel: 3)],
+      ),
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       orgUnits: {
         null: [orgUnitJson('10', 'Line 1')],
       },
-      qualifiedEmployees: [qualifiedEmployeeJson('7', 'E-7', 'Alice Nguyen', proficiencyLevel: 3)],
     );
     await openSkills(tester, wire);
 
@@ -118,7 +122,9 @@ void main() {
   testWidgets('choosing no Org Unit leaves the search disabled, never firing a request that would 400',
       (tester) async {
     final wire = FakeWire(
-      skills: [skillJson('30', 'WELD', 'Welding')],
+      people: PeopleWire(
+        skills: [skillJson('30', 'WELD', 'Welding')],
+      ),
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       orgUnits: {
         null: [orgUnitJson('10', 'Line 1')],
@@ -143,7 +149,7 @@ void main() {
 
   testWidgets('while its read is in flight it shows the shared skeleton, not a bare spinner',
       (tester) async {
-    final wire = FakeWire(skills: [skillJson('30', 'WELD', 'Welding')])
+    final wire = FakeWire(people: PeopleWire(skills: [skillJson('30', 'WELD', 'Welding')]))
       ..skillsGate = Completer<void>();
     await pumpApp(
       tester,
@@ -165,7 +171,7 @@ void main() {
 
   testWidgets('an empty catalogue offers the shared empty state, and the action that fills it',
       (tester) async {
-    final wire = FakeWire(skills: []);
+    final wire = FakeWire(people: PeopleWire(skills: []));
     await openSkills(tester, wire);
 
     expect(find.byKey(SkillsScreen.emptyKey), findsOneWidget);
@@ -177,7 +183,7 @@ void main() {
 
   testWidgets('a non-administrator gets the empty state without the write affordance',
       (tester) async {
-    final wire = FakeWire(role: Roles.operator, skills: []);
+    final wire = FakeWire(role: Roles.operator, people: PeopleWire(skills: []));
     await openSkills(tester, wire);
 
     expect(find.byKey(SkillsScreen.emptyKey), findsOneWidget);
@@ -188,8 +194,10 @@ void main() {
   testWidgets('a failed read renders the shared failure state, and its retry re-reads',
       (tester) async {
     final wire = FakeWire(
-      skills: [skillJson('30', 'WELD', 'Welding')],
-      skillsStatus: 503,
+      people: PeopleWire(
+        skills: [skillJson('30', 'WELD', 'Welding')],
+        skillsStatus: 503,
+      ),
     );
     await openSkills(tester, wire);
 
@@ -214,10 +222,12 @@ void main() {
     addTearDown(tester.view.reset);
 
     final wire = FakeWire(
-      skills: [
-        skillJson('30', 'WELD', 'Welding'),
-        skillJson('31', 'FIRST-AID', 'First aid', isActive: false),
-      ],
+      people: PeopleWire(
+        skills: [
+          skillJson('30', 'WELD', 'Welding'),
+          skillJson('31', 'FIRST-AID', 'First aid', isActive: false),
+        ],
+      ),
     );
     await openSkills(tester, wire);
 
@@ -247,7 +257,7 @@ void main() {
     tester.view.physicalSize = const Size(1200, 1000);
     addTearDown(tester.view.reset);
 
-    final wire = FakeWire(skills: [skillJson('30', 'WELD', 'Welding')]);
+    final wire = FakeWire(people: PeopleWire(skills: [skillJson('30', 'WELD', 'Welding')]));
     await openSkills(tester, wire);
 
     // 900 minus the page's own 16px insets is 868; the old 760px page could
@@ -272,10 +282,12 @@ void main() {
     tester.view.physicalSize = const Size(1000, 1200);
     addTearDown(tester.view.reset);
 
-    final wire = FakeWire(skills: [
-      skillJson('30', 'WELD', 'Welding', skillCategory: 'fabrication'),
-      skillJson('31', 'FORK', 'Forklift operation', skillCategory: 'logistics'),
-    ]);
+    final wire = FakeWire(people: PeopleWire(
+          skills: [
+        skillJson('30', 'WELD', 'Welding', skillCategory: 'fabrication'),
+        skillJson('31', 'FORK', 'Forklift operation', skillCategory: 'logistics'),
+      ],
+        ),);
     await openSkills(tester, wire);
 
     // Nothing narrowed yet: every row, and no count line to read.

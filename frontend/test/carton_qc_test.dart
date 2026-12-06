@@ -40,14 +40,16 @@ FakeWire _wire({
 }) =>
     FakeWire(
       mePermissions: permissions,
-      cartonQcMatrix: cartonQcMatrixJson(
-        carryOver: carryOver,
-        shifts: shifts ?? [cartonQcShiftGroupJson([cartonQcTileJson('1')])],
+      production: ProductionWire(
+        cartonQcMatrix: cartonQcMatrixJson(
+          carryOver: carryOver,
+          shifts: shifts ?? [cartonQcShiftGroupJson([cartonQcTileJson('1')])],
+        ),
+        cartonQcDetails: {
+          '1': cartonQcDetailJson('1'),
+          '2': cartonQcDetailJson('2', status: 'complete', scannedBags: 18),
+        },
       ),
-      cartonQcDetails: {
-        '1': cartonQcDetailJson('1'),
-        '2': cartonQcDetailJson('2', status: 'complete', scannedBags: 18),
-      },
     );
 
 Future<void> _open(WidgetTester tester, FakeWire wire, {String location = Routes.cartonQc}) => pumpApp(

@@ -58,14 +58,20 @@ FakeWire wireWith({
       role: role,
       orgUnitScope: orgUnitScope,
       sites: sites ?? [siteJson('1', 'HCM', 'Ho Chi Minh')],
-      workOrders: workOrders ?? {'1': []},
-      workOrdersStatus: workOrdersStatus,
-      queue: queue ?? [],
-      queueStatus: queueStatus,
-      actions: actions ?? {'1': []},
-      employeeDetails: employeeDetails ?? const {},
-      employeeDetailStatus: employeeDetailStatus,
-      employeeDetailMessage: employeeDetailMessage,
+      maintenance: MaintenanceWire(
+        workOrders: workOrders ?? {'1': []},
+        workOrdersStatus: workOrdersStatus,
+      ),
+      people: PeopleWire(
+        queue: queue ?? [],
+        queueStatus: queueStatus,
+        employeeDetails: employeeDetails ?? const {},
+        employeeDetailStatus: employeeDetailStatus,
+        employeeDetailMessage: employeeDetailMessage,
+      ),
+      actionsWire: ActionsWire(
+        actions: actions ?? {'1': []},
+      ),
       mePermissions: mePermissions,
     )
       ..myAssessmentAttempts = myAssessmentAttempts ?? []

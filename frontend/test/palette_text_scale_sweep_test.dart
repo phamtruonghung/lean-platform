@@ -160,186 +160,177 @@ List<Map<String, dynamic>> _sweepRoles() => [
 
 FakeWire _wire() => FakeWire(
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
-      permissions: _sweepPermissions(),
-      roles: _sweepRoles(),
+      people: PeopleWire(
+        permissions: _sweepPermissions(),
+        roles: _sweepRoles(),
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeJson('7', 'E-7', 'Alice Nguyen')},
+        jobRoles: [jobRoleJson('20', 'WELD', 'Welder')],
+        costRates: [costRateJson('900')],
+        productCosts: [productCostJson('950')],
+        skills: [skillJson('30', 'WELD', 'Welding')],
+        skillCoverage: {
+          '10': [skillCoverageEntryJson('10', 'Line 1', '30', 'WELD', 'Welding')],
+        },
+        accounts: [accountJson('1', 'admin@b.c', role: Roles.admin)],
+        queue: [pendingJson('7', 'new@b.c', DateTime.now())],
+        attendanceToConfirm: [attendanceToConfirmEntryJson('501')],
+        attendanceSheet: attendanceSheetJson('900', '501'),
+        attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],
+        leaveRequestsMine: [leaveRequestJson('1')],
+        trainingRecords: [trainingRecordJson('1')],
+        employeeWorkedHours: workedHoursSummaryJson(
+          days: [workedHoursDayJson('2026-05-04')],
+          scheduledMinutes: 450,
+          workedMinutes: 450,
+        ),
+      ),
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
       },
-      assets: {
-        '1': [assetJson('1', 'PRESS-1', 'Press 1')],
-      },
-      workOrders: {
-        '1': [workOrderJson('101', 'WO-101', 'Belt is slipping', assigneeName: 'Jane Doe')],
-      },
-      workOrderTasks: {
-        '101': [
-          workOrderTaskJson('t1', 1, 'Isolate the press', status: 'done'),
-          workOrderTaskJson('t2', 2, 'Record vibration',
-              assetMeterId: '5', meterName: 'Vibration', status: 'pending'),
-        ],
-      },
-      workOrderCosts: {
-        '101': workOrderCostJson(
-          labourHours: 3,
-          overtimeHours: 1,
-          labourByActivity: [labourActivityJson('work', 3, overtimeHours: 1)],
-          parts: [workOrderPartJson('p1', quantity: 2, totalCost: 40)],
-          partsCost: 40,
-        ),
-      },
-      parts: [partJson('1', 'PART-1', 'Bearing')],
-      stock: {
-        '1': [stockLevelJson('1', 'PART-1', 'Bearing', 12)],
-      },
-      // The Tier board's own read, with all five pillars, so the golden of "a
-      // board" shows a populated board rather than an empty one.
-      board: {
-        'site': {'id': '1', 'name': 'Ho Chi Minh', 'timezone': 'Asia/Ho_Chi_Minh'},
-        'orgUnit': null,
-        'period': {'type': 'month', 'start': '2026-05-01', 'end': '2026-05-31'},
-        'pillars': [
-          boardPillarJson('S', 'Safety', sortOrder: 1, kpis: const []),
-          boardPillarJson('Q', 'Quality', sortOrder: 2, kpis: const []),
-          boardPillarJson('D', 'Delivery', sortOrder: 3, kpis: [
-            boardKpiJson('MNT_MTBF', 'Mean time between failures',
-                unit: 'hours', status: 'green', value: 42, targetValue: 40),
-            boardKpiJson('MNT_MTTR', 'Mean time to repair',
-                unit: 'hours', status: 'amber', value: 3.4, targetValue: 2.5),
-          ]),
-          boardPillarJson('C', 'Cost', sortOrder: 4, kpis: const []),
-          boardPillarJson('P', 'People', sortOrder: 5, kpis: const []),
-        ],
-      },
-      storeRows: {'1': storeJson('1', 'HCM-STORE', 'Main store')},
-      stores: {
-        '1': [storeJson('1', 'HCM-STORE', 'Main store')],
-      },
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeJson('7', 'E-7', 'Alice Nguyen')},
-      jobRoles: [jobRoleJson('20', 'WELD', 'Welder')],
-      costRates: [costRateJson('900')],
-      productCosts: [productCostJson('950')],
-      skills: [skillJson('30', 'WELD', 'Welding')],
-      jobPlans: [jobPlanJson('1', 'JP-1', 'Monthly check')],
-      meters: {
-        '1': [meterJson('1', 'M-1', 'Hours')],
-      },
-      downtime: {
-        '1': [downtimeJson('1', description: 'Guard loose')],
-      },
-      downtimeReasons: [downtimeReasonJson('1', 'MECH', 'Mechanical')],
-      pmSchedules: {
-        '1': [pmScheduleJson('1', 'PM-1', 'Monthly check')],
-      },
-      skillCoverage: {
-        '10': [skillCoverageEntryJson('10', 'Line 1', '30', 'WELD', 'Welding')],
-      },
-      accounts: [accountJson('1', 'admin@b.c', role: Roles.admin)],
-      queue: [pendingJson('7', 'new@b.c', DateTime.now())],
-      triageRequests: {
-        '1': [requestJson('1', 'REQ-1', 'Motor running hot')],
-      },
-      myRequests: {
-        '1': [requestJson('2', 'REQ-2', 'Guard is loose')],
-      },
-      actions: {
-        '1': [actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose')],
-      },
-      actionDetails: {
-        '501': actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose'),
-      },
-      kpis: [_kpi],
-      kpiTargets: {
-        1: kpiTargetsJson(
-          _kpi,
-          current: [kpiCurrentTargetJson('Daily', 85)],
-          history: [kpiHistoryEntryJson(1, 'Daily', '2026-01-01', 85)],
-        ),
-      },
-      kpiReviewRows: [kpiReviewRowJson(1, 'Overall equipment effectiveness', unit: '%', target: 85)],
-      products: [productJson('40', 'PRD-1', 'Gearbox')],
-      defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
-      customers: [customerJson('60', 'CUST-1', 'Acme Bearings')],
-      suppliers: [supplierJson('50', 'SUP-1', 'Northwind Fasteners')],
-      supplierNcrs: {
-        '1': [supplierNcrJson('80', 'SN-2026-00001', responseDueDate: '2099-01-01')],
-      },
-      nonconformances: {
-        '1': [nonconformanceJson('701', 'NC-2026-00001')],
-      },
-      safetyIncidents: {
-        '1': [safetyIncidentJson('901', 'SI-HCM-2026-00001')],
-      },
-      safetyObservations: {
-        '1': [safetyObservationJson('701')],
-      },
-      injuryTypes: [injuryTypeJson('61', 'FRA', 'Fracture')],
-      bodyParts: [bodyPartJson('71', 'HAND', 'Hand')],
-      complaints: {
-        '1': [customerComplaintJson('70', 'CC-2026-00001', responseDueDate: '2099-01-01')],
-      },
-      capas: {
-        '801': capaJson('801', 'CA-HCM-2026-00001', 'The guard keeps working loose',
-            orgUnitId: '10', orgUnitName: 'Assembly'),
-      },
-      attendanceToConfirm: [attendanceToConfirmEntryJson('501')],
-      attendanceSheet: attendanceSheetJson('900', '501'),
-      attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],
-      leaveRequestsMine: [leaveRequestJson('1')],
-      trainingRecords: [trainingRecordJson('1')],
-      employeeWorkedHours: workedHoursSummaryJson(
-        days: [workedHoursDayJson('2026-05-04')],
-        scheduledMinutes: 450,
-        workedMinutes: 450,
+      maintenance: MaintenanceWire(
+        assets: {
+          '1': [assetJson('1', 'PRESS-1', 'Press 1')],
+        },
+        workOrders: {
+          '1': [workOrderJson('101', 'WO-101', 'Belt is slipping', assigneeName: 'Jane Doe')],
+        },
+        workOrderTasks: {
+          '101': [
+            workOrderTaskJson('t1', 1, 'Isolate the press', status: 'done'),
+            workOrderTaskJson('t2', 2, 'Record vibration',
+                assetMeterId: '5', meterName: 'Vibration', status: 'pending'),
+          ],
+        },
+        workOrderCosts: {
+          '101': workOrderCostJson(
+            labourHours: 3,
+            overtimeHours: 1,
+            labourByActivity: [labourActivityJson('work', 3, overtimeHours: 1)],
+            parts: [workOrderPartJson('p1', quantity: 2, totalCost: 40)],
+            partsCost: 40,
+          ),
+        },
+        parts: [partJson('1', 'PART-1', 'Bearing')],
+        stock: {
+          '1': [stockLevelJson('1', 'PART-1', 'Bearing', 12)],
+        },
+        board: {
+          'site': {'id': '1', 'name': 'Ho Chi Minh', 'timezone': 'Asia/Ho_Chi_Minh'},
+          'orgUnit': null,
+          'period': {'type': 'month', 'start': '2026-05-01', 'end': '2026-05-31'},
+          'pillars': [
+            boardPillarJson('S', 'Safety', sortOrder: 1, kpis: const []),
+            boardPillarJson('Q', 'Quality', sortOrder: 2, kpis: const []),
+            boardPillarJson('D', 'Delivery', sortOrder: 3, kpis: [
+              boardKpiJson('MNT_MTBF', 'Mean time between failures',
+                  unit: 'hours', status: 'green', value: 42, targetValue: 40),
+              boardKpiJson('MNT_MTTR', 'Mean time to repair',
+                  unit: 'hours', status: 'amber', value: 3.4, targetValue: 2.5),
+            ]),
+            boardPillarJson('C', 'Cost', sortOrder: 4, kpis: const []),
+            boardPillarJson('P', 'People', sortOrder: 5, kpis: const []),
+          ],
+        },
+        storeRows: {'1': storeJson('1', 'HCM-STORE', 'Main store')},
+        stores: {
+          '1': [storeJson('1', 'HCM-STORE', 'Main store')],
+        },
+        jobPlans: [jobPlanJson('1', 'JP-1', 'Monthly check')],
+        meters: {
+          '1': [meterJson('1', 'M-1', 'Hours')],
+        },
+        downtime: {
+          '1': [downtimeJson('1', description: 'Guard loose')],
+        },
+        downtimeReasons: [downtimeReasonJson('1', 'MECH', 'Mechanical')],
+        pmSchedules: {
+          '1': [pmScheduleJson('1', 'PM-1', 'Monthly check')],
+        },
+        triageRequests: {
+          '1': [requestJson('1', 'REQ-1', 'Motor running hot')],
+        },
+        myRequests: {
+          '1': [requestJson('2', 'REQ-2', 'Guard is loose')],
+        },
       ),
-      sectionAssets: {
-        '30': [sectionAssetJson('a1', 'PRESS-1', 'Press 1')],
-      },
-      sectionDays: {
-        '30': sectionDayJson(
-          '30',
+      actionsWire: ActionsWire(
+        actions: {
+          '1': [actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose')],
+        },
+        actionDetails: {
+          '501': actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose'),
+        },
+        capas: {
+          '801': capaJson('801', 'CA-HCM-2026-00001', 'The guard keeps working loose',
+              orgUnitId: '10', orgUnitName: 'Assembly'),
+        },
+      ),
+      kpi: KpiWire(
+        kpis: [_kpi],
+        kpiTargets: {
+          1: kpiTargetsJson(
+            _kpi,
+            current: [kpiCurrentTargetJson('Daily', 85)],
+            history: [kpiHistoryEntryJson(1, 'Daily', '2026-01-01', 85)],
+          ),
+        },
+        kpiReviewRows: [kpiReviewRowJson(1, 'Overall equipment effectiveness', unit: '%', target: 85)],
+      ),
+      quality: QualityWire(
+        products: [productJson('40', 'PRD-1', 'Gearbox')],
+        defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
+        customers: [customerJson('60', 'CUST-1', 'Acme Bearings')],
+        suppliers: [supplierJson('50', 'SUP-1', 'Northwind Fasteners')],
+        supplierNcrs: {
+          '1': [supplierNcrJson('80', 'SN-2026-00001', responseDueDate: '2099-01-01')],
+        },
+        nonconformances: {
+          '1': [nonconformanceJson('701', 'NC-2026-00001')],
+        },
+        complaints: {
+          '1': [customerComplaintJson('70', 'CC-2026-00001', responseDueDate: '2099-01-01')],
+        },
+      ),
+      safety: SafetyWire(
+        safetyIncidents: {
+          '1': [safetyIncidentJson('901', 'SI-HCM-2026-00001')],
+        },
+        safetyObservations: {
+          '1': [safetyObservationJson('701')],
+        },
+        injuryTypes: [injuryTypeJson('61', 'FRA', 'Fracture')],
+        bodyParts: [bodyPartJson('71', 'HAND', 'Hand')],
+      ),
+      production: ProductionWire(
+        sectionAssets: {
+          '30': [sectionAssetJson('a1', 'PRESS-1', 'Press 1')],
+        },
+        sectionDays: {
+          '30': sectionDayJson(
+            '30',
+            shifts: [
+              sectionShiftJson('500', exceptions: const ['no_handover']),
+              sectionShiftJson('501', handover: _submittedHandover),
+            ],
+          ),
+        },
+        handovers: {_submittedHandover['id'] as String: _submittedHandover},
+        cartonQcMatrix: cartonQcMatrixJson(
+          carryOver: [cartonQcTileJson('9', productionDate: '2026-06-07')],
           shifts: [
-            sectionShiftJson('500', exceptions: const ['no_handover']),
-            sectionShiftJson('501', handover: _submittedHandover),
+            cartonQcShiftGroupJson([
+              cartonQcTileJson('1'),
+              cartonQcTileJson('2', status: 'complete', scannedBags: 18),
+              cartonQcTileJson('3', status: 'complete', scannedBags: 18, qc: 'pass', hasMeasurement: true),
+              cartonQcTileJson('4', qc: 'fail'),
+            ]),
           ],
         ),
-      },
-      handovers: {_submittedHandover['id'] as String: _submittedHandover},
-      // The output declaration (issue #637): one carton two bags into its
-      // eighteen, so the sweep judges a populated page.
-      // Output (issue #644) reads the signed-in person's own day, so the Account
-      // is linked to an Employee and the page is the populated one, not the picker.
-      selfEmployeeId: '7',
-      // The carton QC check (issue #673): one tile of each colour, the lookup's
-      // own carton, and a carton's detail.
-      cartonQcMatrix: cartonQcMatrixJson(
-        carryOver: [cartonQcTileJson('9', productionDate: '2026-06-07')],
-        shifts: [
-          cartonQcShiftGroupJson([
-            cartonQcTileJson('1'),
-            cartonQcTileJson('2', status: 'complete', scannedBags: 18),
-            cartonQcTileJson('3', status: 'complete', scannedBags: 18, qc: 'pass', hasMeasurement: true),
-            cartonQcTileJson('4', qc: 'fail'),
-          ]),
-        ],
-      ),
-      cartonQcDetails: {'1': cartonQcDetailJson('1')},
-      outputsMine: outputsMineJson(
-        shift: outputShiftJson('500'),
-        cartons: [
-          outputCartonJson(
-            'c1',
-            scannedBags: 2,
-            bags: [outputBagJson('b1', cartonId: 'c1'), outputBagJson('b2', cartonId: 'c1')],
-          ),
-        ],
-        totals: {'cartons': 1, 'bags': 2, 'pcs': 200},
-      ),
-      outputDeclarations: {
-        '500': outputDeclarationJson(
-          orgUnitId: '30',
-          shiftInstanceId: '500',
+        cartonQcDetails: {'1': cartonQcDetailJson('1')},
+        outputsMine: outputsMineJson(
+          shift: outputShiftJson('500'),
           cartons: [
             outputCartonJson(
               'c1',
@@ -347,8 +338,27 @@ FakeWire _wire() => FakeWire(
               bags: [outputBagJson('b1', cartonId: 'c1'), outputBagJson('b2', cartonId: 'c1')],
             ),
           ],
+          totals: {'cartons': 1, 'bags': 2, 'pcs': 200},
         ),
-      },
+        outputDeclarations: {
+          '500': outputDeclarationJson(
+            orgUnitId: '30',
+            shiftInstanceId: '500',
+            cartons: [
+              outputCartonJson(
+                'c1',
+                scannedBags: 2,
+                bags: [outputBagJson('b1', cartonId: 'c1'), outputBagJson('b2', cartonId: 'c1')],
+              ),
+            ],
+          ),
+        },
+      ),
+      // The output declaration (issue #637): one carton two bags into its
+      // eighteen, so the sweep judges a populated page.
+      // Output (issue #644) reads the signed-in person's own day, so the Account
+      // is linked to an Employee and the page is the populated one, not the picker.
+      selfEmployeeId: '7',
     );
 
 /// The one submitted handover the board's second shift carries.
@@ -561,8 +571,10 @@ FakeWire _stateWire(_Screen screen) {
   if (screen.name == 'RolesScreen') {
     return FakeWire(
       mePermissions: const ['ADM_ROLES_DISPLAY'],
-      permissions: _sweepPermissions(),
-      roles: _sweepRoles(),
+      people: PeopleWire(
+        permissions: _sweepPermissions(),
+        roles: _sweepRoles(),
+      ),
     );
   }
   // One Assessment's detail (issue #588, slice 6): an assigned Assessment with

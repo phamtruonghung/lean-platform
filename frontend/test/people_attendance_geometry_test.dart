@@ -81,53 +81,55 @@ FakeWire _wire() => FakeWire(
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      shiftInstances: [
-        shiftInstanceSummaryJson('501', shiftDefinitionName: 'Day shift'),
-        shiftInstanceSummaryJson(
-          '502',
-          shiftDefinitionName: 'Night shift',
-          shiftDefinitionCode: 'NIGHT',
-          hasSheet: true,
-          confirmedAt: '2026-05-04T14:10:00.000Z',
-        ),
-      ],
-      attendanceToConfirm: [
-        attendanceToConfirmEntryJson('501', orgUnitName: 'Assembly', sheetState: 'missing'),
-      ],
-      attendanceSheet: attendanceSheetJson('900', '501'),
-      attendanceRecords: [
-        attendanceRecordJson('1000', '7', 'Alice Nguyen', employeeNo: 'EMP-2026-0007'),
-        attendanceRecordJson(
-          '1001',
-          '8',
-          'Bao Tran',
-          employeeNo: 'EMP-2026-0008',
-          attendanceStatus: 'absent_planned',
-          absenceReasonId: 'HOL',
-          workedMinutes: 0,
-        ),
-      ],
-      employeeWorkedHours: workedHoursSummaryJson(
-        days: [
-          workedHoursDayJson('2026-05-04', workedMinutes: 450),
-          workedHoursDayJson('2026-05-05', workedMinutes: 540, overtimeMinutes: 60),
+      people: PeopleWire(
+        shiftInstances: [
+          shiftInstanceSummaryJson('501', shiftDefinitionName: 'Day shift'),
+          shiftInstanceSummaryJson(
+            '502',
+            shiftDefinitionName: 'Night shift',
+            shiftDefinitionCode: 'NIGHT',
+            hasSheet: true,
+            confirmedAt: '2026-05-04T14:10:00.000Z',
+          ),
         ],
-        scheduledMinutes: 900,
-        workedMinutes: 990,
-        overtimeMinutes: 60,
-      ),
-      leaveRequestsMine: [
-        leaveRequestJson('1', canDecide: true, canCancel: false),
-        leaveRequestJson(
-          '2',
-          employeeName: 'Grace Hopper',
-          leaveTypeName: 'Unpaid leave',
-          status: 'pending',
-          canDecide: true,
-          canCancel: true,
-          note: 'Family trip',
+        attendanceToConfirm: [
+          attendanceToConfirmEntryJson('501', orgUnitName: 'Assembly', sheetState: 'missing'),
+        ],
+        attendanceSheet: attendanceSheetJson('900', '501'),
+        attendanceRecords: [
+          attendanceRecordJson('1000', '7', 'Alice Nguyen', employeeNo: 'EMP-2026-0007'),
+          attendanceRecordJson(
+            '1001',
+            '8',
+            'Bao Tran',
+            employeeNo: 'EMP-2026-0008',
+            attendanceStatus: 'absent_planned',
+            absenceReasonId: 'HOL',
+            workedMinutes: 0,
+          ),
+        ],
+        employeeWorkedHours: workedHoursSummaryJson(
+          days: [
+            workedHoursDayJson('2026-05-04', workedMinutes: 450),
+            workedHoursDayJson('2026-05-05', workedMinutes: 540, overtimeMinutes: 60),
+          ],
+          scheduledMinutes: 900,
+          workedMinutes: 990,
+          overtimeMinutes: 60,
         ),
-      ],
+        leaveRequestsMine: [
+          leaveRequestJson('1', canDecide: true, canCancel: false),
+          leaveRequestJson(
+            '2',
+            employeeName: 'Grace Hopper',
+            leaveTypeName: 'Unpaid leave',
+            status: 'pending',
+            canDecide: true,
+            canCancel: true,
+            note: 'Family trip',
+          ),
+        ],
+      ),
     )..mySignature = Uint8List.fromList(_png);
 
 /// Pumps one address at a stated window and text scale — the two variables every
@@ -305,8 +307,10 @@ void main() {
 
     testWidgets('an unopened sheet says so through the shared empty state', (tester) async {
       final empty = FakeWire(
-        attendanceSheet: attendanceSheetJson('900', '501'),
-        attendanceRecords: const [],
+        people: PeopleWire(
+          attendanceSheet: attendanceSheetJson('900', '501'),
+          attendanceRecords: const [],
+        ),
       );
       await _pumpAt(tester, location: _sheet, width: 1280, wire: empty);
       expect(tester.takeException(), isNull, reason: 'the sheet with nobody on it');
@@ -318,7 +322,7 @@ void main() {
     testWidgets('a failed read offers the shared retry, not a bare sentence', (tester) async {
       // Its own pump: a second `pumpApp` on the same address would reuse the
       // Screen's Bloc and never issue the read this case is about.
-      await _pumpAt(tester, location: _sheet, width: 1280, wire: FakeWire(attendanceSheetStatus: 500));
+      await _pumpAt(tester, location: _sheet, width: 1280, wire: FakeWire(people: PeopleWire(attendanceSheetStatus: 500)));
       expect(tester.takeException(), isNull, reason: 'the sheet after a failed read');
       expect(find.byKey(AttendanceSheetScreen.failedKey), findsOneWidget);
       expect(find.byKey(AttendanceSheetScreen.retryKey), findsOneWidget);
@@ -499,7 +503,9 @@ void main() {
         orgUnits: {
           null: [orgUnitJson('10', 'Assembly')],
         },
-        shiftInstancesStatus: 500,
+        people: PeopleWire(
+          shiftInstancesStatus: 500,
+        ),
       ));
       await openShifts(tester);
       expect(tester.takeException(), isNull, reason: 'the picker after a failed read');

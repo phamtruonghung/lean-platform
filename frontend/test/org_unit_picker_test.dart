@@ -12,14 +12,16 @@ import 'package:lean_platform/platform/destinations.dart';
 import 'package:lean_platform/platform/locale_cubit.dart';
 
 import 'approval_queue_test.dart' show openApprovals;
-import 'harness.dart' show FakeWire, orgUnitJson, pendingJson, siteJson, tapIn;
+import 'harness.dart' show FakeWire, PeopleWire, PeopleWireMembers, orgUnitJson, pendingJson, siteJson, tapIn;
 import 'admission_test.dart' show chooseRole;
 
 final DateTime _twoDaysAgo = DateTime.now().subtract(const Duration(days: 2, hours: 1));
 
 /// One Site, an Area with two Lines beneath it, and one Account waiting.
 FakeWire _plant() => FakeWire(
-      queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
+      people: PeopleWire(
+        queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
+      ),
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly', unitType: 'area')],
@@ -76,7 +78,9 @@ void main() {
     // has never seen a row for. Nothing may be discarded, and nothing may be
     // nested under the other.
     final wire = FakeWire(
-      queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
+      people: PeopleWire(
+        queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
+      ),
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       orgUnits: {
         null: [
@@ -147,7 +151,9 @@ void main() {
   testWidgets('the Granted list says where each Org Unit sits, so two of the same name differ',
       (tester) async {
     final wire = FakeWire(
-      queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
+      people: PeopleWire(
+        queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
+      ),
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       orgUnits: {
         null: [
@@ -172,7 +178,9 @@ void main() {
   testWidgets('the Site being browsed can be changed, and one Approval spans Sites',
       (tester) async {
     final wire = FakeWire(
-      queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
+      people: PeopleWire(
+        queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
+      ),
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh'), siteJson('2', 'HAN', 'Ha Noi')],
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly', unitType: 'area')],

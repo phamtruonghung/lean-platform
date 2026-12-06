@@ -72,22 +72,24 @@ FakeWire _wire({required bool drafted}) {
   );
   return FakeWire(
     sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
-    sectionAssets: {
-      _section: [
-        sectionAssetJson('a1', 'PRESS-1', 'Press 1'),
-        sectionAssetJson('a2', 'PRESS-2', 'Press 2'),
-      ],
-    },
-    sectionDays: {
-      _section: sectionDayJson(
-        _section,
-        shifts: [
-          sectionShiftJson('400', exceptions: const ['no_handover'], late: true),
-          sectionShiftJson('500', handover: handover, acknowledgementLatencyMinutes: 45),
+    production: ProductionWire(
+      sectionAssets: {
+        _section: [
+          sectionAssetJson('a1', 'PRESS-1', 'Press 1'),
+          sectionAssetJson('a2', 'PRESS-2', 'Press 2'),
         ],
-      ),
-    },
-    handovers: {handover['id'] as String: handover},
+      },
+      sectionDays: {
+        _section: sectionDayJson(
+          _section,
+          shifts: [
+            sectionShiftJson('400', exceptions: const ['no_handover'], late: true),
+            sectionShiftJson('500', handover: handover, acknowledgementLatencyMinutes: 45),
+          ],
+        ),
+      },
+      handovers: {handover['id'] as String: handover},
+    ),
   );
 }
 

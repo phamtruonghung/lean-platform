@@ -73,9 +73,11 @@ FakeWire _workOrderWire(
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
       },
-      assets: {'1': []},
-      workOrders: workOrders,
-      workOrderTasks: workOrderTasks,
+      maintenance: MaintenanceWire(
+        assets: {'1': []},
+        workOrders: workOrders,
+        workOrderTasks: workOrderTasks,
+      ),
     );
 
 /// The Wire behind a Request's own list (`/my-requests`) — the operator the
@@ -91,8 +93,10 @@ FakeWire _requestWire(List<Map<String, dynamic>> myRequests) => FakeWire(
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      assets: {'1': []},
-      myRequests: {'1': myRequests},
+      maintenance: MaintenanceWire(
+        assets: {'1': []},
+        myRequests: {'1': myRequests},
+      ),
     );
 
 /// The Wire behind the Downtime log — the supervisor holding a write Grant at
@@ -107,10 +111,12 @@ FakeWire _downtimeWire(List<Map<String, dynamic>> downtime) => FakeWire(
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      assets: {
-        '1': [assetJson('7', 'PRESS-1', 'Press 1')],
-      },
-      downtime: {'1': downtime},
+      maintenance: MaintenanceWire(
+        assets: {
+          '1': [assetJson('7', 'PRESS-1', 'Press 1')],
+        },
+        downtime: {'1': downtime},
+      ),
     );
 
 /// The tone a given row's own Status chip was painted with, read off the

@@ -38,19 +38,23 @@ FakeWire _wire({bool canCancelCartons = true}) {
   return FakeWire(
     sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
     selfEmployeeId: '7',
-    employees: [employeeJson('7', 'E007', 'Nguyễn Văn An')],
-    sectionDays: {
-      _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
-    },
-    outputsMine: outputsMineJson(
-      shift: outputShiftJson(_shift),
-      cartons: _cartons(),
-      totals: {'cartons': 2, 'bags': 30, 'pcs': 3000},
-      canCancelCartons: canCancelCartons,
+    people: PeopleWire(
+      employees: [employeeJson('7', 'E007', 'Nguyễn Văn An')],
     ),
-    outputDeclarations: {
-      _shift: outputDeclarationJson(orgUnitId: _section, shiftInstanceId: _shift, cartons: _cartons()),
-    },
+    production: ProductionWire(
+      sectionDays: {
+        _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
+      },
+      outputsMine: outputsMineJson(
+        shift: outputShiftJson(_shift),
+        cartons: _cartons(),
+        totals: {'cartons': 2, 'bags': 30, 'pcs': 3000},
+        canCancelCartons: canCancelCartons,
+      ),
+      outputDeclarations: {
+        _shift: outputDeclarationJson(orgUnitId: _section, shiftInstanceId: _shift, cartons: _cartons()),
+      },
+    ),
   );
 }
 

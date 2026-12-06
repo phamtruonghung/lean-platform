@@ -54,15 +54,17 @@ FakeWire wireWith({
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      assets: assets ?? {'1': []},
-      downtime: downtime,
-      downtimeReasons: downtimeReasons,
-      downtimeStatus: downtimeStatus,
-      downtimeReasonsStatus: downtimeReasonsStatus,
-      createDowntimeStatus: createDowntimeStatus,
-      createDowntimeMessage: createDowntimeMessage,
-      closeDowntimeStatus: closeDowntimeStatus,
-      classifyDowntimeStatus: classifyDowntimeStatus,
+      maintenance: MaintenanceWire(
+        assets: assets ?? {'1': []},
+        downtime: downtime,
+        downtimeReasons: downtimeReasons,
+        downtimeStatus: downtimeStatus,
+        downtimeReasonsStatus: downtimeReasonsStatus,
+        createDowntimeStatus: createDowntimeStatus,
+        createDowntimeMessage: createDowntimeMessage,
+        closeDowntimeStatus: closeDowntimeStatus,
+        classifyDowntimeStatus: classifyDowntimeStatus,
+      ),
     );
 
 /// A supervisor holding a write Grant at Org Unit 10 — the caller every action

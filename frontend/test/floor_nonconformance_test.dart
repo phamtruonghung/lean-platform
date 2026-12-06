@@ -23,15 +23,19 @@ import 'harness.dart';
 /// work list — an operator recording a Non-conformance is not doing so because
 /// a job is open.
 FakeWire _wire() => FakeWire(
-      floorWorkOrders: const [],
-      products: [
-        productJson('40', 'PRD-1', 'Gearbox'),
-        productJson('41', 'PRD-2', 'Bearing'),
-      ],
-      defectCodes: [
-        defectCodeJson('50', 'DIM-OOT', 'Out of tolerance', defaultSeverity: 'major'),
-        defectCodeJson('51', 'SCR', 'Scratch', defaultSeverity: 'minor'),
-      ],
+      maintenance: MaintenanceWire(
+        floorWorkOrders: const [],
+      ),
+      quality: QualityWire(
+        products: [
+          productJson('40', 'PRD-1', 'Gearbox'),
+          productJson('41', 'PRD-2', 'Bearing'),
+        ],
+        defectCodes: [
+          defectCodeJson('50', 'DIM-OOT', 'Out of tolerance', defaultSeverity: 'major'),
+          defectCodeJson('51', 'SCR', 'Scratch', defaultSeverity: 'minor'),
+        ],
+      ),
     );
 
 /// Fills the form in the way an operator at the machine does: choose the
@@ -421,9 +425,13 @@ void main() {
     // The record flow is an addition, not a replacement: opening it and
     // dismissing it leaves the surface exactly as it was.
     final wire = FakeWire(
-      floorWorkOrders: [workOrderJson('101', 'WO-1', 'Replace the drive belt')],
-      products: [productJson('40', 'PRD-1', 'Gearbox')],
-      defectCodes: [defectCodeJson('50', 'DIM-OOT', 'Out of tolerance')],
+      maintenance: MaintenanceWire(
+        floorWorkOrders: [workOrderJson('101', 'WO-1', 'Replace the drive belt')],
+      ),
+      quality: QualityWire(
+        products: [productJson('40', 'PRD-1', 'Gearbox')],
+        defectCodes: [defectCodeJson('50', 'DIM-OOT', 'Out of tolerance')],
+      ),
     );
 
     await pumpApp(

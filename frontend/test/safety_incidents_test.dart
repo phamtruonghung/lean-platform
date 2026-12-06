@@ -38,37 +38,43 @@ FakeWire _wire({bool safety = true}) => FakeWire(
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
       },
-      assets: {
-        '1': [assetJson('1', 'PRESS-1', 'Press 1', orgUnitId: '11', orgUnitName: 'Line 1')],
-      },
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      safetyIncidents: {
-        '1': [
-          safetyIncidentJson(
-            '901',
-            'SI-HCM-2026-00001',
-            incidentType: 'injury',
-            severityLevel: 'medical_treatment',
-            isRecordable: true,
-            orgUnitId: '11',
-            orgUnitName: 'Line 1',
-            productionDate: '2026-04-06',
-            shiftCode: 'DAY',
-            shiftName: 'Day shift',
-            description: 'Caught a hand at the press.',
-          ),
-          safetyIncidentJson(
-            '902',
-            'SI-HCM-2026-00002',
-            incidentType: 'near_miss',
-            severityLevel: 'near_miss',
-            isRecordable: false,
-            orgUnitId: '10',
-            orgUnitName: 'Assembly',
-            description: 'A pallet nearly fell from a rack.',
-          ),
-        ],
-      },
+      maintenance: MaintenanceWire(
+        assets: {
+          '1': [assetJson('1', 'PRESS-1', 'Press 1', orgUnitId: '11', orgUnitName: 'Line 1')],
+        },
+      ),
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+      ),
+      safety: SafetyWire(
+        safetyIncidents: {
+          '1': [
+            safetyIncidentJson(
+              '901',
+              'SI-HCM-2026-00001',
+              incidentType: 'injury',
+              severityLevel: 'medical_treatment',
+              isRecordable: true,
+              orgUnitId: '11',
+              orgUnitName: 'Line 1',
+              productionDate: '2026-04-06',
+              shiftCode: 'DAY',
+              shiftName: 'Day shift',
+              description: 'Caught a hand at the press.',
+            ),
+            safetyIncidentJson(
+              '902',
+              'SI-HCM-2026-00002',
+              incidentType: 'near_miss',
+              severityLevel: 'near_miss',
+              isRecordable: false,
+              orgUnitId: '10',
+              orgUnitName: 'Assembly',
+              description: 'A pallet nearly fell from a rack.',
+            ),
+          ],
+        },
+      ),
     );
 
 Future<void> _pump(

@@ -56,15 +56,17 @@ FakeWire wireWith({
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      assets: assets ?? {'1': []},
-      triageRequests: requests,
-      myRequests: myRequests,
-      requestsStatus: requestsStatus,
-      myRequestsStatus: myRequestsStatus,
-      createRequestStatus: createRequestStatus,
-      acceptRequestStatus: acceptRequestStatus,
-      declineRequestStatus: declineRequestStatus,
-      duplicateRequestStatus: duplicateRequestStatus,
+      maintenance: MaintenanceWire(
+        assets: assets ?? {'1': []},
+        triageRequests: requests,
+        myRequests: myRequests,
+        requestsStatus: requestsStatus,
+        myRequestsStatus: myRequestsStatus,
+        createRequestStatus: createRequestStatus,
+        acceptRequestStatus: acceptRequestStatus,
+        declineRequestStatus: declineRequestStatus,
+        duplicateRequestStatus: duplicateRequestStatus,
+      ),
     );
 
 void main() {

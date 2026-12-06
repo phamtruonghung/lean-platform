@@ -79,15 +79,17 @@ FakeWire wireWith({
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
       },
-      assets: assets ?? {'1': []},
-      workOrders: workOrders,
-      workOrdersStatus: workOrdersStatus,
-      createWorkOrderStatus: createWorkOrderStatus,
-      assigneeCandidates: assigneeCandidates ?? [],
-      assignWorkOrderStatus: assignWorkOrderStatus,
-      startWorkOrderStatus: startWorkOrderStatus,
-      completeWorkOrderStatus: completeWorkOrderStatus,
-      cancelWorkOrderStatus: cancelWorkOrderStatus,
+      maintenance: MaintenanceWire(
+        assets: assets ?? {'1': []},
+        workOrders: workOrders,
+        workOrdersStatus: workOrdersStatus,
+        createWorkOrderStatus: createWorkOrderStatus,
+        assigneeCandidates: assigneeCandidates ?? [],
+        assignWorkOrderStatus: assignWorkOrderStatus,
+        startWorkOrderStatus: startWorkOrderStatus,
+        completeWorkOrderStatus: completeWorkOrderStatus,
+        cancelWorkOrderStatus: cancelWorkOrderStatus,
+      ),
     );
 
 void main() {

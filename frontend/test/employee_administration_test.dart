@@ -27,7 +27,7 @@ Future<void> openDirectory(WidgetTester tester, FakeWire wire, {String location 
 void main() {
   testWidgets('an administrator can add an Employee, and the new row appears in the list',
       (tester) async {
-    final wire = FakeWire(employees: [employeeJson('7', 'E-7', 'Alice Nguyen')]);
+    final wire = FakeWire(people: PeopleWire(employees: [employeeJson('7', 'E-7', 'Alice Nguyen')]));
     await openDirectory(tester, wire);
 
     await tapIn(tester, find.byKey(DirectoryScreen.addKey));
@@ -52,9 +52,11 @@ void main() {
   testWidgets('a duplicate employeeNo on add surfaces the API message on the form, not swallowed',
       (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      createEmployeeStatus: 409,
-      createEmployeeMessage: 'an Employee with this employee_no already exists',
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        createEmployeeStatus: 409,
+        createEmployeeMessage: 'an Employee with this employee_no already exists',
+      ),
     );
     await openDirectory(tester, wire);
 
@@ -72,9 +74,11 @@ void main() {
   testWidgets('a duplicate workEmail on add surfaces the API message on the form, not swallowed',
       (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      createEmployeeStatus: 409,
-      createEmployeeMessage: 'an Employee with this work_email already exists',
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        createEmployeeStatus: 409,
+        createEmployeeMessage: 'an Employee with this work_email already exists',
+      ),
     );
     await openDirectory(tester, wire);
 
@@ -92,8 +96,10 @@ void main() {
   testWidgets('a non-administrator sees none of the five write controls', (tester) async {
     final wire = FakeWire(
       role: Roles.supervisor,
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+      ),
     );
     await openDirectory(tester, wire);
 
@@ -111,8 +117,10 @@ void main() {
       'correcting sends a PATCH carrying only the changed field, and the corrected '
       'record shows', (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -135,10 +143,12 @@ void main() {
   testWidgets('a duplicate employeeNo on correction surfaces the API message on the form',
       (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
-      updateEmployeeStatus: 409,
-      updateEmployeeMessage: 'an Employee with this employee_no already exists',
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+        updateEmployeeStatus: 409,
+        updateEmployeeMessage: 'an Employee with this employee_no already exists',
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -155,10 +165,12 @@ void main() {
   testWidgets('a duplicate workEmail on correction surfaces the API message on the form',
       (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
-      updateEmployeeStatus: 409,
-      updateEmployeeMessage: 'an Employee with this work_email already exists',
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+        updateEmployeeStatus: 409,
+        updateEmployeeMessage: 'an Employee with this work_email already exists',
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -174,8 +186,10 @@ void main() {
   testWidgets('departure sends its own request with the date, and the record reads as Departed',
       (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -211,9 +225,11 @@ void main() {
       'departing an Employee with a linked Account warns, names the Account, and does not '
       'deactivate it silently', (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
-      employeeLinkedAccounts: {'7': linkedAccountJson('50', 'alice@b.c')},
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+        employeeLinkedAccounts: {'7': linkedAccountJson('50', 'alice@b.c')},
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -239,9 +255,11 @@ void main() {
   testWidgets('choosing "Not now" on the linked-Account warning closes without deactivating',
       (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
-      employeeLinkedAccounts: {'7': linkedAccountJson('50', 'alice@b.c')},
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+        employeeLinkedAccounts: {'7': linkedAccountJson('50', 'alice@b.c')},
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -259,10 +277,12 @@ void main() {
   testWidgets('a terminatedOn before hiredOn surfaces the API\'s 400 on the departure form',
       (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
-      departEmployeeStatus: 400,
-      departEmployeeMessage: 'terminatedOn cannot be before hiredOn',
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+        departEmployeeStatus: 400,
+        departEmployeeMessage: 'terminatedOn cannot be before hiredOn',
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -286,8 +306,10 @@ void main() {
       'the departure date field opens a date picker on tap, and picking a date fills it '
       'displayed as YYYY-MM-DD', (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -310,8 +332,10 @@ void main() {
 
   testWidgets('the departure date field cannot be filled by typing', (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -331,8 +355,10 @@ void main() {
       'clearing a picked departure date returns it to empty, and the request omits '
       'terminatedOn exactly as a never-picked one does', (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -359,8 +385,10 @@ void main() {
   testWidgets('reinstatement sends its own request, with no body, and the record reads as active',
       (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('8', 'E-8', 'Bao Tran', isActive: false)],
-      employeeDetails: {'8': employeeDetailJson('8', 'E-8', 'Bao Tran', isActive: false)},
+      people: PeopleWire(
+        employees: [employeeJson('8', 'E-8', 'Bao Tran', isActive: false)],
+        employeeDetails: {'8': employeeDetailJson('8', 'E-8', 'Bao Tran', isActive: false)},
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.includeDepartedKey));

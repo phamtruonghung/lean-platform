@@ -10,7 +10,7 @@ import 'package:lean_platform/platform/change_password_dialog.dart';
 import 'package:lean_platform/platform/router.dart';
 import 'package:lean_platform/platform/shell.dart';
 
-import 'harness.dart' show FakeAuthGateway, FakeWire, accountJson, pumpApp, tapIn;
+import 'harness.dart' show FakeAuthGateway, FakeWire, PeopleWire, PeopleWireMembers, accountJson, pumpApp, tapIn;
 
 Future<FakeAuthGateway> _open(WidgetTester tester, FakeWire wire) async {
   tester.view.devicePixelRatio = 1.0;
@@ -21,10 +21,12 @@ Future<FakeAuthGateway> _open(WidgetTester tester, FakeWire wire) async {
   return gateway;
 }
 
-FakeWire _wire() => FakeWire(accounts: [
-      accountJson('1', 'me@b.c', role: 'admin'),
-      accountJson('7', 'other@b.c'),
-    ]);
+FakeWire _wire() => FakeWire(people: PeopleWire(
+          accounts: [
+        accountJson('1', 'me@b.c', role: 'admin'),
+        accountJson('7', 'other@b.c'),
+      ],
+        ),);
 
 /// Opens one row's overflow menu: the reset control lives in it since the
 /// actions column stopped being an always-open row of four controls.

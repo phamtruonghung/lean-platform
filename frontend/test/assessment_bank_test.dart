@@ -59,13 +59,15 @@ FakeWire _wire({
       mePermissions: permissions,
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       orgUnitSearchResults: [orgUnitJson(_braiding, 'Braiding')],
-      assessmentQuestions: questions ?? _bank(),
-      assessmentRevealKey: revealKey,
-      assessmentBulkStatus: bulkStatus,
-      assessmentBulkMessage: bulkMessage,
-      assessmentBulkLine: bulkLine,
-      createAssessmentQuestionStatus: createStatus,
-      createAssessmentQuestionMessage: createMessage,
+      people: PeopleWire(
+        assessmentQuestions: questions ?? _bank(),
+        assessmentRevealKey: revealKey,
+        assessmentBulkStatus: bulkStatus,
+        assessmentBulkMessage: bulkMessage,
+        assessmentBulkLine: bulkLine,
+        createAssessmentQuestionStatus: createStatus,
+        createAssessmentQuestionMessage: createMessage,
+      ),
     );
 
 /// A window tall enough that the whole page is built: a `ListView` builds only

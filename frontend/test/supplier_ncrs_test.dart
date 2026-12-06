@@ -36,65 +36,67 @@ FakeWire _wire() => FakeWire(
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Goods In', parentId: '10', unitType: 'line')],
       },
-      suppliers: [
-        supplierJson('50', 'SUP-1', 'Northwind Fasteners'),
-        supplierJson('51', 'SUP-2', 'Baltic Steels'),
-      ],
-      products: [productJson('40', 'PRD-1', 'Gearbox')],
-      defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
-      nonconformances: {
-        '1': [
-          nonconformanceJson(
-            '950',
-            'NC-HCM-2026-00050',
-            orgUnitId: '10',
-            orgUnitName: 'Assembly',
-            detectionPoint: 'incoming',
-          ),
+      quality: QualityWire(
+        suppliers: [
+          supplierJson('50', 'SUP-1', 'Northwind Fasteners'),
+          supplierJson('51', 'SUP-2', 'Baltic Steels'),
         ],
-      },
-      supplierNcrs: {
-        '1': [
-          supplierNcrJson(
-            '80',
-            'SN-2026-00001',
-            orgUnitId: '10',
-            incomingLotRef: 'LOT-4771',
-            responseDueDate: '2020-06-01',
-            isOverdue: true,
-            daysOverdue: 12,
-            disposition: 'scrap',
-            costRecovered: 250,
-            nonconformance: supplierNcrNonconformanceJson('950', 'NC-HCM-2026-00050'),
-          ),
-          supplierNcrJson(
-            '81',
-            'SN-2026-00002',
-            orgUnitId: '11',
-            orgUnitName: 'Goods In',
-            responseDueDate: '2099-01-01',
-            // Neither a Product nor a Defect code: the lot is what the
-            // inspector had in front of them, and the record-NC road has to ask
-            // for both.
-            productId: null,
-            productCode: null,
-            productName: null,
-            defectCodeId: null,
-            defectCodeCode: null,
-            defectCodeName: null,
-          ),
-          supplierNcrJson(
-            '82',
-            'SN-2026-00003',
-            orgUnitId: '10',
-            productId: null,
-            productCode: null,
-            productName: null,
-            status: 'closed',
-            closedAt: '2026-04-10T09:00:00Z',
-          ),
-        ],
-      },
+        products: [productJson('40', 'PRD-1', 'Gearbox')],
+        defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
+        nonconformances: {
+          '1': [
+            nonconformanceJson(
+              '950',
+              'NC-HCM-2026-00050',
+              orgUnitId: '10',
+              orgUnitName: 'Assembly',
+              detectionPoint: 'incoming',
+            ),
+          ],
+        },
+        supplierNcrs: {
+          '1': [
+            supplierNcrJson(
+              '80',
+              'SN-2026-00001',
+              orgUnitId: '10',
+              incomingLotRef: 'LOT-4771',
+              responseDueDate: '2020-06-01',
+              isOverdue: true,
+              daysOverdue: 12,
+              disposition: 'scrap',
+              costRecovered: 250,
+              nonconformance: supplierNcrNonconformanceJson('950', 'NC-HCM-2026-00050'),
+            ),
+            supplierNcrJson(
+              '81',
+              'SN-2026-00002',
+              orgUnitId: '11',
+              orgUnitName: 'Goods In',
+              responseDueDate: '2099-01-01',
+              // Neither a Product nor a Defect code: the lot is what the
+              // inspector had in front of them, and the record-NC road has to ask
+              // for both.
+              productId: null,
+              productCode: null,
+              productName: null,
+              defectCodeId: null,
+              defectCodeCode: null,
+              defectCodeName: null,
+            ),
+            supplierNcrJson(
+              '82',
+              'SN-2026-00003',
+              orgUnitId: '10',
+              productId: null,
+              productCode: null,
+              productName: null,
+              status: 'closed',
+              closedAt: '2026-04-10T09:00:00Z',
+            ),
+          ],
+        },
+      ),
     );
 
 Future<void> _pump(

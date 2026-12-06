@@ -51,17 +51,19 @@ FakeWire _wire({Map<String, dynamic> Function()? handover}) {
   final live = handover?.call();
   return FakeWire(
     sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
-    sectionAssets: {
-      _section: [
-        sectionAssetJson('a1', 'PRESS-1', 'Press 1'),
-        sectionAssetJson('a2', 'PRESS-2', 'Press 2'),
-      ],
-    },
-    sectionAbnormalAssets: {_section: _flagged()},
-    sectionDays: {
-      _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift, handover: live)]),
-    },
-    handovers: {if (handover != null) live!['id'] as String: handover()},
+    production: ProductionWire(
+      sectionAssets: {
+        _section: [
+          sectionAssetJson('a1', 'PRESS-1', 'Press 1'),
+          sectionAssetJson('a2', 'PRESS-2', 'Press 2'),
+        ],
+      },
+      sectionAbnormalAssets: {_section: _flagged()},
+      sectionDays: {
+        _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift, handover: live)]),
+      },
+      handovers: {if (handover != null) live!['id'] as String: handover()},
+    ),
   );
 }
 
@@ -294,50 +296,52 @@ void main() {
     FakeWire boardWire({Map<String?, List<Map<String, dynamic>>>? orgUnits}) => FakeWire(
           sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
           orgUnits: orgUnits,
-          sectionDays: {
-            _section: sectionDayJson(_section, shifts: [
-              sectionShiftJson('s1', exceptions: ['no_handover']),
-              sectionShiftJson(
-                's2',
-                handover: shiftHandoverJson(
-                  'h2',
-                  orgUnitId: _section,
-                  shiftInstanceId: 's2',
-                  status: 'submitted',
-                  late: true,
-                  authorDisplayName: 'Lan Tran',
-                ),
-                late: true,
-                exceptions: ['unacknowledged'],
-              ),
-              sectionShiftJson(
-                's3',
-                handover: shiftHandoverJson('h3', orgUnitId: _section, shiftInstanceId: 's3', status: 'acknowledged'),
-                late: false,
-                acknowledgementLatencyMinutes: 512.5,
-              ),
-            ]),
-          },
-          handovers: {
-            'h2': shiftHandoverJson(
-              'h2',
-              orgUnitId: _section,
-              shiftInstanceId: 's2',
-              status: 'submitted',
-              late: true,
-              authorDisplayName: 'Lan Tran',
-              changePoints: {
-                'man': [
-                  changePointJson(
-                    'cp1',
-                    dimension: 'man',
-                    description: 'New operator on PRESS-1',
-                    watchNote: 'First-off check on the first three coils',
+          production: ProductionWire(
+            sectionDays: {
+              _section: sectionDayJson(_section, shifts: [
+                sectionShiftJson('s1', exceptions: ['no_handover']),
+                sectionShiftJson(
+                  's2',
+                  handover: shiftHandoverJson(
+                    'h2',
+                    orgUnitId: _section,
+                    shiftInstanceId: 's2',
+                    status: 'submitted',
+                    late: true,
+                    authorDisplayName: 'Lan Tran',
                   ),
-                ],
-              },
-            ),
-          },
+                  late: true,
+                  exceptions: ['unacknowledged'],
+                ),
+                sectionShiftJson(
+                  's3',
+                  handover: shiftHandoverJson('h3', orgUnitId: _section, shiftInstanceId: 's3', status: 'acknowledged'),
+                  late: false,
+                  acknowledgementLatencyMinutes: 512.5,
+                ),
+              ]),
+            },
+            handovers: {
+              'h2': shiftHandoverJson(
+                'h2',
+                orgUnitId: _section,
+                shiftInstanceId: 's2',
+                status: 'submitted',
+                late: true,
+                authorDisplayName: 'Lan Tran',
+                changePoints: {
+                  'man': [
+                    changePointJson(
+                      'cp1',
+                      dimension: 'man',
+                      description: 'New operator on PRESS-1',
+                      watchNote: 'First-off check on the first three coils',
+                    ),
+                  ],
+                },
+              ),
+            },
+          ),
         );
 
     testWidgets('renders no handover recorded, the late flag and the acknowledgement latency', (tester) async {

@@ -30,8 +30,10 @@ FakeWire _wire(
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      trainingRecords: records,
-      trainingStatus: trainingStatus,
+      people: PeopleWire(
+        trainingRecords: records,
+        trainingStatus: trainingStatus,
+      ),
     );
 
 Future<void> _open(WidgetTester tester, FakeWire wire, String location, {http.Client? client}) {

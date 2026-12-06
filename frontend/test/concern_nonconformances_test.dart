@@ -82,35 +82,39 @@ FakeWire _wire({
     FakeWire(
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       orgUnits: {null: [orgUnitJson('11', 'Line 1')]},
-      products: [productJson('40', 'PRD-1', 'Gearbox')],
-      defectCodes: [
-        defectCodeJson('41', 'DIM-OOT', 'Out of tolerance', defaultSeverity: 'minor'),
-        defectCodeJson('42', 'CRA-01', 'Cracked casting', defaultSeverity: 'major'),
-      ],
+      quality: QualityWire(
+        products: [productJson('40', 'PRD-1', 'Gearbox')],
+        defectCodes: [
+          defectCodeJson('41', 'DIM-OOT', 'Out of tolerance', defaultSeverity: 'minor'),
+          defectCodeJson('42', 'CRA-01', 'Cracked casting', defaultSeverity: 'major'),
+        ],
+        nonconformances: {
+          '1': [
+            _nonconformance(concerns: concernsOn701),
+            _nonconformance(
+              id: '702',
+              issueNo: 'NC-HCM-2026-00002',
+              concerns: concernsOn701,
+            ),
+          ],
+        },
+      ),
       orgUnitScope: {
         'everywhere': false,
         'grants': [scopeGrantJson('11', canWrite: true)],
       },
-      nonconformances: {
-        '1': [
-          _nonconformance(concerns: concernsOn701),
-          _nonconformance(
-            id: '702',
-            issueNo: 'NC-HCM-2026-00002',
-            concerns: concernsOn701,
-          ),
-        ],
-      },
-      actions: {
-        '1': [
-          _concern(),
-          actionJson('502', 'AC-HCM-2026-00002', 'Guard latch is loose', orgUnitId: '11'),
-        ],
-      },
-      actionDetails: actionDetails ??
-          {
-            '501': _concern(),
-          },
+      actionsWire: ActionsWire(
+        actions: {
+          '1': [
+            _concern(),
+            actionJson('502', 'AC-HCM-2026-00002', 'Guard latch is loose', orgUnitId: '11'),
+          ],
+        },
+        actionDetails: actionDetails ??
+            {
+              '501': _concern(),
+            },
+      ),
     );
 
 /// Pinned taller than the default 800x600: both Screens carry their
