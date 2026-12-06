@@ -45,13 +45,15 @@ FakeWire _wire({int openedExpectedBags = 18, bool withOpenCarton = true}) {
     sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
     selfEmployeeId: '7',
     employees: [employeeJson('7', 'E007', 'Nguyen Van An')],
-    sectionDays: {
-      _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
-    },
-    outputsMine: outputsMineJson(shift: outputShiftJson(_shift), cartons: cartons, canCancelCartons: true),
-    outputDeclarations: {
-      _shift: outputDeclarationJson(orgUnitId: _section, shiftInstanceId: _shift, cartons: cartons),
-    },
+    production: ProductionWire(
+      sectionDays: {
+        _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
+      },
+      outputsMine: outputsMineJson(shift: outputShiftJson(_shift), cartons: cartons, canCancelCartons: true),
+      outputDeclarations: {
+        _shift: outputDeclarationJson(orgUnitId: _section, shiftInstanceId: _shift, cartons: cartons),
+      },
+    ),
   )..outputOpenedExpectedBags = openedExpectedBags;
 }
 

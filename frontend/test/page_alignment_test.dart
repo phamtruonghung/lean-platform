@@ -475,43 +475,25 @@ FakeWire _wire() => FakeWire(
       // handover (the handover page opens its draft) and one submitted handover
       // with a machine line, so the board renders its counts, a shift header and
       // a machine tile rather than the empty state.
-      sectionAssets: {
-        '30': [sectionAssetJson('a1', 'PRESS-1', 'Press 1')],
-      },
-      sectionDays: {
-        '30': sectionDayJson(
-          '30',
-          shifts: [
-            sectionShiftJson('500', exceptions: const ['no_handover']),
-            sectionShiftJson('501', handover: _submittedHandover),
-          ],
-        ),
-      },
-      handovers: {_submittedHandover['id'] as String: _submittedHandover},
-      // The output declaration (issue #637): one carton two bags into its
-      // eighteen, so the page draws a progress bar and bag rows rather than the
-      // empty state.
-      // Output (issue #644) reads the signed-in person's own day, so the Account
-      // is linked to an Employee and the page is the populated one, not the picker.
-      selfEmployeeId: '7',
-      cartonQcMatrix: cartonQcMatrixJson(shifts: [
-        cartonQcShiftGroupJson([cartonQcTileJson('1')]),
-      ]),
-      outputsMine: outputsMineJson(
-        shift: outputShiftJson('500'),
-        cartons: [
-          outputCartonJson(
-            'c1',
-            scannedBags: 2,
-            bags: [outputBagJson('b1', cartonId: 'c1'), outputBagJson('b2', cartonId: 'c1')],
+      production: ProductionWire(
+        sectionAssets: {
+          '30': [sectionAssetJson('a1', 'PRESS-1', 'Press 1')],
+        },
+        sectionDays: {
+          '30': sectionDayJson(
+            '30',
+            shifts: [
+              sectionShiftJson('500', exceptions: const ['no_handover']),
+              sectionShiftJson('501', handover: _submittedHandover),
+            ],
           ),
-        ],
-        totals: {'cartons': 1, 'bags': 2, 'pcs': 200},
-      ),
-      outputDeclarations: {
-        '500': outputDeclarationJson(
-          orgUnitId: '30',
-          shiftInstanceId: '500',
+        },
+        handovers: {_submittedHandover['id'] as String: _submittedHandover},
+        cartonQcMatrix: cartonQcMatrixJson(shifts: [
+          cartonQcShiftGroupJson([cartonQcTileJson('1')]),
+        ]),
+        outputsMine: outputsMineJson(
+          shift: outputShiftJson('500'),
           cartons: [
             outputCartonJson(
               'c1',
@@ -519,8 +501,28 @@ FakeWire _wire() => FakeWire(
               bags: [outputBagJson('b1', cartonId: 'c1'), outputBagJson('b2', cartonId: 'c1')],
             ),
           ],
+          totals: {'cartons': 1, 'bags': 2, 'pcs': 200},
         ),
-      },
+        outputDeclarations: {
+          '500': outputDeclarationJson(
+            orgUnitId: '30',
+            shiftInstanceId: '500',
+            cartons: [
+              outputCartonJson(
+                'c1',
+                scannedBags: 2,
+                bags: [outputBagJson('b1', cartonId: 'c1'), outputBagJson('b2', cartonId: 'c1')],
+              ),
+            ],
+          ),
+        },
+      ),
+      // The output declaration (issue #637): one carton two bags into its
+      // eighteen, so the page draws a progress bar and bag rows rather than the
+      // empty state.
+      // Output (issue #644) reads the signed-in person's own day, so the Account
+      // is linked to an Employee and the page is the populated one, not the picker.
+      selfEmployeeId: '7',
     );
 
 /// The one submitted handover the board's second shift carries (issue #389).

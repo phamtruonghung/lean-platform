@@ -295,53 +295,34 @@ FakeWire _wire() => FakeWire(
         scheduledMinutes: 450,
         workedMinutes: 450,
       ),
-      sectionAssets: {
-        '30': [sectionAssetJson('a1', 'PRESS-1', 'Press 1')],
-      },
-      sectionDays: {
-        '30': sectionDayJson(
-          '30',
+      production: ProductionWire(
+        sectionAssets: {
+          '30': [sectionAssetJson('a1', 'PRESS-1', 'Press 1')],
+        },
+        sectionDays: {
+          '30': sectionDayJson(
+            '30',
+            shifts: [
+              sectionShiftJson('500', exceptions: const ['no_handover']),
+              sectionShiftJson('501', handover: _submittedHandover),
+            ],
+          ),
+        },
+        handovers: {_submittedHandover['id'] as String: _submittedHandover},
+        cartonQcMatrix: cartonQcMatrixJson(
+          carryOver: [cartonQcTileJson('9', productionDate: '2026-06-07')],
           shifts: [
-            sectionShiftJson('500', exceptions: const ['no_handover']),
-            sectionShiftJson('501', handover: _submittedHandover),
+            cartonQcShiftGroupJson([
+              cartonQcTileJson('1'),
+              cartonQcTileJson('2', status: 'complete', scannedBags: 18),
+              cartonQcTileJson('3', status: 'complete', scannedBags: 18, qc: 'pass', hasMeasurement: true),
+              cartonQcTileJson('4', qc: 'fail'),
+            ]),
           ],
         ),
-      },
-      handovers: {_submittedHandover['id'] as String: _submittedHandover},
-      // The output declaration (issue #637): one carton two bags into its
-      // eighteen, so the sweep judges a populated page.
-      // Output (issue #644) reads the signed-in person's own day, so the Account
-      // is linked to an Employee and the page is the populated one, not the picker.
-      selfEmployeeId: '7',
-      // The carton QC check (issue #673): one tile of each colour, the lookup's
-      // own carton, and a carton's detail.
-      cartonQcMatrix: cartonQcMatrixJson(
-        carryOver: [cartonQcTileJson('9', productionDate: '2026-06-07')],
-        shifts: [
-          cartonQcShiftGroupJson([
-            cartonQcTileJson('1'),
-            cartonQcTileJson('2', status: 'complete', scannedBags: 18),
-            cartonQcTileJson('3', status: 'complete', scannedBags: 18, qc: 'pass', hasMeasurement: true),
-            cartonQcTileJson('4', qc: 'fail'),
-          ]),
-        ],
-      ),
-      cartonQcDetails: {'1': cartonQcDetailJson('1')},
-      outputsMine: outputsMineJson(
-        shift: outputShiftJson('500'),
-        cartons: [
-          outputCartonJson(
-            'c1',
-            scannedBags: 2,
-            bags: [outputBagJson('b1', cartonId: 'c1'), outputBagJson('b2', cartonId: 'c1')],
-          ),
-        ],
-        totals: {'cartons': 1, 'bags': 2, 'pcs': 200},
-      ),
-      outputDeclarations: {
-        '500': outputDeclarationJson(
-          orgUnitId: '30',
-          shiftInstanceId: '500',
+        cartonQcDetails: {'1': cartonQcDetailJson('1')},
+        outputsMine: outputsMineJson(
+          shift: outputShiftJson('500'),
           cartons: [
             outputCartonJson(
               'c1',
@@ -349,8 +330,27 @@ FakeWire _wire() => FakeWire(
               bags: [outputBagJson('b1', cartonId: 'c1'), outputBagJson('b2', cartonId: 'c1')],
             ),
           ],
+          totals: {'cartons': 1, 'bags': 2, 'pcs': 200},
         ),
-      },
+        outputDeclarations: {
+          '500': outputDeclarationJson(
+            orgUnitId: '30',
+            shiftInstanceId: '500',
+            cartons: [
+              outputCartonJson(
+                'c1',
+                scannedBags: 2,
+                bags: [outputBagJson('b1', cartonId: 'c1'), outputBagJson('b2', cartonId: 'c1')],
+              ),
+            ],
+          ),
+        },
+      ),
+      // The output declaration (issue #637): one carton two bags into its
+      // eighteen, so the sweep judges a populated page.
+      // Output (issue #644) reads the signed-in person's own day, so the Account
+      // is linked to an Employee and the page is the populated one, not the picker.
+      selfEmployeeId: '7',
     );
 
 /// The one submitted handover the board's second shift carries.

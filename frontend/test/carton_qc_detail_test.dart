@@ -32,20 +32,22 @@ FakeWire _wire({
 }) =>
     FakeWire(
       mePermissions: permissions,
-      cartonQcMatrix: cartonQcMatrixJson(
-        shifts: [
-          cartonQcShiftGroupJson([cartonQcTileJson('2', status: status, scannedBags: status == 'complete' ? 18 : 4)]),
-        ],
-      ),
-      cartonQcDetails: {
-        '2': cartonQcDetailJson(
-          '2',
-          status: status,
-          scannedBags: status == 'complete' ? 18 : 4,
-          bags: bags,
-          checks: checks,
+      production: ProductionWire(
+        cartonQcMatrix: cartonQcMatrixJson(
+          shifts: [
+            cartonQcShiftGroupJson([cartonQcTileJson('2', status: status, scannedBags: status == 'complete' ? 18 : 4)]),
+          ],
         ),
-      },
+        cartonQcDetails: {
+          '2': cartonQcDetailJson(
+            '2',
+            status: status,
+            scannedBags: status == 'complete' ? 18 : 4,
+            bags: bags,
+            checks: checks,
+          ),
+        },
+      ),
     );
 
 /// A tall surface: the detail has grown a measurement sheet below the checks, so
@@ -244,24 +246,26 @@ void main() {
   testWidgets('a cancelled measurement renders in Phiếu đo as cancelled with its reason', (tester) async {
     final wire = FakeWire(
       mePermissions: const [_display, _record],
-      cartonQcMatrix: cartonQcMatrixJson(
-        shifts: [
-          cartonQcShiftGroupJson([cartonQcTileJson('2', status: 'complete', scannedBags: 18)]),
-        ],
-      ),
-      cartonQcDetails: {
-        '2': cartonQcDetailJson(
-          '2',
-          status: 'complete',
-          scannedBags: 18,
-          bags: [cartonQcBagJson('10', serial: 'BAG-A')],
-          measurements: [
-            // Sent out of order: the sheet reads oldest first.
-            cartonQcMeasurementJson('8', measuredAt: '2026-06-08T05:00:00.000Z', result: 'fail', note: 'loose seam'),
-            cartonQcMeasurementJson('7', status: 'cancelled', cancelReason: 'wrong bag'),
+      production: ProductionWire(
+        cartonQcMatrix: cartonQcMatrixJson(
+          shifts: [
+            cartonQcShiftGroupJson([cartonQcTileJson('2', status: 'complete', scannedBags: 18)]),
           ],
         ),
-      },
+        cartonQcDetails: {
+          '2': cartonQcDetailJson(
+            '2',
+            status: 'complete',
+            scannedBags: 18,
+            bags: [cartonQcBagJson('10', serial: 'BAG-A')],
+            measurements: [
+              // Sent out of order: the sheet reads oldest first.
+              cartonQcMeasurementJson('8', measuredAt: '2026-06-08T05:00:00.000Z', result: 'fail', note: 'loose seam'),
+              cartonQcMeasurementJson('7', status: 'cancelled', cancelReason: 'wrong bag'),
+            ],
+          ),
+        },
+      ),
     );
     await _open(tester, wire);
 
@@ -292,20 +296,22 @@ void main() {
   testWidgets('cancelling a live measurement posts its reason to /measurements/:id/cancel', (tester) async {
     final wire = FakeWire(
       mePermissions: const [_display, _record],
-      cartonQcMatrix: cartonQcMatrixJson(
-        shifts: [
-          cartonQcShiftGroupJson([cartonQcTileJson('2', status: 'complete', scannedBags: 18)]),
-        ],
-      ),
-      cartonQcDetails: {
-        '2': cartonQcDetailJson(
-          '2',
-          status: 'complete',
-          scannedBags: 18,
-          bags: [cartonQcBagJson('10', serial: 'BAG-A')],
-          measurements: [cartonQcMeasurementJson('7')],
+      production: ProductionWire(
+        cartonQcMatrix: cartonQcMatrixJson(
+          shifts: [
+            cartonQcShiftGroupJson([cartonQcTileJson('2', status: 'complete', scannedBags: 18)]),
+          ],
         ),
-      },
+        cartonQcDetails: {
+          '2': cartonQcDetailJson(
+            '2',
+            status: 'complete',
+            scannedBags: 18,
+            bags: [cartonQcBagJson('10', serial: 'BAG-A')],
+            measurements: [cartonQcMeasurementJson('7')],
+          ),
+        },
+      ),
     );
     await _open(tester, wire);
 
@@ -327,14 +333,16 @@ void main() {
   testWidgets('an Account without PRD_CARTON_QC_RECORD sees no Cancel on a live measurement', (tester) async {
     final wire = FakeWire(
       mePermissions: const [_display],
-      cartonQcMatrix: cartonQcMatrixJson(
-        shifts: [
-          cartonQcShiftGroupJson([cartonQcTileJson('2', status: 'complete', scannedBags: 18)]),
-        ],
+      production: ProductionWire(
+        cartonQcMatrix: cartonQcMatrixJson(
+          shifts: [
+            cartonQcShiftGroupJson([cartonQcTileJson('2', status: 'complete', scannedBags: 18)]),
+          ],
+        ),
+        cartonQcDetails: {
+          '2': cartonQcDetailJson('2', status: 'complete', scannedBags: 18, measurements: [cartonQcMeasurementJson('7')]),
+        },
       ),
-      cartonQcDetails: {
-        '2': cartonQcDetailJson('2', status: 'complete', scannedBags: 18, measurements: [cartonQcMeasurementJson('7')]),
-      },
     );
     await _open(tester, wire);
 

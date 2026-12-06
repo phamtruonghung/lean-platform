@@ -26,23 +26,25 @@ FakeWire _wire({
 }) =>
     FakeWire(
       mePermissions: permissions,
-      cartonQcMatrix: cartonQcMatrixJson(
-        shifts: [
-          cartonQcShiftGroupJson([cartonQcTileJson('2', status: status, scannedBags: 18)]),
-        ],
-      ),
-      cartonQcDetails: {
-        '2': cartonQcDetailJson(
-          '2',
-          status: status,
-          scannedBags: 18,
-          bags: [
-            cartonQcBagJson('10', serial: 'BAG-A'),
-            cartonQcBagJson('11', serial: 'BAG-B'),
+      production: ProductionWire(
+        cartonQcMatrix: cartonQcMatrixJson(
+          shifts: [
+            cartonQcShiftGroupJson([cartonQcTileJson('2', status: status, scannedBags: 18)]),
           ],
-          scannedBag: scannedBag,
         ),
-      },
+        cartonQcDetails: {
+          '2': cartonQcDetailJson(
+            '2',
+            status: status,
+            scannedBags: 18,
+            bags: [
+              cartonQcBagJson('10', serial: 'BAG-A'),
+              cartonQcBagJson('11', serial: 'BAG-B'),
+            ],
+            scannedBag: scannedBag,
+          ),
+        },
+      ),
     );
 
 Future<void> _open(WidgetTester tester, FakeWire wire) {

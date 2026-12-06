@@ -27,7 +27,9 @@ Uri _lastRead(FakeWire wire, {bool csv = false}) => wire.productionReads
 FakeWire _wire({List<Map<String, dynamic>> rows = const [], List<String> permissions = const [_display]}) {
   final wire = FakeWire(
     mePermissions: permissions,
-    cartonQcMatrix: cartonQcMatrixJson(date: '2026-06-08'),
+    production: ProductionWire(
+      cartonQcMatrix: cartonQcMatrixJson(date: '2026-06-08'),
+    ),
   );
   wire.cartonQcMeasurementRows.addAll(rows);
   return wire;
