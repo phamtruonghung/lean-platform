@@ -34,6 +34,10 @@ import 'package:lean_platform/production/production_api.dart';
 import 'package:lean_platform/safety/safety_api.dart';
 import 'package:lean_platform/widgets/signature_file_picker.dart';
 
+import 'fakes/kpi_wire.dart';
+
+export 'fakes/kpi_wire.dart';
+
 /// Loads the Platform's own bundled Roboto (`assets/fonts/README.md`,
 /// committed there for Flutter Web's CanvasKit renderer, not for this) into
 /// the test binary, under the exact family name `theme.dart`'s own
@@ -2612,6 +2616,12 @@ Map<String, dynamic> crewJson(
   };
 }
 
+/// One Module's slice of the fake wire: answers the requests of the paths it owns and returns null for
+/// any it does not claim, so `FakeWire` can fall through to the next dispatch entry.
+abstract interface class ModuleWire {
+  Future<http.Response?> handle(http.Request request);
+}
+
 class FakeWire {
   FakeWire({
     this.role = Roles.admin,
@@ -3046,21 +3056,7 @@ class FakeWire {
     this.outputScanStatus = 201,
     this.outputScanMessage = 'This carton tem was already scanned on 2026-05-05',
     this.outputScanCode = 'LABEL_ALREADY_SCANNED',
-    // The KPI Module (ADR-0055).
-    List<Map<String, dynamic>>? kpis,
-    Map<int, Map<String, dynamic>>? kpiTargets,
-    List<Map<String, dynamic>>? kpiReviewRows,
-    this.kpiReviewDate,
-    this.kpiCatalogueStatus = 200,
-    this.kpiCatalogueMessage = 'The KPI catalogue could not be read.',
-    this.kpiTargetsStatus = 200,
-    this.kpiAddKpiStatus = 201,
-    this.kpiAddKpiMessage = 'A KPI with that name already exists',
-    this.kpiAddTargetStatus = 201,
-    this.kpiAddTargetMessage = 'That Target is already recorded for this KPI, grain and date',
-    this.kpiReviewStatus = 200,
-    this.kpiSaveReviewStatus = 201,
-    this.kpiSaveReviewMessage = 'A note of at least 10 characters is required',
+    KpiWire? kpi,
   })  : queue = queue ?? [],
         assets = assets ?? {},
         actions = actions ?? {},
@@ -3152,144 +3148,13 @@ class FakeWire {
         cartonQcDetails = cartonQcDetails ?? {},
         cartonQcLookups = cartonQcLookups ?? {},
         outputsMineOutsideReach = outputsMineOutsideReach ?? <String>{},
-        kpis = kpis ?? [],
-        kpiTargets = kpiTargets ?? {},
-        kpiReviewRows = kpiReviewRows ?? [];
-
-  /// `GET /api/kpi/catalogue` (ADR-0055) — the catalogue's rows as
-  /// [kpiCatalogueRowJson] builds them. A successful `POST /api/kpi/catalogue`
-  /// appends the KPI it was sent, so the Screen's re-read shows it.
-  final List<Map<String, dynamic>> kpis;
-
-  /// `GET /api/kpi/targets`, keyed by `kpi_id`, as [kpiTargetsJson] builds
-  /// them. An unknown KPI is a 404 `KPI not found`, as the route sends.
-  final Map<int, Map<String, dynamic>> kpiTargets;
-
-  /// `GET /api/kpi/review` — the day's rows as [kpiReviewRowJson] builds them.
-  /// A successful `POST /api/kpi/review` writes its entries into them (with
-  /// `app_user` [kpiFakeAppUser]), so the Screen's re-read shows what was saved.
-  final List<Map<String, dynamic>> kpiReviewRows;
-
-  /// The `review_date` a read that carried no `date` answers (the Site's last
-  /// working day on the real server). `'2026-10-30'` when null. A read that
-  /// carried a `date` answers that date back, as the routes do.
-  String? kpiReviewDate;
-
-  /// The Site's today the server reports as `site_today` on a Review read.
-  /// `'2026-10-30'` when null.
-  String? kpiSiteToday;
-
-  int kpiCatalogueStatus;
-  String kpiCatalogueMessage;
-  int kpiTargetsStatus;
-  int kpiAddKpiStatus;
-  String kpiAddKpiMessage;
-  int kpiAddTargetStatus;
-  String kpiAddTargetMessage;
-  int kpiReviewStatus;
-  int kpiSaveReviewStatus;
-  String kpiSaveReviewMessage;
-
-  /// The name the fake server writes as `app_user` on a saved Review — the
-  /// real one writes the signed-in Account's display name.
-  static const String kpiFakeAppUser = 'A B';
-
-  /// Every KPI read's full URI, in the order it reached the wire (the
-  /// recorded `requests` list carries the path and not the query).
-  final List<Uri> kpiReads = [];
-
-  /// The decoded body of every `POST /api/kpi/catalogue` that reached the wire.
-  final List<Map<String, dynamic>> kpiPosts = [];
-
-  /// The decoded body of every `POST /api/kpi/targets`.
-  final List<Map<String, dynamic>> targetPosts = [];
-
-  /// The decoded body of every `POST /api/kpi/review` — it carries the day as
-  /// `date`, so a test can assert which day a save was for.
-  final List<Map<String, dynamic>> reviewPosts = [];
-
-  int _kpiSequence = 100;
-
-  /// The KPI Module's routes (ADR-0055), or null for any other path.
-  http.Response? _kpi(http.Request request) {
-    final path = request.url.path;
-    if (!path.startsWith('/api/kpi/')) return null;
-    http.Response refusal(int status, String message) =>
-        http.Response(jsonEncode({'message': message}), status);
-
-    if (request.method == 'GET') {
-      kpiReads.add(request.url);
-      final query = request.url.queryParameters;
-      final date = query['date'] ?? kpiReviewDate ?? '2026-10-30';
-      if (path == '/api/kpi/catalogue') {
-        if (kpiCatalogueStatus != 200) return refusal(kpiCatalogueStatus, kpiCatalogueMessage);
-        return http.Response(
-          jsonEncode({'site_id': int.tryParse(query['site_id'] ?? ''), 'review_date': date, 'kpis': kpis}),
-          200,
-          // UTF-8 as Express sends it: a Vietnamese title is not Latin-1.
-          headers: const {'content-type': 'application/json; charset=utf-8'},
-        );
-      }
-      if (path == '/api/kpi/targets') {
-        if (kpiTargetsStatus != 200) return refusal(kpiTargetsStatus, 'The Targets are unavailable.');
-        final targets = kpiTargets[int.tryParse(query['kpi_id'] ?? '')];
-        if (targets == null) return refusal(404, 'KPI not found');
-        return http.Response(jsonEncode(targets), 200);
-      }
-      if (path == '/api/kpi/review') {
-        if (kpiReviewStatus != 200) return refusal(kpiReviewStatus, 'The KPI Review is unavailable.');
-        return http.Response(jsonEncode({'review_date': date, 'site_today': kpiSiteToday ?? '2026-10-30', 'rows': kpiReviewRows}),
-          200,
-          headers: const {'content-type': 'application/json; charset=utf-8'},
-        );
-      }
-      return http.Response('{}', 404);
-    }
-
-    final body = jsonDecode(request.body) as Map<String, dynamic>;
-    if (path == '/api/kpi/catalogue') {
-      kpiPosts.add(body);
-      if (kpiAddKpiStatus != 201) return refusal(kpiAddKpiStatus, kpiAddKpiMessage);
-      final kpiId = _kpiSequence++;
-      kpis.add(
-        kpiCatalogueRowJson(
-          kpiId,
-          body['kpi'] as String,
-          body['title'] as String,
-          unit: body['unit'] as String? ?? '',
-          direction: body['direction'] as String,
-          decimals: body['decimals'] as int,
-          valueMeasure: body['value_measure'] as String?,
-        ),
-      );
-      return http.Response(jsonEncode({'kpi_id': kpiId}), 201);
-    }
-    if (path == '/api/kpi/targets') {
-      targetPosts.add(body);
-      if (kpiAddTargetStatus != 201) return refusal(kpiAddTargetStatus, kpiAddTargetMessage);
-      return http.Response(jsonEncode({'target_id': _kpiSequence++}), 201);
-    }
-    if (path == '/api/kpi/review') {
-      reviewPosts.add(body);
-      if (kpiSaveReviewStatus != 201) return refusal(kpiSaveReviewStatus, kpiSaveReviewMessage);
-      final entries = body['entries'] as List<dynamic>;
-      for (final raw in entries) {
-        final entry = raw as Map<String, dynamic>;
-        final index = kpiReviewRows.indexWhere((row) => row['kpi_id'] == entry['kpi_id']);
-        if (index == -1) continue;
-        kpiReviewRows[index] = {
-          ...kpiReviewRows[index],
-          'status': entry['status'],
-          'observed': entry['observed'],
-          'note': entry['note'],
-          'app_user': kpiFakeAppUser,
-          'entered_at': '${body['date']}T08:12:00.000Z',
-        };
-      }
-      return http.Response(jsonEncode({'saved': entries.length, 'review_date': body['date']}), 201);
-    }
-    return http.Response('{}', 404);
+        kpi = kpi ?? KpiWire() {
+    this.kpi.wire = this;
   }
+
+  /// The KPI Module's fake wire ([KpiWire]).
+  final KpiWire kpi;
+
 
   /// `GET /api/production/sections/:orgUnitId/handovers` (issue #339) — a
   /// Section's production day, keyed by the Section's id, as
@@ -6673,9 +6538,205 @@ class FakeWire {
   /// the wall asked about.
   final List<String> slideShowSiteRequests = [];
 
+  /// Dispatch table: the Module fakes by the path prefix they answer, longest prefix first. A fake that
+  /// returns null for a request it does not claim lets the next matching entry have it.
+  late final List<(String, ModuleWire)> _routes = () {
+    final routes = <(String, ModuleWire)>[
+      ('/api/kpi/', kpi),
+    ];
+    assert(() {
+      for (var i = 1; i < routes.length; i++) {
+        if (routes[i - 1].$1.length < routes[i].$1.length) return false;
+      }
+      return true;
+    }(), '_routes must be sorted longest prefix first');
+    return routes;
+  }();
+
   http.Client get client => MockClient((request) async {
         final path = request.url.path;
         requests.add('${request.method} $path');
+        if (path == '/api/people/me') {
+          return http.Response(
+            jsonEncode(_meBody(
+              role,
+              selfId,
+              selfEmployeeId,
+              orgUnitScope,
+              permissions: mePermissions,
+              roleCodes: meRoleCodes,
+            )),
+            200,
+          );
+        }
+        if (request.method == 'POST' && path == '/api/people/sites') {
+          final sent = jsonDecode(request.body) as Map<String, dynamic>;
+          sitePosts.add(sent);
+          if (createSiteStatus != 201) {
+            return http.Response(jsonEncode({'message': createSiteMessage}), createSiteStatus);
+          }
+          final id = (_nextSiteId++).toString();
+          final created = siteJson(id, sent['code'] as String, sent['name'] as String);
+          sites = [...sites, created];
+          return http.Response(jsonEncode({'site': created}), 201);
+        }
+        if (path == '/api/people/sites') {
+          if (sitesGate != null) await sitesGate!.future;
+          if (sitesStatus != 200) {
+            return http.Response(jsonEncode({'message': 'Sites are unavailable.'}), sitesStatus);
+          }
+          return http.Response(jsonEncode({'sites': sites}), 200);
+        }
+        if (request.method == 'PATCH' && path.startsWith('/api/people/sites/')) {
+          // '', 'api', 'people', 'sites', ':siteId'.
+          final siteId = path.split('/')[4];
+          final sent = jsonDecode(request.body) as Map<String, dynamic>;
+          sitePatches.add((siteId, sent));
+          if (patchSiteStatus != 200) {
+            return http.Response(jsonEncode({'message': patchSiteMessage}), patchSiteStatus);
+          }
+          final index = sites.indexWhere((site) => site['id'] == siteId);
+          final updated = {
+            if (index != -1) ...sites[index],
+            ...sent,
+            'id': siteId,
+          };
+          if (index != -1) sites[index] = updated;
+          return http.Response(jsonEncode({'site': updated}), 200);
+        }
+        if (path == '/api/people/timezones') {
+          if (timezonesStatus != 200) {
+            return http.Response(jsonEncode({'message': timezonesMessage}), timezonesStatus);
+          }
+          return http.Response(jsonEncode({'timezones': timezones}), 200);
+        }
+        if (path.startsWith('/api/people/sites/') && path.endsWith('/org-units/search')) {
+          // '', 'api', 'people', 'sites', ':siteId', 'org-units', 'search'.
+          final siteId = path.split('/')[4];
+          final search = request.url.queryParameters['search'];
+          orgUnitSearchRequests.add((siteId, search));
+          if (orgUnitSearchStatus != 200) {
+            return http.Response(
+              jsonEncode({'message': 'Search is unavailable.'}),
+              orgUnitSearchStatus,
+            );
+          }
+          return http.Response(
+            jsonEncode({'orgUnits': orgUnitSearchResults, 'truncated': orgUnitSearchTruncated}),
+            200,
+          );
+        }
+        if (request.method == 'POST' &&
+            path.startsWith('/api/people/sites/') &&
+            path.endsWith('/org-units/import')) {
+          // '', 'api', 'people', 'sites', ':siteId', 'org-units', 'import'.
+          final siteId = path.split('/')[4];
+          final sent = jsonDecode(request.body) as Map<String, dynamic>;
+          orgUnitImportPosts.add((siteId, sent));
+          if (importOrgUnitsStatus == 422) {
+            return http.Response(
+              jsonEncode({'message': importOrgUnitsMessage, 'errors': importOrgUnitsErrors}),
+              422,
+            );
+          }
+          if (importOrgUnitsStatus != 201) {
+            return http.Response(jsonEncode({'message': importOrgUnitsMessage}), importOrgUnitsStatus);
+          }
+          // A best-effort application, not a real topological insert: rows
+          // are applied in payload order, each resolved against whatever this
+          // Fake Wire already knows by `code` (an existing Org Unit, or an
+          // earlier row in the same payload) — enough for a widget test to
+          // prove a successful import actually shows up on a re-read, without
+          // reimplementing org-unit-import.js's own validation here.
+          final codeToId = <String, String>{
+            for (final entry in orgUnits.entries)
+              for (final node in entry.value) node['code'] as String: node['id'] as String,
+          };
+          final created = <Map<String, dynamic>>[];
+          for (final row in (sent['orgUnits'] as List<dynamic>).cast<Map<String, dynamic>>()) {
+            final parentCode = row['parentCode'] as String?;
+            final parentId = parentCode == null ? null : codeToId[parentCode];
+            final id = (_nextOrgUnitId++).toString();
+            final node = orgUnitJson(
+              id,
+              row['name'] as String,
+              parentId: parentId,
+              unitType: row['unitType'] as String? ?? 'area',
+            )..['code'] = row['code'];
+            codeToId[row['code'] as String] = id;
+            created.add(node);
+            orgUnits = {
+              ...orgUnits,
+              parentId: [...(orgUnits[parentId] ?? []), node],
+            };
+          }
+          return http.Response(jsonEncode({'orgUnits': created}), 201);
+        }
+        if (request.method == 'POST' &&
+            path.startsWith('/api/people/sites/') &&
+            path.endsWith('/org-units')) {
+          final siteId = path.split('/')[4];
+          final sent = jsonDecode(request.body) as Map<String, dynamic>;
+          orgUnitPosts.add((siteId, sent));
+          if (createOrgUnitStatus != 201) {
+            return http.Response(jsonEncode({'message': createOrgUnitMessage}), createOrgUnitStatus);
+          }
+          final parentId = sent['parentId'] as String?;
+          final id = (_nextOrgUnitId++).toString();
+          final created = orgUnitJson(
+            id,
+            sent['name'] as String,
+            parentId: parentId,
+            unitType: sent['unitType'] as String,
+          )..['code'] = sent['code'];
+          orgUnits = {
+            ...orgUnits,
+            parentId: [...(orgUnits[parentId] ?? []), created],
+          };
+          return http.Response(jsonEncode({'orgUnit': created}), 201);
+        }
+        if (path.startsWith('/api/people/sites/') && path.endsWith('/org-units')) {
+          final siteId = path.split('/')[4];
+          final parentId = request.url.queryParameters['parentId'];
+          orgUnitRequests.add((siteId, parentId));
+          // The tree's own root read, held open on request — the device
+          // [sitesGate] gives the Site list (issue #392).
+          if (orgUnitTreeGate != null && parentId == null) {
+            await orgUnitTreeGate!.future;
+          }
+          if (orgUnitsStatus != 200) {
+            return http.Response(
+              jsonEncode({'message': 'The tree is unavailable.'}),
+              orgUnitsStatus,
+            );
+          }
+          return http.Response(jsonEncode({'orgUnits': orgUnits[parentId] ?? []}), 200);
+        }
+        if (request.method == 'PATCH' && path.startsWith('/api/people/org-units/')) {
+          final id = path.substring('/api/people/org-units/'.length);
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          orgUnitPatches.add((id, body));
+          if (patchOrgUnitStatus != 200) {
+            return http.Response(jsonEncode({'message': patchOrgUnitMessage}), patchOrgUnitStatus);
+          }
+          Map<String, dynamic>? updated;
+          orgUnits = {
+            for (final entry in orgUnits.entries)
+              entry.key: [
+                for (final node in entry.value)
+                  if (node['id'] == id) (updated = {...node, ...body}) else node,
+              ],
+          };
+          if (updated == null) {
+            return http.Response(jsonEncode({'message': 'That Org Unit does not exist.'}), 404);
+          }
+          return http.Response(jsonEncode({'orgUnit': updated}), 200);
+        }
+        for (final (prefix, fake) in _routes) {
+          if (!path.startsWith(prefix)) continue;
+          final answer = await fake.handle(request);
+          if (answer != null) return answer;
+        }
         final pictureAnswer = _qualityPictures(request);
         if (pictureAnswer != null) return pictureAnswer;
         if (path == '/api/maintenance/floor/work-orders') {
@@ -8576,19 +8637,6 @@ class FakeWire {
           }
           return http.Response(jsonEncode({'incident': row}), 200);
         }
-        if (path == '/api/people/me') {
-          return http.Response(
-            jsonEncode(_meBody(
-              role,
-              selfId,
-              selfEmployeeId,
-              orgUnitScope,
-              permissions: mePermissions,
-              roleCodes: meRoleCodes,
-            )),
-            200,
-          );
-        }
         if (path.startsWith('/api/maintenance/sites/') && path.endsWith('/board')) {
           final siteId = path.split('/')[4];
           final orgUnitId = request.url.queryParameters['orgUnitId'];
@@ -10151,7 +10199,6 @@ class FakeWire {
           }
           return http.Response(jsonEncode({'costRates': costRates}), 200);
         }
-
         // --- The product standard cost catalogue (issue #252) --------------
         if (request.method == 'POST' && path == '/api/people/product-costs') {
           final sent = jsonDecode(request.body) as Map<String, dynamic>;
@@ -10253,7 +10300,6 @@ class FakeWire {
           }
           return http.Response(jsonEncode({'productCosts': productCosts}), 200);
         }
-
         // --- The roles editor (issue #492, ADR-0061) ---------------------
         if (request.method == 'GET' && path == '/api/people/permissions') {
           if (permissionsStatus != 200) {
@@ -10903,174 +10949,11 @@ class FakeWire {
           }
           return http.Response(jsonEncode({'entries': attendanceToConfirm}), 200);
         }
-        if (request.method == 'POST' && path == '/api/people/sites') {
-          final sent = jsonDecode(request.body) as Map<String, dynamic>;
-          sitePosts.add(sent);
-          if (createSiteStatus != 201) {
-            return http.Response(jsonEncode({'message': createSiteMessage}), createSiteStatus);
-          }
-          final id = (_nextSiteId++).toString();
-          final created = siteJson(id, sent['code'] as String, sent['name'] as String);
-          sites = [...sites, created];
-          return http.Response(jsonEncode({'site': created}), 201);
-        }
-        if (path == '/api/people/sites') {
-          if (sitesGate != null) await sitesGate!.future;
-          if (sitesStatus != 200) {
-            return http.Response(jsonEncode({'message': 'Sites are unavailable.'}), sitesStatus);
-          }
-          return http.Response(jsonEncode({'sites': sites}), 200);
-        }
-        if (request.method == 'PATCH' && path.startsWith('/api/people/sites/')) {
-          // '', 'api', 'people', 'sites', ':siteId'.
-          final siteId = path.split('/')[4];
-          final sent = jsonDecode(request.body) as Map<String, dynamic>;
-          sitePatches.add((siteId, sent));
-          if (patchSiteStatus != 200) {
-            return http.Response(jsonEncode({'message': patchSiteMessage}), patchSiteStatus);
-          }
-          final index = sites.indexWhere((site) => site['id'] == siteId);
-          final updated = {
-            if (index != -1) ...sites[index],
-            ...sent,
-            'id': siteId,
-          };
-          if (index != -1) sites[index] = updated;
-          return http.Response(jsonEncode({'site': updated}), 200);
-        }
-        if (path == '/api/people/timezones') {
-          if (timezonesStatus != 200) {
-            return http.Response(jsonEncode({'message': timezonesMessage}), timezonesStatus);
-          }
-          return http.Response(jsonEncode({'timezones': timezones}), 200);
-        }
         if (request.method == 'GET' &&
             RegExp(r'^/api/people/sites/[^/]+/crews$').hasMatch(path)) {
           // '', 'api', 'people', 'sites', ':siteId', 'crews'.
           crewSearchRequests.add((path.split('/')[4], request.url.queryParameters['search']));
           return _utf8Json({'crews': crewSearchResults}, 200);
-        }
-        if (path.startsWith('/api/people/sites/') && path.endsWith('/org-units/search')) {
-          // '', 'api', 'people', 'sites', ':siteId', 'org-units', 'search'.
-          final siteId = path.split('/')[4];
-          final search = request.url.queryParameters['search'];
-          orgUnitSearchRequests.add((siteId, search));
-          if (orgUnitSearchStatus != 200) {
-            return http.Response(
-              jsonEncode({'message': 'Search is unavailable.'}),
-              orgUnitSearchStatus,
-            );
-          }
-          return http.Response(
-            jsonEncode({'orgUnits': orgUnitSearchResults, 'truncated': orgUnitSearchTruncated}),
-            200,
-          );
-        }
-        if (request.method == 'POST' &&
-            path.startsWith('/api/people/sites/') &&
-            path.endsWith('/org-units/import')) {
-          // '', 'api', 'people', 'sites', ':siteId', 'org-units', 'import'.
-          final siteId = path.split('/')[4];
-          final sent = jsonDecode(request.body) as Map<String, dynamic>;
-          orgUnitImportPosts.add((siteId, sent));
-          if (importOrgUnitsStatus == 422) {
-            return http.Response(
-              jsonEncode({'message': importOrgUnitsMessage, 'errors': importOrgUnitsErrors}),
-              422,
-            );
-          }
-          if (importOrgUnitsStatus != 201) {
-            return http.Response(jsonEncode({'message': importOrgUnitsMessage}), importOrgUnitsStatus);
-          }
-          // A best-effort application, not a real topological insert: rows
-          // are applied in payload order, each resolved against whatever this
-          // Fake Wire already knows by `code` (an existing Org Unit, or an
-          // earlier row in the same payload) — enough for a widget test to
-          // prove a successful import actually shows up on a re-read, without
-          // reimplementing org-unit-import.js's own validation here.
-          final codeToId = <String, String>{
-            for (final entry in orgUnits.entries)
-              for (final node in entry.value) node['code'] as String: node['id'] as String,
-          };
-          final created = <Map<String, dynamic>>[];
-          for (final row in (sent['orgUnits'] as List<dynamic>).cast<Map<String, dynamic>>()) {
-            final parentCode = row['parentCode'] as String?;
-            final parentId = parentCode == null ? null : codeToId[parentCode];
-            final id = (_nextOrgUnitId++).toString();
-            final node = orgUnitJson(
-              id,
-              row['name'] as String,
-              parentId: parentId,
-              unitType: row['unitType'] as String? ?? 'area',
-            )..['code'] = row['code'];
-            codeToId[row['code'] as String] = id;
-            created.add(node);
-            orgUnits = {
-              ...orgUnits,
-              parentId: [...(orgUnits[parentId] ?? []), node],
-            };
-          }
-          return http.Response(jsonEncode({'orgUnits': created}), 201);
-        }
-        if (request.method == 'POST' &&
-            path.startsWith('/api/people/sites/') &&
-            path.endsWith('/org-units')) {
-          final siteId = path.split('/')[4];
-          final sent = jsonDecode(request.body) as Map<String, dynamic>;
-          orgUnitPosts.add((siteId, sent));
-          if (createOrgUnitStatus != 201) {
-            return http.Response(jsonEncode({'message': createOrgUnitMessage}), createOrgUnitStatus);
-          }
-          final parentId = sent['parentId'] as String?;
-          final id = (_nextOrgUnitId++).toString();
-          final created = orgUnitJson(
-            id,
-            sent['name'] as String,
-            parentId: parentId,
-            unitType: sent['unitType'] as String,
-          )..['code'] = sent['code'];
-          orgUnits = {
-            ...orgUnits,
-            parentId: [...(orgUnits[parentId] ?? []), created],
-          };
-          return http.Response(jsonEncode({'orgUnit': created}), 201);
-        }
-        if (path.startsWith('/api/people/sites/') && path.endsWith('/org-units')) {
-          final siteId = path.split('/')[4];
-          final parentId = request.url.queryParameters['parentId'];
-          orgUnitRequests.add((siteId, parentId));
-          // The tree's own root read, held open on request — the device
-          // [sitesGate] gives the Site list (issue #392).
-          if (orgUnitTreeGate != null && parentId == null) {
-            await orgUnitTreeGate!.future;
-          }
-          if (orgUnitsStatus != 200) {
-            return http.Response(
-              jsonEncode({'message': 'The tree is unavailable.'}),
-              orgUnitsStatus,
-            );
-          }
-          return http.Response(jsonEncode({'orgUnits': orgUnits[parentId] ?? []}), 200);
-        }
-        if (request.method == 'PATCH' && path.startsWith('/api/people/org-units/')) {
-          final id = path.substring('/api/people/org-units/'.length);
-          final body = jsonDecode(request.body) as Map<String, dynamic>;
-          orgUnitPatches.add((id, body));
-          if (patchOrgUnitStatus != 200) {
-            return http.Response(jsonEncode({'message': patchOrgUnitMessage}), patchOrgUnitStatus);
-          }
-          Map<String, dynamic>? updated;
-          orgUnits = {
-            for (final entry in orgUnits.entries)
-              entry.key: [
-                for (final node in entry.value)
-                  if (node['id'] == id) (updated = {...node, ...body}) else node,
-              ],
-          };
-          if (updated == null) {
-            return http.Response(jsonEncode({'message': 'That Org Unit does not exist.'}), 404);
-          }
-          return http.Response(jsonEncode({'orgUnit': updated}), 200);
         }
         if (request.method == 'POST' &&
             path.startsWith('/api/people/accounts/') &&
@@ -12063,8 +11946,6 @@ class FakeWire {
           }
           return http.Response(jsonEncode({'action': action}), 200);
         }
-        final kpi = _kpi(request);
-        if (kpi != null) return kpi;
         final production = _production(request);
         if (production != null) return production;
         return http.Response('{}', 404);
@@ -13162,131 +13043,3 @@ Future<void> pickDate(WidgetTester tester, Key fieldKey, DateTime date) async {
   await tester.pumpAndSettle();
 }
 
-/// One KPI of the catalogue as `GET /api/kpi/catalogue` sends it (ADR-0055) —
-/// mirrors `listCatalogue` (backend/src/modules/kpi/catalogue.js) key for key.
-/// [daily], [weekly] and [monthly] are [kpiTargetEntryJson]s, or null where no
-/// Target is in force (which is also how "no target" is sent); [review] is a
-/// [kpiReviewStateJson] or null for "not reviewed".
-Map<String, dynamic> kpiCatalogueRowJson(
-  int kpiId,
-  String kpi,
-  String title, {
-  String unit = '',
-  String direction = '>=',
-  int decimals = 0,
-  String? valueMeasure,
-  Map<String, dynamic>? daily,
-  Map<String, dynamic>? weekly,
-  Map<String, dynamic>? monthly,
-  Map<String, dynamic>? review,
-}) =>
-    {
-      'kpi_id': kpiId,
-      'kpi': kpi,
-      'title': title,
-      'unit': unit,
-      'direction': direction,
-      'decimals': decimals,
-      'value_measure': valueMeasure,
-      'targets': {'Daily': daily, 'Weekly': weekly, 'Monthly': monthly},
-      'review': review,
-    };
-
-/// A Target in force as the catalogue's `targets.<grain>` sends it — mirrors
-/// `targetOrNull` (catalogue.js): `{valid_from, target, note}`.
-Map<String, dynamic> kpiTargetEntryJson({
-  String validFrom = '2026-01-01',
-  required num target,
-  String? note,
-}) =>
-    {'valid_from': validFrom, 'target': target, 'note': note};
-
-/// The catalogue row's `review` object — mirrors `listCatalogue`:
-/// `{status, observed, note, app_user, entered_at}`.
-Map<String, dynamic> kpiReviewStateJson(
-  String status, {
-  num? observed,
-  String? note,
-  String appUser = 'A B',
-  String enteredAt = '2026-10-30T08:12:00.000Z',
-}) =>
-    {'status': status, 'observed': observed, 'note': note, 'app_user': appUser, 'entered_at': enteredAt};
-
-/// One entry of `GET /api/kpi/targets`' `current` — mirrors `listTargets`
-/// (catalogue.js): `{grain, valid_from, target}`. A grain with no Target is
-/// sent with a null [target] and a null [validFrom].
-Map<String, dynamic> kpiCurrentTargetJson(String grain, num? target, {String? validFrom = '2026-01-01'}) =>
-    {'grain': grain, 'valid_from': validFrom, 'target': target};
-
-/// One entry of `GET /api/kpi/targets`' `history` — mirrors `listTargets`
-/// (catalogue.js) key for key. [target] null is a "no target from that date
-/// on" entry.
-Map<String, dynamic> kpiHistoryEntryJson(
-  int targetId,
-  String grain,
-  String validFrom,
-  num? target, {
-  String? note,
-  String appUser = 'A B',
-  String enteredAt = '2026-10-30T08:12:00.000Z',
-  String enteredBy = 'lean_app',
-  bool isEffective = true,
-}) =>
-    {
-      'target_id': targetId,
-      'grain': grain,
-      'valid_from': validFrom,
-      'target': target,
-      'note': note,
-      'app_user': appUser,
-      'entered_at': enteredAt,
-      'entered_by': enteredBy,
-      'is_effective': isEffective,
-    };
-
-/// `GET /api/kpi/targets` as the route sends it (ADR-0055): the KPI (the
-/// seven fields of a catalogue row, without its Targets and review), what is in
-/// force today and the history. Build [kpi] with [kpiCatalogueRowJson]; its
-/// `targets` and `review` keys are dropped here, as the route does not send them.
-Map<String, dynamic> kpiTargetsJson(
-  Map<String, dynamic> kpi, {
-  List<Map<String, dynamic>> current = const [],
-  List<Map<String, dynamic>> history = const [],
-}) =>
-    {
-      'kpi': {
-        for (final key in ['kpi_id', 'kpi', 'title', 'unit', 'direction', 'decimals', 'value_measure'])
-          key: kpi[key],
-      },
-      'current': current,
-      'history': history,
-    };
-
-/// One row of `GET /api/kpi/review` — mirrors `listReview`
-/// (backend/src/modules/kpi/review.js) key for key. [target] is the Daily
-/// Target in force on the day (null when there was none); [status] is null,
-/// `met`, `missed` or `not_measured`.
-Map<String, dynamic> kpiReviewRowJson(
-  int kpiId,
-  String title, {
-  String unit = '',
-  String direction = '>=',
-  num? target,
-  String? status,
-  num? observed,
-  String? note,
-  String? appUser,
-  String? enteredAt,
-}) =>
-    {
-      'kpi_id': kpiId,
-      'title': title,
-      'unit': unit,
-      'direction': direction,
-      'target': target,
-      'status': status,
-      'observed': observed,
-      'note': note,
-      'app_user': appUser,
-      'entered_at': enteredAt,
-    };

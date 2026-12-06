@@ -397,15 +397,17 @@ FakeWire _wire() => FakeWire(
       },
       // One KPI (ADR-0055), so the KPI catalogue, Review and Targets pages render
       // their rows rather than an empty state and the row assertions actually run.
-      kpis: [_kpi],
-      kpiTargets: {
-        1: kpiTargetsJson(
-          _kpi,
-          current: [kpiCurrentTargetJson('Daily', 85)],
-          history: [kpiHistoryEntryJson(1, 'Daily', '2026-01-01', 85)],
-        ),
-      },
-      kpiReviewRows: [kpiReviewRowJson(1, 'Overall equipment effectiveness', unit: '%', target: 85)],
+      kpi: KpiWire(
+        kpis: [_kpi],
+        kpiTargets: {
+          1: kpiTargetsJson(
+            _kpi,
+            current: [kpiCurrentTargetJson('Daily', 85)],
+            history: [kpiHistoryEntryJson(1, 'Daily', '2026-01-01', 85)],
+          ),
+        },
+        kpiReviewRows: [kpiReviewRowJson(1, 'Overall equipment effectiveness', unit: '%', target: 85)],
+      ),
       // The Quality Module's two catalogues (issue #203), so both pages render
       // their card rather than an empty state and the row assertion actually
       // runs.

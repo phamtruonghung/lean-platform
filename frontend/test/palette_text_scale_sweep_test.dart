@@ -249,15 +249,17 @@ FakeWire _wire() => FakeWire(
       actionDetails: {
         '501': actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose'),
       },
-      kpis: [_kpi],
-      kpiTargets: {
-        1: kpiTargetsJson(
-          _kpi,
-          current: [kpiCurrentTargetJson('Daily', 85)],
-          history: [kpiHistoryEntryJson(1, 'Daily', '2026-01-01', 85)],
-        ),
-      },
-      kpiReviewRows: [kpiReviewRowJson(1, 'Overall equipment effectiveness', unit: '%', target: 85)],
+      kpi: KpiWire(
+        kpis: [_kpi],
+        kpiTargets: {
+          1: kpiTargetsJson(
+            _kpi,
+            current: [kpiCurrentTargetJson('Daily', 85)],
+            history: [kpiHistoryEntryJson(1, 'Daily', '2026-01-01', 85)],
+          ),
+        },
+        kpiReviewRows: [kpiReviewRowJson(1, 'Overall equipment effectiveness', unit: '%', target: 85)],
+      ),
       products: [productJson('40', 'PRD-1', 'Gearbox')],
       defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
       customers: [customerJson('60', 'CUST-1', 'Acme Bearings')],

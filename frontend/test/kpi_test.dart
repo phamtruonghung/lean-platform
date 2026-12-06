@@ -93,25 +93,27 @@ FakeWire _wire({
       role: role,
       orgUnitScope: orgUnitScope,
       sites: sites ?? [siteJson('1', 'MTU', 'MTU plant')],
-      kpis: kpis ?? [_oee, _scrap, _mttr],
-      kpiTargets: {
-        3: kpiTargetsJson(
-          _mttr,
-          current: [kpiCurrentTargetJson('Weekly', 45, validFrom: '2026-02-01')],
-          history: [
-            kpiHistoryEntryJson(12, 'Monthly', '2026-03-01', 50, note: 'after the retrofit'),
-            kpiHistoryEntryJson(11, 'Weekly', '2026-02-01', 45, appUser: 'C D'),
-          ],
-        ),
-      },
-      kpiReviewRows: reviewRows ??
-          [
-            kpiReviewRowJson(1, 'Overall equipment effectiveness', unit: '%', target: 85),
-            kpiReviewRowJson(2, 'Scrap ratio', unit: '%', direction: '<=', target: 1.5),
-            kpiReviewRowJson(3, 'Mean time to repair', unit: 'min', direction: '<'),
-          ],
-      kpiAddKpiStatus: addKpiStatus,
-      kpiAddKpiMessage: addKpiMessage,
+      kpi: KpiWire(
+        kpis: kpis ?? [_oee, _scrap, _mttr],
+        kpiTargets: {
+          3: kpiTargetsJson(
+            _mttr,
+            current: [kpiCurrentTargetJson('Weekly', 45, validFrom: '2026-02-01')],
+            history: [
+              kpiHistoryEntryJson(12, 'Monthly', '2026-03-01', 50, note: 'after the retrofit'),
+              kpiHistoryEntryJson(11, 'Weekly', '2026-02-01', 45, appUser: 'C D'),
+            ],
+          ),
+        },
+        kpiReviewRows: reviewRows ??
+            [
+              kpiReviewRowJson(1, 'Overall equipment effectiveness', unit: '%', target: 85),
+              kpiReviewRowJson(2, 'Scrap ratio', unit: '%', direction: '<=', target: 1.5),
+              kpiReviewRowJson(3, 'Mean time to repair', unit: 'min', direction: '<'),
+            ],
+        kpiAddKpiStatus: addKpiStatus,
+        kpiAddKpiMessage: addKpiMessage,
+      ),
     );
 
 Future<void> _open(
