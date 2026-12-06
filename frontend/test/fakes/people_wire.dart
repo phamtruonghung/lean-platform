@@ -95,6 +95,9 @@ class PeopleWire implements ModuleWire {
     this.departEmployeeMessage = 'That departure could not be recorded.',
     this.reinstateEmployeeStatus = 200,
     this.reinstateEmployeeMessage = 'That Employee could not be reinstated.',
+    // Anonymise (ADR-0075).
+    this.anonymiseEmployeeStatus = 200,
+    this.anonymiseEmployeeMessage = 'That Employee could not be anonymised.',
     this.createAssignmentStatus = 201,
     this.createAssignmentMessage = 'That Assignment could not be recorded.',
     this.createJobRoleStatus = 201,
@@ -581,6 +584,17 @@ class PeopleWire implements ModuleWire {
 
   /// Every Employee id reinstated, in the order the requests reached the wire.
   final List<String> employeeReinstatements = [];
+
+  // --- Anonymise (ADR-0075) ------------------------------------------------
+
+  /// `POST /api/people/employees/:id/anonymise`: 200 marks the Employee
+  /// anonymised (`anonymisedAt` set) in the fixtures served afterwards; any
+  /// other status answers `{message}`.
+  int anonymiseEmployeeStatus;
+  String anonymiseEmployeeMessage;
+
+  /// Every Employee id the anonymise request reached the wire for.
+  final List<String> anonymised = [];
 
   /// `POST /api/people/employees/:id/assignments` (issue #88) — not
   /// administrator only, unlike every write above (ADR-0010).
@@ -1347,6 +1361,24 @@ class PeopleWire implements ModuleWire {
       }
       final bare = {...matched.first}..remove('orgUnit')..remove('jobRole');
       return http.Response(jsonEncode({'employee': bare}), 200);
+    }
+    if (request.method == 'POST' &&
+        path.startsWith('/api/people/employees/') &&
+        path.endsWith('/anonymise')) {
+      final id = path.split('/')[4];
+      anonymised.add(id);
+      if (anonymiseEmployeeStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': anonymiseEmployeeMessage}),
+          anonymiseEmployeeStatus,
+        );
+      }
+      final anonymisedAt = DateTime.utc(2026, 12, 6).toIso8601String();
+      _applyEmployeeChanges(id, {'anonymisedAt': anonymisedAt});
+      return http.Response(
+        jsonEncode({'employeeId': id, 'reference': 'ANON-$id', 'anonymisedAt': anonymisedAt}),
+        200,
+      );
     }
     if (request.method == 'POST' &&
         path.startsWith('/api/people/employees/') &&
@@ -2927,6 +2959,11 @@ extension PeopleWireMembers on FakeWire {
   List<(String, Map<String, dynamic>)> get employeePatches => people.employeePatches;
   List<(String, Map<String, dynamic>)> get employeeDepartures => people.employeeDepartures;
   List<String> get employeeReinstatements => people.employeeReinstatements;
+  int get anonymiseEmployeeStatus => people.anonymiseEmployeeStatus;
+  set anonymiseEmployeeStatus(int value) => people.anonymiseEmployeeStatus = value;
+  String get anonymiseEmployeeMessage => people.anonymiseEmployeeMessage;
+  set anonymiseEmployeeMessage(String value) => people.anonymiseEmployeeMessage = value;
+  List<String> get anonymised => people.anonymised;
   List<(String, Map<String, dynamic>)> get assignmentPosts => people.assignmentPosts;
   List<Map<String, dynamic>> get jobRolePosts => people.jobRolePosts;
   List<(String, Map<String, dynamic>)> get jobRolePatches => people.jobRolePatches;

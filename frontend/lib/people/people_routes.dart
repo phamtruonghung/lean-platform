@@ -187,6 +187,7 @@ ModuleRoutes peopleRoutes() => ModuleRoutes(
             // `Routes.workOrders`'s own `canAssignWorkOrder` already
             // reads off `orgUnitScope` below.
             canAssign: account.account.orgUnitScope.canWriteSomewhere,
+            canAnonymise: account.account.permissions.contains(anonymiseEmployeePermission),
           ),
         );
       },

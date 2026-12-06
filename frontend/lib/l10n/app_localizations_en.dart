@@ -10045,4 +10045,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyNoticeSettingsSaved => 'The notice is saved.';
+
+  @override
+  String get employeeAnonymiseAction => 'Anonymise';
+
+  @override
+  String get employeeAnonymiseTitle => 'Anonymise this former Employee?';
+
+  @override
+  String get employeeAnonymiseBody =>
+      'This cannot be undone. The name, employee number, work email, the Account\'s sign-in email, credentials, signature images and notes are removed. Dates and work history are kept.';
+
+  @override
+  String get employeeAnonymiseConfirm => 'Anonymise';
+
+  @override
+  String get employeeAnonymising => 'Anonymising…';
 }

@@ -57,6 +57,7 @@ import 'assignee_candidate.dart' show HeldSkill;
 import 'employee.dart';
 import 'employee_assignment_dialog.dart';
 import 'employee_correction_dialog.dart';
+import 'employee_anonymise_dialog.dart';
 import 'employee_departure_dialog.dart';
 import 'employee_signature_dialog.dart';
 import 'employee_detail_bloc.dart';
@@ -72,6 +73,7 @@ class EmployeeDetailScreen extends StatelessWidget {
     required this.employeeId,
     required this.isAdmin,
     required this.canAssign,
+    this.canAnonymise = false,
   });
 
   /// Null for "my own record" — carried only so a failed load's retry asks
@@ -92,6 +94,10 @@ class EmployeeDetailScreen extends StatelessWidget {
   /// same reason.
   final bool canAssign;
 
+  /// Whether this caller holds `ADM_ACCOUNTS_CHANGE`, the code anonymising a
+  /// former Employee asks for (ADR-0075) — read off `/me`'s permissions.
+  final bool canAnonymise;
+
   /// A detail page's width, not a catalogue's: at 1040 the page is handed 1020
   /// at a 1280 window, which is over [AppBreakpoints.detailTwoColumn] (1000), so
   /// the two sections share a row there. At a 900 window the same page has 640
@@ -106,6 +112,7 @@ class EmployeeDetailScreen extends StatelessWidget {
   static const ValueKey<String> correctKey = ValueKey<String>('employee-detail-correct');
   static const ValueKey<String> departKey = ValueKey<String>('employee-detail-depart');
   static const ValueKey<String> reinstateKey = ValueKey<String>('employee-detail-reinstate');
+  static const ValueKey<String> anonymiseKey = ValueKey<String>('employee-detail-anonymise');
   static const ValueKey<String> signatureKey = ValueKey<String>('employee-detail-signature');
   static const ValueKey<String> assignKey = ValueKey<String>('employee-detail-assign');
   static const ValueKey<String> workedHoursKey = ValueKey<String>('employee-detail-worked-hours');
@@ -142,7 +149,7 @@ class EmployeeDetailScreen extends StatelessWidget {
                 .read<EmployeeDetailBloc>()
                 .add(EmployeeDetailRequested(employeeId: employeeId)),
           ),
-        EmployeeDetailLoaded() => _Detail(state: state, isAdmin: isAdmin, canAssign: canAssign),
+        EmployeeDetailLoaded() => _Detail(state: state, isAdmin: isAdmin, canAssign: canAssign, canAnonymise: canAnonymise),
       },
     );
   }
@@ -160,11 +167,17 @@ String _currentOrgUnit(EmployeeDetail employee) {
 }
 
 class _Detail extends StatelessWidget {
-  const _Detail({required this.state, required this.isAdmin, required this.canAssign});
+  const _Detail({
+    required this.state,
+    required this.isAdmin,
+    required this.canAssign,
+    required this.canAnonymise,
+  });
 
   final EmployeeDetailLoaded state;
   final bool isAdmin;
   final bool canAssign;
+  final bool canAnonymise;
 
   @override
   Widget build(BuildContext context) {
@@ -213,7 +226,12 @@ class _Detail extends StatelessWidget {
                   ),
                 ),
               ),
-            _SummaryCard(state: state, isAdmin: isAdmin, canAssign: canAssign),
+            _SummaryCard(
+              state: state,
+              isAdmin: isAdmin,
+              canAssign: canAssign,
+              canAnonymise: canAnonymise,
+            ),
             const SizedBox(height: Spacing.md),
             // Two sections side by side when the page's box reaches 1000, one
             // above the other when it does not (`AppSectionGrid`'s own rule,
@@ -328,11 +346,17 @@ class _SectionPair extends StatelessWidget {
 /// below that (a 900 window hands this page 608) they stack one per line, which
 /// is also what twice the reader's text does to them.
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.state, required this.isAdmin, required this.canAssign});
+  const _SummaryCard({
+    required this.state,
+    required this.isAdmin,
+    required this.canAssign,
+    required this.canAnonymise,
+  });
 
   final EmployeeDetailLoaded state;
   final bool isAdmin;
   final bool canAssign;
+  final bool canAnonymise;
 
   @override
   Widget build(BuildContext context) {
@@ -444,7 +468,13 @@ class _SummaryCard extends StatelessWidget {
                 );
               },
             ),
-            _Actions(state: state, isAdmin: isAdmin, canAssign: canAssign, employee: employee),
+            _Actions(
+              state: state,
+              isAdmin: isAdmin,
+              canAssign: canAssign,
+              canAnonymise: canAnonymise,
+              employee: employee,
+            ),
           ],
         ),
       ),
@@ -528,18 +558,23 @@ class _Actions extends StatelessWidget {
     required this.state,
     required this.isAdmin,
     required this.canAssign,
+    required this.canAnonymise,
     required this.employee,
   });
 
   final EmployeeDetailLoaded state;
   final bool isAdmin;
   final bool canAssign;
+  final bool canAnonymise;
   final EmployeeDetail employee;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    if (!(isAdmin || (canAssign && employee.isActive))) return const SizedBox.shrink();
+    final canAnonymiseThis = canAnonymise && !employee.isActive && !employee.isAnonymised;
+    if (!(isAdmin || canAnonymiseThis || (canAssign && employee.isActive))) {
+      return const SizedBox.shrink();
+    }
 
     return Padding(
       padding: const EdgeInsets.only(top: Spacing.lg),
@@ -584,6 +619,17 @@ class _Actions extends StatelessWidget {
                 child: Text(l10n.commonReinstate),
               ),
           ],
+          // Irreversible, so only for a Departed Employee not yet anonymised and
+          // only for a holder of ADM_ACCOUNTS_CHANGE (ADR-0075); a dialog asks
+          // first.
+          if (canAnonymiseThis)
+            OutlinedButton(
+              key: EmployeeDetailScreen.anonymiseKey,
+              onPressed: state.isMutating
+                  ? null
+                  : () => EmployeeAnonymiseDialog.open(context, employee),
+              child: Text(l10n.employeeAnonymiseAction),
+            ),
           // A Departed Employee cannot be assigned (issue #88's own criterion) —
           // `createAssignment` (directory.js) itself refuses one with a 409, so
           // the affordance is left off rather than offered and then always

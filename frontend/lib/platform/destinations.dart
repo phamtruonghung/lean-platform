@@ -846,6 +846,10 @@ const String rolesPermission = 'ADM_ROLES_DISPLAY';
 /// string. Asked by the Destination table and by the router's Screen check.
 const String privacyNoticeChangePermission = 'ADM_ACCOUNTS_CHANGE';
 
+/// The code that lets a person anonymise a former Employee (ADR-0075); the
+/// backend's `POST /api/people/employees/:id/anonymise` asks for the same string.
+const String anonymiseEmployeePermission = 'ADM_ACCOUNTS_CHANGE';
+
 /// The code that lets a person change the assessment Question bank (issue
 /// #588): the Add and Paste buttons exist only for a holder. Named for the same
 /// reason as [rolesPermission] - the router asks it where it builds the Screen,

@@ -10001,4 +10001,20 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get privacyNoticeSettingsSaved => 'Đã lưu thông báo.';
+
+  @override
+  String get employeeAnonymiseAction => 'Ẩn danh hoá';
+
+  @override
+  String get employeeAnonymiseTitle => 'Ẩn danh hoá nhân viên đã rời này?';
+
+  @override
+  String get employeeAnonymiseBody =>
+      'Không thể hoàn tác. Họ tên, mã nhân viên, email công việc, email đăng nhập của Tài khoản, thông tin xác thực, hình chữ ký và ghi chú sẽ bị xoá. Các ngày và lịch sử công việc được giữ lại.';
+
+  @override
+  String get employeeAnonymiseConfirm => 'Ẩn danh hoá';
+
+  @override
+  String get employeeAnonymising => 'Đang ẩn danh hoá…';
 }

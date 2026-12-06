@@ -112,6 +112,7 @@ class EmployeeDetail {
     required this.jobRoleName,
     required this.assignments,
     required this.qualifications,
+    this.anonymisedAt,
   });
 
   final String id;
@@ -146,6 +147,12 @@ class EmployeeDetail {
   /// `isLapsed` being read straight off the wire (issue #91), never
   /// re-derived here.
   final List<HeldSkill> qualifications;
+
+  /// When an administrator anonymised this former Employee (ADR-0075), as the
+  /// wire's ISO string, or null while the person is still on the record.
+  final String? anonymisedAt;
+
+  bool get isAnonymised => anonymisedAt != null;
 }
 
 /// The Account left linked to a just-Departed Employee, if any (issue #116,

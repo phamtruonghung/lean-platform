@@ -6629,5 +6629,15 @@
   "privacyNoticeSettingsSave": "Save",
   "@privacyNoticeSettingsSave": {"description": "Save button of the settings form."},
   "privacyNoticeSettingsSaved": "The notice is saved.",
-  "@privacyNoticeSettingsSaved": {"description": "Shown after the notice settings are saved."}
+  "@privacyNoticeSettingsSaved": {"description": "Shown after the notice settings are saved."},
+  "employeeAnonymiseAction": "Anonymise",
+  "@employeeAnonymiseAction": {"description": "Button on a former Employee's record that removes the person from it (ADR-0075)."},
+  "employeeAnonymiseTitle": "Anonymise this former Employee?",
+  "@employeeAnonymiseTitle": {"description": "Title of the confirmation dialog."},
+  "employeeAnonymiseBody": "This cannot be undone. The name, employee number, work email, the Account's sign-in email, credentials, signature images and notes are removed. Dates and work history are kept.",
+  "@employeeAnonymiseBody": {"description": "Body of the confirmation dialog; states what is removed and what is kept."},
+  "employeeAnonymiseConfirm": "Anonymise",
+  "@employeeAnonymiseConfirm": {"description": "Confirm button of the dialog."},
+  "employeeAnonymising": "Anonymising…",
+  "@employeeAnonymising": {"description": "Confirm button label while the request is in flight."}
 }

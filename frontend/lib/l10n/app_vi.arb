@@ -4917,5 +4917,10 @@
   "privacyNoticeSettingsCurrentVersion": "Phiên bản hiện tại: {version}",
   "privacyNoticeSettingsRaiseVersion": "Nâng phiên bản (mọi người phải xác nhận lại)",
   "privacyNoticeSettingsSave": "Lưu",
-  "privacyNoticeSettingsSaved": "Đã lưu thông báo."
+  "privacyNoticeSettingsSaved": "Đã lưu thông báo.",
+  "employeeAnonymiseAction": "Ẩn danh hoá",
+  "employeeAnonymiseTitle": "Ẩn danh hoá nhân viên đã rời này?",
+  "employeeAnonymiseBody": "Không thể hoàn tác. Họ tên, mã nhân viên, email công việc, email đăng nhập của Tài khoản, thông tin xác thực, hình chữ ký và ghi chú sẽ bị xoá. Các ngày và lịch sử công việc được giữ lại.",
+  "employeeAnonymiseConfirm": "Ẩn danh hoá",
+  "employeeAnonymising": "Đang ẩn danh hoá…"
 }

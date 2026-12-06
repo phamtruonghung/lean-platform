@@ -863,6 +863,7 @@ class PeopleApi {
       terminatedOn: employee['terminatedOn'] as String?,
       employmentType: employee['employmentType'] as String,
       workEmail: employee['workEmail'] as String?,
+      anonymisedAt: employee['anonymisedAt'] as String?,
       jobRoleName: jobRole?['name'] as String?,
       assignments: [
         for (final assignment in assignments.whereType<Map<String, dynamic>>())
@@ -1016,6 +1017,22 @@ class PeopleApi {
   /// asks for nothing.
   Future<void> reinstateEmployee(String accessToken, String id) async {
     final path = '/api/people/employees/$id/reinstatement';
+    await _send(
+      () => _client.post(
+        Uri.parse(path),
+        headers: {'authorization': 'Bearer $accessToken', 'content-type': 'application/json'},
+        body: jsonEncode(const {}),
+      ),
+      path,
+    );
+  }
+
+  /// Anonymises a Departed Employee (`POST /api/people/employees/:id/anonymise`,
+  /// `ADM_ACCOUNTS_CHANGE`, ADR-0075) — irreversible, idempotent. 403 for the
+  /// caller's own record, 409 while the Employee is still active; both surface
+  /// as a [PeopleApiException] carrying the server's message.
+  Future<void> anonymiseEmployee(String accessToken, String id) async {
+    final path = '/api/people/employees/$id/anonymise';
     await _send(
       () => _client.post(
         Uri.parse(path),

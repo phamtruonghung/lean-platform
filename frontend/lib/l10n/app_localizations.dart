@@ -16791,6 +16791,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The notice is saved.'**
   String get privacyNoticeSettingsSaved;
+
+  /// Button on a former Employee's record that removes the person from it (ADR-0075).
+  ///
+  /// In en, this message translates to:
+  /// **'Anonymise'**
+  String get employeeAnonymiseAction;
+
+  /// Title of the confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Anonymise this former Employee?'**
+  String get employeeAnonymiseTitle;
+
+  /// Body of the confirmation dialog; states what is removed and what is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone. The name, employee number, work email, the Account\'s sign-in email, credentials, signature images and notes are removed. Dates and work history are kept.'**
+  String get employeeAnonymiseBody;
+
+  /// Confirm button of the dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Anonymise'**
+  String get employeeAnonymiseConfirm;
+
+  /// Confirm button label while the request is in flight.
+  ///
+  /// In en, this message translates to:
+  /// **'Anonymising…'**
+  String get employeeAnonymising;
 }
 
 class _AppLocalizationsDelegate
