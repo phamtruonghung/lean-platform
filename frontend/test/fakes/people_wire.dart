@@ -302,6 +302,11 @@ class PeopleWire implements ModuleWire {
   List<Map<String, dynamic>> jobRoles;
   int jobRolesStatus;
 
+  // ---------------------------------------------------------------------
+  // The roles editor (issue #492, ADR-0061): the permission catalogue, the
+  // groups that carry it, and one Account's view of them.
+  // ---------------------------------------------------------------------
+
   /// `GET /api/people/roles`.
   List<Map<String, dynamic>> roles;
   int rolesStatus;
@@ -339,10 +344,25 @@ class PeopleWire implements ModuleWire {
   /// Every assignment that reached the wire, as `(accountId, roleIds)`.
   final List<(String, List<String>)> accountRolePuts = [];
 
+  // ---------------------------------------------------------------------
+  // The assessment Question bank (issue #588). One flat list of Questions, each
+  // carrying its own `orgUnitId`; the list route filters by the `orgUnitId`,
+  // `q`, `includeInactive`, `limit` and `offset` it was asked for, as the
+  // server does, and withholds `correctOption` and `explanation` (null, never
+  // absent) when [assessmentRevealKey] is false.
+  // ---------------------------------------------------------------------
+
   /// `GET /api/people/assessment-questions`.
   List<Map<String, dynamic>> assessmentQuestions;
   int assessmentQuestionsStatus;
   bool assessmentRevealKey;
+
+  // ---------------------------------------------------------------------
+  // Assessments and their Attempts (issue #588, slice 3). The register's rows,
+  // the caller's own Attempts, the paper the sitting Screen draws, and the four
+  // writes. Scripted rather than derived: a test states what the server would
+  // answer and asserts what the Screen did with it.
+  // ---------------------------------------------------------------------
 
   /// `GET /api/people/assessments` — both the plain register and `mine=true`.
   List<Map<String, dynamic>> assessmentRegister = [];
@@ -439,6 +459,13 @@ class PeopleWire implements ModuleWire {
   int? assessmentBulkLine;
   final List<Map<String, dynamic>> assessmentBulkPosts = [];
   int _nextAssessmentQuestionId = 1000;
+
+  // ---------------------------------------------------------------------
+  // The two cost catalogues (issue #252). Both are versioned, so beside the
+  // ordinary create and correct there is a *revision*, which closes the row it
+  // names and opens a new one — this wire does the same, so a test can assert
+  // on what the list looks like afterwards rather than only on the request.
+  // ---------------------------------------------------------------------
 
   /// `GET /api/people/cost-rates`.
   List<Map<String, dynamic>> costRates;

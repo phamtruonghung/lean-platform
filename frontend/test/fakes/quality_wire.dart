@@ -408,6 +408,17 @@ class QualityWire implements ModuleWire {
   int _nextSupplierId = 500;
   int _nextSupplierNcrId = 800;
 
+  // -------------------------------------------------------------------------
+  // Pictures of a Quality issue, and the Site's slide show (issue #419).
+  //
+  // Their own section rather than branches inside the two registers' blocks:
+  // the picture addresses hang off the same records, and the show is a Site
+  // read, so putting them here keeps `_qualityPictures` the one place that
+  // knows the four shapes and lets the existing register handlers stay as they
+  // are. `issueImages` is what each record holds, keyed `<kind>:<id>`; a test
+  // seeds it, or uploads into it.
+  // -------------------------------------------------------------------------
+
   /// The pictures each record holds, keyed `'<kind>:<id>'`.
   final Map<String, List<Map<String, dynamic>>> issueImages = {};
 

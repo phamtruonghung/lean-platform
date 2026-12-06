@@ -478,11 +478,6 @@ class FakeWire {
   final List<String> requests = [];
 
 
-  // ---------------------------------------------------------------------
-  // The roles editor (issue #492, ADR-0061): the permission catalogue, the
-  // groups that carry it, and one Account's view of them.
-  // ---------------------------------------------------------------------
-
   /// `/me`'s `permissions` — the caller's effective codes. Empty means "the
   /// server sent none", which is what makes `destinationsFor` fall back to the
   /// role sets, so every test written before this field existed keeps passing.
@@ -490,45 +485,8 @@ class FakeWire {
   List<String> meRoleCodes;
 
 
-  // ---------------------------------------------------------------------
-  // The assessment Question bank (issue #588). One flat list of Questions, each
-  // carrying its own `orgUnitId`; the list route filters by the `orgUnitId`,
-  // `q`, `includeInactive`, `limit` and `offset` it was asked for, as the
-  // server does, and withholds `correctOption` and `explanation` (null, never
-  // absent) when [assessmentRevealKey] is false.
-  // ---------------------------------------------------------------------
-
-
-  // ---------------------------------------------------------------------
-  // Assessments and their Attempts (issue #588, slice 3). The register's rows,
-  // the caller's own Attempts, the paper the sitting Screen draws, and the four
-  // writes. Scripted rather than derived: a test states what the server would
-  // answer and asserts what the Screen did with it.
-  // ---------------------------------------------------------------------
-
-
-  // ---------------------------------------------------------------------
-  // The two cost catalogues (issue #252). Both are versioned, so beside the
-  // ordinary create and correct there is a *revision*, which closes the row it
-  // names and opens a new one — this wire does the same, so a test can assert
-  // on what the list looks like afterwards rather than only on the request.
-  // ---------------------------------------------------------------------
-
-
   int _nextSiteId = 90;
   int _nextOrgUnitId = 990;
-
-
-  // -------------------------------------------------------------------------
-  // Pictures of a Quality issue, and the Site's slide show (issue #419).
-  //
-  // Their own section rather than branches inside the two registers' blocks:
-  // the picture addresses hang off the same records, and the show is a Site
-  // read, so putting them here keeps `_qualityPictures` the one place that
-  // knows the four shapes and lets the existing register handlers stay as they
-  // are. `issueImages` is what each record holds, keyed `<kind>:<id>`; a test
-  // seeds it, or uploads into it.
-  // -------------------------------------------------------------------------
 
 
   /// Dispatch table: the Module fakes by the path prefix they answer, longest prefix first. A fake that
