@@ -235,10 +235,13 @@ test.after(async () => {
   }
 });
 
-test('a migrating role without CREATEROLE logs a notice, grants nothing and still records the migration', async () => {
+test('a migrating role without CREATEROLE logs a notice, grants nothing and still records the migration', async (t) => {
   const first = migrate(scratchUrl);
   assert.strictEqual(first.status, 0, first.output);
   assert.match(first.output, new RegExp(`platform_api not created: ${scratchRole} lacks CREATEROLE`));
+  const [notice] = first.output.match(/^NOTICE: platform_api not created: .* see docs\/deployment\.md$/m) || [];
+  assert.ok(notice, 'the notice is printed on its own line');
+  t.diagnostic(notice);
 
   const client = new Client({ connectionString: superuserUrlFor(scratchDb) });
   await client.connect();
