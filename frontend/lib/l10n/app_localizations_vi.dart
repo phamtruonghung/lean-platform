@@ -9960,4 +9960,45 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get privacyAckCouldNotLoad => 'Không tải được thông báo';
+
+  @override
+  String get navPrivacyNoticeSettings => 'Thông báo dữ liệu cá nhân';
+
+  @override
+  String get privacyNoticeSettingsDescription =>
+      'Thông tin công ty, đầu mối bảo vệ dữ liệu và thời hạn lưu trữ hiển thị trong thông báo dữ liệu cá nhân.';
+
+  @override
+  String get privacyNoticeSettingsCouldNotLoad =>
+      'Không tải được cài đặt thông báo';
+
+  @override
+  String get privacyNoticeSettingsRetentionHeading => 'Thời hạn lưu trữ';
+
+  @override
+  String get privacyNoticeSettingsCategory => 'Nhóm dữ liệu';
+
+  @override
+  String get privacyNoticeSettingsPeriod => 'Thời hạn lưu';
+
+  @override
+  String get privacyNoticeSettingsAddRow => 'Thêm dòng thời hạn lưu';
+
+  @override
+  String get privacyNoticeSettingsRemoveRow => 'Xóa dòng này';
+
+  @override
+  String privacyNoticeSettingsCurrentVersion(int version) {
+    return 'Phiên bản hiện tại: $version';
+  }
+
+  @override
+  String get privacyNoticeSettingsRaiseVersion =>
+      'Nâng phiên bản (mọi người phải xác nhận lại)';
+
+  @override
+  String get privacyNoticeSettingsSave => 'Lưu';
+
+  @override
+  String get privacyNoticeSettingsSaved => 'Đã lưu thông báo.';
 }

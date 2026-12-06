@@ -54,6 +54,8 @@ import 'org_unit_picker_bloc.dart';
 import 'org_units_screen.dart';
 import 'privacy_acknowledgement_screen.dart';
 import 'privacy_notice_screen.dart';
+import 'privacy_notice_settings_bloc.dart';
+import 'privacy_notice_settings_screen.dart';
 import 'product_costs_bloc.dart';
 import 'product_costs_screen.dart';
 import 'roles_bloc.dart';
@@ -897,6 +899,27 @@ ModuleRoutes peopleRoutes() => ModuleRoutes(
             authGateway: context.read<AuthGateway>(),
           )..add(const RolesStarted()),
           child: const RolesScreen(),
+        );
+      },
+    ),
+    // The personal data notice's facts (Law 91/2025). The Roles check's shape:
+    // the sidebar omits the door, this locks the address. The fallback is the
+    // Shell's own: a response without codes means the administrator role.
+    GoRoute(
+      path: Routes.privacyNoticeSettings,
+      builder: (context, state) {
+        final account = context.watch<AccountBloc>().state;
+        if (account is! AccountApproved) return const AccessDeniedScreen();
+        final mayOpen = account.account.permissions.isEmpty
+            ? account.account.role == Roles.admin
+            : account.account.permissions.contains(privacyNoticeChangePermission);
+        if (!mayOpen) return const AccessDeniedScreen();
+        return BlocProvider<PrivacyNoticeSettingsBloc>(
+          create: (context) => PrivacyNoticeSettingsBloc(
+            peopleApi: context.read<PeopleApi>(),
+            authGateway: context.read<AuthGateway>(),
+          )..add(const PrivacyNoticeSettingsStarted()),
+          child: const PrivacyNoticeSettingsScreen(),
         );
       },
     ),

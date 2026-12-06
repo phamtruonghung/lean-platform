@@ -70,6 +70,7 @@ String destinationLabel(AppLocalizations l10n, Destination destination) =>
       Routes.approvals => l10n.navApprovals,
       Routes.accounts => l10n.navAccounts,
       Routes.roles => l10n.navRoles,
+      Routes.privacyNoticeSettings => l10n.navPrivacyNoticeSettings,
       Routes.settings => l10n.settingsTitle,
       _ => destination.label,
     };

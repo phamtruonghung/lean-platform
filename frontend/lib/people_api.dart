@@ -2064,6 +2064,27 @@ class PeopleApi {
     );
   }
 
+  /// Saves the notice's facts (`PUT /api/people/privacy-notice`, needs
+  /// `ADM_ACCOUNTS_CHANGE`) and returns the notice as stored. [body] is the
+  /// partial body the API accepts; a refusal (400) throws with its message.
+  Future<PrivacyNotice> updatePrivacyNotice(String accessToken, Map<String, Object?> body) async {
+    const path = '/api/people/privacy-notice';
+    final response = await _send(
+      () => _client.put(
+        Uri.parse(path),
+        headers: {'authorization': 'Bearer $accessToken', 'content-type': 'application/json'},
+        body: jsonEncode(body),
+      ),
+      path,
+    );
+    try {
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      return PrivacyNotice.fromJson(decoded['notice'] as Map<String, dynamic>);
+    } catch (error) {
+      throw PeopleApiException('The API answered with something this app could not read: $error');
+    }
+  }
+
   Future<PrivacyNotice> _fetchPrivacyNotice(String path, String? accessToken) async {
     final response = await _send(
       () => _client.get(

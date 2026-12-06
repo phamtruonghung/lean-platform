@@ -16719,6 +16719,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The notice could not be loaded'**
   String get privacyAckCouldNotLoad;
+
+  /// Sidebar entry of the administrator's personal data notice settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal data notice'**
+  String get navPrivacyNoticeSettings;
+
+  /// Sentence under the settings Screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'The company identity, data-protection contact and retention periods the personal data notice shows.'**
+  String get privacyNoticeSettingsDescription;
+
+  /// Failure title when the settings Screen cannot read the notice.
+  ///
+  /// In en, this message translates to:
+  /// **'The notice settings could not be loaded'**
+  String get privacyNoticeSettingsCouldNotLoad;
+
+  /// Heading of the retention list in the settings form.
+  ///
+  /// In en, this message translates to:
+  /// **'Retention periods'**
+  String get privacyNoticeSettingsRetentionHeading;
+
+  /// Label of a retention row's category field.
+  ///
+  /// In en, this message translates to:
+  /// **'Data category'**
+  String get privacyNoticeSettingsCategory;
+
+  /// Label of a retention row's period field.
+  ///
+  /// In en, this message translates to:
+  /// **'Retention period'**
+  String get privacyNoticeSettingsPeriod;
+
+  /// Button adding a retention row.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a retention row'**
+  String get privacyNoticeSettingsAddRow;
+
+  /// Tooltip of the button removing a retention row.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this row'**
+  String get privacyNoticeSettingsRemoveRow;
+
+  /// Shows the notice version now in force.
+  ///
+  /// In en, this message translates to:
+  /// **'Current version: {version}'**
+  String privacyNoticeSettingsCurrentVersion(int version);
+
+  /// Checkbox that raises the notice version on save.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise the version (everyone must acknowledge again)'**
+  String get privacyNoticeSettingsRaiseVersion;
+
+  /// Save button of the settings form.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get privacyNoticeSettingsSave;
+
+  /// Shown after the notice settings are saved.
+  ///
+  /// In en, this message translates to:
+  /// **'The notice is saved.'**
+  String get privacyNoticeSettingsSaved;
 }
 
 class _AppLocalizationsDelegate

@@ -278,6 +278,8 @@ const _pages = <_Page>[
 /// nor the table above, and on a stale entry here whose file has been renamed or
 /// deleted.
 const _excluded = <String, String>{
+  'lib/people/privacy_notice_settings_screen.dart':
+      'a form of fields, not a list of rows: there is no first row to align',
   'lib/people/employee_detail_screen.dart':
       "its title is the Employee's own name, not a page heading",
   'lib/maintenance/work_order_detail_screen.dart':

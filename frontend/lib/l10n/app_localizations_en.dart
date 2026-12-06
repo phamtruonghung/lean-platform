@@ -10004,4 +10004,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyAckCouldNotLoad => 'The notice could not be loaded';
+
+  @override
+  String get navPrivacyNoticeSettings => 'Personal data notice';
+
+  @override
+  String get privacyNoticeSettingsDescription =>
+      'The company identity, data-protection contact and retention periods the personal data notice shows.';
+
+  @override
+  String get privacyNoticeSettingsCouldNotLoad =>
+      'The notice settings could not be loaded';
+
+  @override
+  String get privacyNoticeSettingsRetentionHeading => 'Retention periods';
+
+  @override
+  String get privacyNoticeSettingsCategory => 'Data category';
+
+  @override
+  String get privacyNoticeSettingsPeriod => 'Retention period';
+
+  @override
+  String get privacyNoticeSettingsAddRow => 'Add a retention row';
+
+  @override
+  String get privacyNoticeSettingsRemoveRow => 'Remove this row';
+
+  @override
+  String privacyNoticeSettingsCurrentVersion(int version) {
+    return 'Current version: $version';
+  }
+
+  @override
+  String get privacyNoticeSettingsRaiseVersion =>
+      'Raise the version (everyone must acknowledge again)';
+
+  @override
+  String get privacyNoticeSettingsSave => 'Save';
+
+  @override
+  String get privacyNoticeSettingsSaved => 'The notice is saved.';
 }

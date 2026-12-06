@@ -68,6 +68,11 @@ abstract final class Routes {
   /// version is held (Law 91/2025). A literal path beside [privacyNotice].
   static const String privacyAcknowledgement = '/privacy-notice/acknowledge';
 
+  /// The administrator's edit of the notice's facts (Law 91/2025): inside the
+  /// Shell, a Destination under Administration, gated by
+  /// [privacyNoticeChangePermission].
+  static const String privacyNoticeSettings = '/privacy-notice-settings';
+
   /// The caller's own Signature (issue #317, ADR-0052) - a Destination under
   /// the People group, offered to every approved Account.
   static const String mySignature = '/me/signature';

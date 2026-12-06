@@ -4905,5 +4905,17 @@
   "privacyAckCheckbox": "Tôi đã đọc và hiểu thông báo về dữ liệu cá nhân",
   "privacyAckContinue": "Tiếp tục",
   "privacyAckChanged": "Thông báo đã thay đổi kể từ khi bạn mở. Vui lòng đọc lại và xác nhận.",
-  "privacyAckCouldNotLoad": "Không tải được thông báo"
+  "privacyAckCouldNotLoad": "Không tải được thông báo",
+  "navPrivacyNoticeSettings": "Thông báo dữ liệu cá nhân",
+  "privacyNoticeSettingsDescription": "Thông tin công ty, đầu mối bảo vệ dữ liệu và thời hạn lưu trữ hiển thị trong thông báo dữ liệu cá nhân.",
+  "privacyNoticeSettingsCouldNotLoad": "Không tải được cài đặt thông báo",
+  "privacyNoticeSettingsRetentionHeading": "Thời hạn lưu trữ",
+  "privacyNoticeSettingsCategory": "Nhóm dữ liệu",
+  "privacyNoticeSettingsPeriod": "Thời hạn lưu",
+  "privacyNoticeSettingsAddRow": "Thêm dòng thời hạn lưu",
+  "privacyNoticeSettingsRemoveRow": "Xóa dòng này",
+  "privacyNoticeSettingsCurrentVersion": "Phiên bản hiện tại: {version}",
+  "privacyNoticeSettingsRaiseVersion": "Nâng phiên bản (mọi người phải xác nhận lại)",
+  "privacyNoticeSettingsSave": "Lưu",
+  "privacyNoticeSettingsSaved": "Đã lưu thông báo."
 }

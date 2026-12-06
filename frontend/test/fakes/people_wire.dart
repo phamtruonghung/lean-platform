@@ -242,6 +242,12 @@ class PeopleWire implements ModuleWire {
   int privacyNoticeAcknowledgeStatus;
   final List<Map<String, dynamic>> privacyNoticeAcknowledgements = [];
 
+  /// `PUT /api/people/privacy-notice`: the status it answers (non-200 answers
+  /// `{message}`); a 200 merges the body into [privacyNotice] and answers
+  /// `{notice}`. Every decoded body is kept in [privacyNoticeUpdates].
+  int privacyNoticeUpdateStatus = 200;
+  final List<Map<String, dynamic>> privacyNoticeUpdates = [];
+
   /// Every Employee-link PUT that reached the wire, as `(accountId,
   /// employeeId)` — `employeeId` null both when the request cleared the link
   /// and (impossible to tell apart from here) when the field truly was
@@ -1129,6 +1135,18 @@ class PeopleWire implements ModuleWire {
         }),
         200,
       );
+    }
+    if (request.method == 'PUT' && path == '/api/people/privacy-notice') {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      privacyNoticeUpdates.add(body);
+      if (privacyNoticeUpdateStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'version cannot go below the current version ${privacyNotice['version']}'}),
+          privacyNoticeUpdateStatus,
+        );
+      }
+      privacyNotice = {...privacyNotice, ...body};
+      return http.Response(jsonEncode({'notice': privacyNotice}), 200);
     }
     final floorAssessmentPath =
         RegExp(r'^/api/maintenance/floor/assessments/(mine|[0-9]+)(/start|/submit|/result|/answers/([0-9]+))?$')
@@ -2817,6 +2835,9 @@ extension PeopleWireMembers on FakeWire {
   int get privacyNoticeAcknowledgeStatus => people.privacyNoticeAcknowledgeStatus;
   set privacyNoticeAcknowledgeStatus(int value) => people.privacyNoticeAcknowledgeStatus = value;
   List<Map<String, dynamic>> get privacyNoticeAcknowledgements => people.privacyNoticeAcknowledgements;
+  int get privacyNoticeUpdateStatus => people.privacyNoticeUpdateStatus;
+  set privacyNoticeUpdateStatus(int value) => people.privacyNoticeUpdateStatus = value;
+  List<Map<String, dynamic>> get privacyNoticeUpdates => people.privacyNoticeUpdates;
   List<(String, String?)> get employeeLinkPuts => people.employeeLinkPuts;
   int get resetPasswordStatus => people.resetPasswordStatus;
   set resetPasswordStatus(int value) => people.resetPasswordStatus = value;
