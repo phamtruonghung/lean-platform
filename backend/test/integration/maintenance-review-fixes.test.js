@@ -10,6 +10,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { tokenFor } = require('../helpers/session');
+const { ownerPool } = require('../helpers/owner');
 
 let server;
 let base;
@@ -119,7 +120,7 @@ test.before(async () => {
 
   ({ server } = require('../../src/index'));
   ({ closePool } = require('../../src/platform/db'));
-  pool = require('../../src/platform/db').getPool();
+  pool = ownerPool();
 
   if (!server.listening) {
     await new Promise((resolve, reject) => {
@@ -156,6 +157,7 @@ test.after(async () => {
   await pool.query('DELETE FROM sites WHERE id = ANY($1)', [siteIds]);
   await new Promise((resolve) => server.close(resolve));
   await closePool();
+  await pool.end();
 });
 
 // ---------------------------------------------------------------------------

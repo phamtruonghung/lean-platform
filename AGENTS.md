@@ -93,6 +93,13 @@ DATABASE_URL=postgresql://platform:localdev@127.0.0.1:5434/platform npm run migr
 DATABASE_URL=postgresql://platform:localdev@127.0.0.1:5434/platform npm run test:integration
 ```
 
+CI runs the same command with `DATABASE_URL` naming `platform_api`, the
+role the API is deployed as (ADR-0072), and `OWNER_DATABASE_URL` naming the
+schema owner. A fixture that changes the schema (creates a schema, a database,
+a function or a trigger, or sets a role) takes its connection from
+`test/helpers/owner.js`, never from the API's own pool; locally, with
+`OWNER_DATABASE_URL` unset, both are the owner.
+
 `test:integration` runs with `--test-concurrency=1` on purpose: several
 integration files share tables in the same real database (`app_users`, for
 instance, is written by `accounts.test.js`, `plant.test.js` and

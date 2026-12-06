@@ -59,6 +59,12 @@ command -v docker >/dev/null 2>&1 || die "docker is not installed"
 [[ -n "${DATABASE_URL:-}" ]] || die "DATABASE_URL is not set (see .env.production)"
 [[ -n "${MTU_DATABASE_URL:-}" ]] || die "MTU_DATABASE_URL is not set (see .env.production)"
 
+# Migrations run as the role that owns the schema; the API runs as DATABASE_URL.
+# Once DATABASE_URL names `platform_api` (ADR-0072), MIGRATION_DATABASE_URL must
+# name the owner, because `platform_api` cannot change the schema. Unset, it is
+# DATABASE_URL, which is how every deployment ran before that ADR.
+MIGRATION_DATABASE_URL="${MIGRATION_DATABASE_URL:-$DATABASE_URL}"
+
 # COMPOSE_PROJECT_NAME is pinned rather than left to default. Compose otherwise
 # names the project after the directory it runs from, so a deploy driven from a
 # runner workspace would start a SECOND stack alongside the one already serving
@@ -180,7 +186,7 @@ fi
 # whatever it was, is still serving exactly as it was before this script ran.
 log "running migrations"
 docker run --rm \
-  -e DATABASE_URL="$DATABASE_URL" \
+  -e DATABASE_URL="$MIGRATION_DATABASE_URL" \
   "${BACKEND_IMAGE}:${NEW_TAG}" \
   npm run migrate \
   || die "migration for ${NEW_TAG} failed; nothing was changed"

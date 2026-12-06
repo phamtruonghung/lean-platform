@@ -160,10 +160,22 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/lean_platform_test
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'SELECT sqdcp_maintenance()'
 
+      # The API under test connects as `platform_api`, the role a deployment
+      # runs it as (ADR-0072): it owns nothing, so a table, sequence or
+      # function the API cannot reach fails here rather than in production.
+      # Fixtures that change the schema use OWNER_DATABASE_URL
+      # (test/helpers/owner.js). The migration leaves the role with no
+      # password, so this sets a throwaway one.
+      - name: Give platform_api a password
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/lean_platform_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "ALTER ROLE platform_api WITH PASSWORD 'platform_api'"
+
       - name: Integration tests
         working-directory: backend
         env:
-          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/lean_platform_test
+          DATABASE_URL: postgresql://platform_api:platform_api@127.0.0.1:5432/lean_platform_test
+          OWNER_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/lean_platform_test
         run: npm run test:integration
 
   frontend:

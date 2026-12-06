@@ -10,6 +10,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const crypto = require('node:crypto');
+const { ownerPool } = require('../helpers/owner');
 
 let pool;
 let closePool;
@@ -23,7 +24,7 @@ let deviceId;
 
 test.before(async () => {
   ({ closePool } = require('../../src/platform/db'));
-  pool = require('../../src/platform/db').getPool();
+  pool = ownerPool();
 
   const { rows: [account] } = await pool.query(
     `INSERT INTO app_users (email, display_name, role, is_active, approval_status)
@@ -61,6 +62,7 @@ test.after(async () => {
   await pool.query('DELETE FROM employees WHERE id = $1', [employeeId]);
   await pool.query('DELETE FROM app_users WHERE id = $1', [accountId]);
   await closePool();
+  await pool.end();
 });
 
 test('sqdcp_maintenance() removes expired sessions and identifications and keeps live ones', async () => {

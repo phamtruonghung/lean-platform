@@ -38,12 +38,12 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { getPool, closePool } = require('../../src/platform/db');
+const { ownerPool } = require('../helpers/owner');
 
-const pool = getPool();
+const pool = ownerPool();
 
 test.after(async () => {
-  await closePool();
+  await pool.end();
 });
 
 // Every test runs inside a transaction that is rolled back, so the suite can

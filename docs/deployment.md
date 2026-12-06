@@ -218,3 +218,25 @@ SHA-256  9D:1B:62:4C:5D:55:1B:CA:A0:C4:41:A9:12:7F:D0:8B:5C:75:5F:72:D6:C5:D0:D6
 A device that still warns has the root installed but not trusted, or is on the
 `http://` address. A second tablet needs the root and nothing else — not the
 leaf, not the key, and no re-onboarding when the leaf is renewed.
+
+## The API's database login
+
+The API is meant to connect as `platform_api`, which can read and write rows
+but owns nothing and cannot change the schema; migrations run as the owner
+(ADR-0072). Migration `1805700000000_api-login-role` creates the role with no
+password, so a deployment keeps running as before until it opts in:
+
+```sql
+-- On the database host, as the owner (the role DATABASE_URL names today).
+ALTER ROLE platform_api WITH PASSWORD '<a new password>';
+```
+
+Then, in the repository's Actions secrets:
+
+1. `MIGRATION_DATABASE_URL`: the current `DATABASE_URL` (the owner).
+2. `DATABASE_URL`: the same host and database, as `platform_api`.
+
+The next Release migrates as the owner and starts the API as `platform_api`.
+To go back, set `DATABASE_URL` to the owner again and re-run the Release.
+`pg_hba.conf` on the database host must admit `platform_api` from the API's
+host, the way it admits the owner today.

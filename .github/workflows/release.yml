@@ -148,6 +148,9 @@ jobs:
       - name: Deploy
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # The schema owner, for the migration step only (ADR-0072). Empty
+          # until the secret is set, and deploy.sh then migrates as DATABASE_URL.
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
           # A second database, reached by a read-and-append role, so a leaked
           # app token buys at most a bad Target or review row - both visible in
           # the history views - never a rewrite of history. deploy.sh dies

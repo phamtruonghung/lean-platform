@@ -41,6 +41,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { tokenFor } = require('../helpers/session');
+const { ownerPool, ownerUrl } = require('../helpers/owner');
 
 const TIMEZONE = 'Asia/Ho_Chi_Minh';
 const REVIEW_DATE = '2026-03-02';
@@ -111,7 +112,7 @@ test.before(async () => {
   ({ server } = require('../../src/index'));
   ({ closePool } = require('../../src/platform/db'));
   ({ closeMtuPool } = require('../../src/platform/mtu-db'));
-  pool = require('../../src/platform/db').getPool();
+  pool = ownerPool();
 
   if (!server.listening) {
     await new Promise((resolve, reject) => {
@@ -155,6 +156,7 @@ test.after(async () => {
   await pool.query('DELETE FROM sites WHERE id = ANY($1)', [insertedSiteIds]);
   await new Promise((resolve) => server.close(resolve));
   await closePool();
+  await pool.end();
   await closeMtuPool();
 });
 
@@ -186,7 +188,7 @@ test('with no MTU_DATABASE_URL every KPI route answers 503, after authentication
   const health = await (await fetch(`${base}/api/health`)).json();
   assert.strictEqual(health.kpi_catalogue, 'unconfigured');
 
-  process.env.MTU_DATABASE_URL = process.env.DATABASE_URL;
+  process.env.MTU_DATABASE_URL = ownerUrl();
   mtuPool = require('../../src/platform/mtu-db').getMtuPool();
   const configured = await (await fetch(`${base}/api/health`)).json();
   assert.strictEqual(configured.kpi_catalogue, 'configured');
