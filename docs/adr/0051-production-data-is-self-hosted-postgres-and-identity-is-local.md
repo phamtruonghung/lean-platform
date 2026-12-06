@@ -39,17 +39,42 @@ regime or an identity provider. For production we now operate the database
 (CT100) and hold the credentials (`account_credentials`, scrypt hashes,
 revocable sessions). Backups, upgrades and recovery of CT100 are ours.
 
+## Recorded
+
+Measured on CT100 on 2026-12-06 13:46 UTC, against database `leanplatform`, by
+a read-only probe run as the OS user `postgres`.
+
+| Fact | Value |
+| --- | --- |
+| `version()` | `PostgreSQL 18.6 (Ubuntu 18.6-1.pgdg24.04+2) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit` |
+| `server_version_num` | 180006 |
+| Database / schema | `leanplatform` / `public` (156 tables, 65 migrations applied) |
+| `pg_cron` available | no (no row in `pg_available_extensions`) |
+| `pg_cron` installed | no (no row in `pg_extension`) |
+| `shared_preload_libraries` | `pg_stat_statements` |
+| `cron.job` | does not exist |
+| Newest partitions | `measurements_202710` and `audit_log_202710`, `FROM ('2027-10-01 00:00:00+00') TO ('2027-11-01 00:00:00+00')` |
+| Default partitions | `measurements_default` 0 rows, `audit_log_default` 0 rows |
+
+Consequences. CI and `docker compose` now pin `postgres:18-alpine` to match
+CT100's major version. `pg_cron` is absent on CT100, so `sqdcp_maintenance()`
+is not scheduled there and partitions exist only through October 2027: from
+2027-11-01 00:00 UTC, inserts land in the default partitions. The remediation
+is the owner's call and is tracked in #694.
+
+To re-run the measurement, point the probe at `docs/ct100-probe.sql`. It sets
+`default_transaction_read_only = on` and contains no DDL or DML. The connection
+shape used, with `$B64` the base64 of the file:
+
+```sh
+ssh pve-vps "pct exec 100 -- bash -c 'echo $B64 | base64 -d > /tmp/ct100_probe.sql; runuser -u postgres -- psql -d leanplatform -X -v ON_ERROR_STOP=1 -f /tmp/ct100_probe.sql'"
+```
+
 ## Not recorded
 
 These facts are not in the repository and are deliberately not guessed here.
 Confirm them on CT100 and amend this ADR or the docs that point at it.
 
-- PostgreSQL major version on CT100: not recorded. CI pins `postgres:17-alpine`
-  to match Supabase Cloud, not CT100.
-- `pg_cron` on CT100: not recorded. The nightly `sqdcp_maintenance()` job is
-  only scheduled where the migration found `pg_cron` available. Whether it
-  is scheduled on CT100 must be checked, because if it is not, partitions
-  stop being created and `mv_daily_oee` goes stale without any error.
 - CT100's backup arrangement: not recorded.
 - Whether `powerbi_reader` is reachable on CT100, and by what host: not recorded.
 - Whether the Supabase-provisioned roles `anon` and `authenticated` exist on

@@ -221,9 +221,10 @@ reports `kpi_catalogue: "unconfigured"`.
 `migrations/1756000000001_schedule-maintenance.js` — creates the next three
 months of partitions for `measurements` and `audit_log`, then refreshes
 `mv_daily_oee`. `pg_cron` runs it at 03:17 UTC every day, inside the database itself, where
-`pg_cron` is installed (a hosted Postgres may have it; **pg_cron on CT100: not
-recorded** - check it, see below); there is no CronJob or scheduler process on the LXC, because
-none of this depends on the API being up. A fixed UTC time is correct here —
+`pg_cron` is installed. **As of 2026-12-06 CT100 has no `pg_cron`, and nothing
+schedules `sqdcp_maintenance()` there** (measured, ADR-0051 "Recorded"; the
+remediation is #694). There is no CronJob or scheduler process on the LXC,
+because none of this depends on the API being up. A fixed UTC time is correct here —
 neither partition creation nor rollup refresh is Site-specific, unlike shift
 and production-day attribution.
 
@@ -245,13 +246,13 @@ SELECT status, return_message, start_time, end_time
 
 A run with `status <> 'succeeded'`, or no run at all for last night, means the
 board is stale and partitions may be running out. On CT100 the query only
-works if `pg_cron` is installed there, which is not recorded; if the `cron`
-schema is missing, nothing is scheduling the job and it needs another scheduler.
+works if `pg_cron` is installed there, and as of 2026-12-06 it is not: the
+`cron` schema is missing, so nothing is scheduling the job (see #694).
 
 The migration that schedules this only installs `pg_cron` where
-`pg_available_extensions` says it exists — a hosted Postgres may have it, CT100 is
-not recorded, stock
-`postgres:17-alpine` (CI, local `docker compose`) does not — and says so with
+`pg_available_extensions` says it exists — a hosted Postgres may have it, CT100
+does not as of 2026-12-06 (#694), stock `postgres:18-alpine` (CI, local
+`docker compose`) does not — and says so with
 a `RAISE NOTICE` where it skips. CI cannot exercise the schedule itself for
 that reason, so it calls `sqdcp_maintenance()` directly instead (see the
 "Maintenance smoke test" step), which is what actually catches a
