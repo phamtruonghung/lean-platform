@@ -86,6 +86,11 @@ const UNCODED_GETS = [
   // device's reads (ADR-0016 — `requireFloorDevice`, not an Account).
   'GET /api/people/me',
   'GET /api/auth/mode',
+  // The privacy notice: shown to every Account (and, before sign-in, to anyone)
+  // because acknowledging it is the condition of using the Platform at all.
+  'GET /api/auth/privacy-notice',
+  'GET /api/people/privacy-notice',
+  'GET /api/people/privacy-notice/acknowledgement',
   'GET /api/maintenance/floor/training/to-confirm',
   'GET /api/maintenance/floor/signature',
   // The floor Assessment door (issue #588, slice 5): an identification or a
