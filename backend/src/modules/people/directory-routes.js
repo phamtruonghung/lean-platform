@@ -93,6 +93,7 @@ const express = require('express');
 const { authenticate, requireActive } = require('./middleware');
 const authorization = require('./authorization');
 const plant = require('./plant');
+const { anonymiseEmployee } = require('./anonymise');
 const { httpError, parseId, handleError, OUTSIDE_GRANTED_ORG_UNITS } = require('./errors');
 const {
   listEmployees,
@@ -112,6 +113,8 @@ const router = express.Router();
 // change code on ROLE_ADMIN alone — each the same set its old rule admitted.
 const mayReadDirectory = authorization.requirePermission('PPL_DIRECTORY_DISPLAY');
 const mayMaintainEmployees = authorization.requirePermission('PPL_DIRECTORY_CHANGE');
+// Anonymising a former Employee is an Accounts decision (ADR-0075), not a directory edit.
+const mayAnonymiseEmployees = authorization.requirePermission('ADM_ACCOUNTS_CHANGE');
 
 router.get('/employees', authenticate, requireActive, mayReadDirectory, async (req, res, next) => {
   try {
@@ -278,6 +281,17 @@ router.post('/employees/:id/reinstatement', authenticate, requireActive, mayMain
     const id = requireEmployeeId(req);
     const employee = await reinstateEmployee(id, req.account.id);
     res.json({ employee });
+  } catch (error) {
+    handleError(error, res, next);
+  }
+});
+
+// A former Employee's personal identifiers overwritten in place (ADR-0075).
+// 404 unknown, 409 still active, 403 for the caller's own record, 200 again
+// (changing nothing) when already anonymised.
+router.post('/employees/:id/anonymise', authenticate, requireActive, mayAnonymiseEmployees, async (req, res, next) => {
+  try {
+    res.json(await anonymiseEmployee(requireEmployeeId(req), req.account.id));
   } catch (error) {
     handleError(error, res, next);
   }
