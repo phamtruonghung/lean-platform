@@ -42,28 +42,30 @@ FakeWire _wire({List<Map<String, dynamic>>? slideShowIssues}) => FakeWire(
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
       },
-      products: [productJson('40', 'PRD-1', 'Gearbox')],
-      defectCodes: [
-        defectCodeJson('41', 'DIM-OOT', 'Out of tolerance', defaultSeverity: 'major'),
-      ],
-      customers: [customerJson('60', 'CUST-1', 'Acme Bearings')],
-      nonconformances: {
-        '1': [
-          nonconformanceJson(
-            '701',
-            'NC-HCM-2026-00001',
-            severity: 'major',
-            quantityAffected: 20,
-            orgUnitId: '11',
-            orgUnitName: 'Line 1',
-          ),
+      quality: QualityWire(
+        products: [productJson('40', 'PRD-1', 'Gearbox')],
+        defectCodes: [
+          defectCodeJson('41', 'DIM-OOT', 'Out of tolerance', defaultSeverity: 'major'),
         ],
-      },
-      complaints: {
-        '1': [
-          customerComplaintJson('801', 'CC-2026-00001', orgUnitId: '11', orgUnitName: 'Line 1'),
-        ],
-      },
+        customers: [customerJson('60', 'CUST-1', 'Acme Bearings')],
+        nonconformances: {
+          '1': [
+            nonconformanceJson(
+              '701',
+              'NC-HCM-2026-00001',
+              severity: 'major',
+              quantityAffected: 20,
+              orgUnitId: '11',
+              orgUnitName: 'Line 1',
+            ),
+          ],
+        },
+        complaints: {
+          '1': [
+            customerComplaintJson('801', 'CC-2026-00001', orgUnitId: '11', orgUnitName: 'Line 1'),
+          ],
+        },
+      ),
     )..slideShowIssues = slideShowIssues ?? const [];
 
 Map<String, dynamic> _slide({

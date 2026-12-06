@@ -24,14 +24,16 @@ import 'harness.dart';
 /// a job is open.
 FakeWire _wire() => FakeWire(
       floorWorkOrders: const [],
-      products: [
-        productJson('40', 'PRD-1', 'Gearbox'),
-        productJson('41', 'PRD-2', 'Bearing'),
-      ],
-      defectCodes: [
-        defectCodeJson('50', 'DIM-OOT', 'Out of tolerance', defaultSeverity: 'major'),
-        defectCodeJson('51', 'SCR', 'Scratch', defaultSeverity: 'minor'),
-      ],
+      quality: QualityWire(
+        products: [
+          productJson('40', 'PRD-1', 'Gearbox'),
+          productJson('41', 'PRD-2', 'Bearing'),
+        ],
+        defectCodes: [
+          defectCodeJson('50', 'DIM-OOT', 'Out of tolerance', defaultSeverity: 'major'),
+          defectCodeJson('51', 'SCR', 'Scratch', defaultSeverity: 'minor'),
+        ],
+      ),
     );
 
 /// Fills the form in the way an operator at the machine does: choose the
@@ -422,8 +424,10 @@ void main() {
     // dismissing it leaves the surface exactly as it was.
     final wire = FakeWire(
       floorWorkOrders: [workOrderJson('101', 'WO-1', 'Replace the drive belt')],
-      products: [productJson('40', 'PRD-1', 'Gearbox')],
-      defectCodes: [defectCodeJson('50', 'DIM-OOT', 'Out of tolerance')],
+      quality: QualityWire(
+        products: [productJson('40', 'PRD-1', 'Gearbox')],
+        defectCodes: [defectCodeJson('50', 'DIM-OOT', 'Out of tolerance')],
+      ),
     );
 
     await pumpApp(

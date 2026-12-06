@@ -38,61 +38,63 @@ import 'harness.dart';
 FakeWire _wire({bool quality = false}) => FakeWire(
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       orgUnits: {null: [orgUnitJson('11', 'Line 1')]},
-      products: [productJson('40', 'PRD-1', 'Gearbox')],
-      defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance', defaultSeverity: 'major')],
+      quality: QualityWire(
+        products: [productJson('40', 'PRD-1', 'Gearbox')],
+        defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance', defaultSeverity: 'major')],
+        nonconformances: {
+          '1': [
+            nonconformanceJson('701', 'NC-HCM-2026-00001', severity: 'major', quantityAffected: 20,
+                orgUnitId: '11', orgUnitName: 'Line 1'),
+            nonconformanceJson(
+              '703',
+              'NC-HCM-2026-00003',
+              status: 'dispositioned',
+              severity: 'major',
+              quantityAffected: 20,
+              quantityDispositioned: 12,
+              orgUnitId: '11',
+              orgUnitName: 'Line 1',
+              dispositions: [
+                dispositionJson('703-d1', quantity: 12, note: 'Crushed and weighed in.'),
+              ],
+            ),
+            nonconformanceJson(
+              '702',
+              'NC-HCM-2026-00002',
+              status: 'closed',
+              severity: 'minor',
+              quantityAffected: 5,
+              quantityDispositioned: 5,
+              closedAt: '2026-04-07T09:30:00.000Z',
+              orgUnitId: '11',
+              orgUnitName: 'Line 1',
+              dispositions: [
+                dispositionJson(
+                  '702-d1',
+                  dispositionType: 'use_as_is',
+                  quantity: 5,
+                  reference: 'DEV-2026-0014',
+                  note: 'Customer engineering accepts the marks.',
+                  decidedByAccountName: 'Inspector Quai',
+                ),
+              ],
+              corrections: [
+                correctionJson(
+                  '702-c1',
+                  kind: 'severity_lowered',
+                  previousSeverity: 'major',
+                  newSeverity: 'minor',
+                  note: 'Only the label was misprinted.',
+                  correctedByAccountName: 'Inspector Quai',
+                ),
+              ],
+            ),
+          ],
+        },
+      ),
       orgUnitScope: {
         'everywhere': false,
         'grants': [scopeGrantJson('11', canWrite: true, qualityAuthority: quality)],
-      },
-      nonconformances: {
-        '1': [
-          nonconformanceJson('701', 'NC-HCM-2026-00001', severity: 'major', quantityAffected: 20,
-              orgUnitId: '11', orgUnitName: 'Line 1'),
-          nonconformanceJson(
-            '703',
-            'NC-HCM-2026-00003',
-            status: 'dispositioned',
-            severity: 'major',
-            quantityAffected: 20,
-            quantityDispositioned: 12,
-            orgUnitId: '11',
-            orgUnitName: 'Line 1',
-            dispositions: [
-              dispositionJson('703-d1', quantity: 12, note: 'Crushed and weighed in.'),
-            ],
-          ),
-          nonconformanceJson(
-            '702',
-            'NC-HCM-2026-00002',
-            status: 'closed',
-            severity: 'minor',
-            quantityAffected: 5,
-            quantityDispositioned: 5,
-            closedAt: '2026-04-07T09:30:00.000Z',
-            orgUnitId: '11',
-            orgUnitName: 'Line 1',
-            dispositions: [
-              dispositionJson(
-                '702-d1',
-                dispositionType: 'use_as_is',
-                quantity: 5,
-                reference: 'DEV-2026-0014',
-                note: 'Customer engineering accepts the marks.',
-                decidedByAccountName: 'Inspector Quai',
-              ),
-            ],
-            corrections: [
-              correctionJson(
-                '702-c1',
-                kind: 'severity_lowered',
-                previousSeverity: 'major',
-                newSeverity: 'minor',
-                note: 'Only the label was misprinted.',
-                correctedByAccountName: 'Inspector Quai',
-              ),
-            ],
-          ),
-        ],
       },
     );
 

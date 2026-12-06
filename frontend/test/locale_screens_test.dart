@@ -67,24 +67,22 @@ FakeWire _wire({
       employeeDetails: const <String, Map<String, dynamic>>{},
       // Enough for the Non-conformance register to hold one row and for the
       // form it opens to offer a Product and a Defect code.
-      products: [productJson('40', 'PRD-1', 'Gearbox')],
-      defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
-      nonconformances: {
-        '1': [nonconformanceJson('701', 'NC-HCM-2026-00001')],
-      },
-      // One Customer complaint whose product is controlled by a Non-conformance
-      // found by the customer: the detail screen picks its sentence from the
-      // stored detection point, so it is the record a Vietnamese assertion
-      // needs.
-      complaints: {
-        '1': [
-          customerComplaintJson(
-            '70',
-            'CC-2026-00001',
-            nonconformance: complaintNonconformanceJson('950', 'NC-HCM-2026-00050'),
-          ),
-        ],
-      },
+      quality: QualityWire(
+        products: [productJson('40', 'PRD-1', 'Gearbox')],
+        defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
+        nonconformances: {
+          '1': [nonconformanceJson('701', 'NC-HCM-2026-00001')],
+        },
+        complaints: {
+          '1': [
+            customerComplaintJson(
+              '70',
+              'CC-2026-00001',
+              nonconformance: complaintNonconformanceJson('950', 'NC-HCM-2026-00050'),
+            ),
+          ],
+        },
+      ),
     );
 
 /// Pumps the whole app at [at], in [language] (`null` = never chosen, so the

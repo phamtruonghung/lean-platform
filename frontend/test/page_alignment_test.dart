@@ -411,24 +411,23 @@ FakeWire _wire() => FakeWire(
       // The Quality Module's two catalogues (issue #203), so both pages render
       // their card rather than an empty state and the row assertion actually
       // runs.
-      products: [productJson('40', 'PRD-1', 'Gearbox')],
-      defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
-      // The Customer list and one Site's complaints (issue #214), so both
-      // pages render their rows rather than an empty state and the row
-      // assertions actually run.
-      customers: [customerJson('60', 'CUST-1', 'Acme Bearings')],
-      // The Supplier list and one Site's supplier NCRs (issue #215), for the
-      // same reason: both pages render their rows rather than an empty state.
-      suppliers: [supplierJson('50', 'SUP-1', 'Northwind Fasteners')],
-      supplierNcrs: {
-        '1': [supplierNcrJson('80', 'SN-2026-00001', responseDueDate: '2099-01-01')],
-      },
-      // The Non-conformance detail page (issue #391's design law 3, followed up
-      // after S4), so it renders its summary card rather than a failed read and
-      // the card assertion actually runs.
-      nonconformances: {
-        '1': [nonconformanceJson('701', 'NC-HCM-2026-00001')],
-      },
+      quality: QualityWire(
+        products: [productJson('40', 'PRD-1', 'Gearbox')],
+        defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
+        customers: [customerJson('60', 'CUST-1', 'Acme Bearings')],
+        suppliers: [supplierJson('50', 'SUP-1', 'Northwind Fasteners')],
+        supplierNcrs: {
+          '1': [supplierNcrJson('80', 'SN-2026-00001', responseDueDate: '2099-01-01')],
+        },
+        nonconformances: {
+          '1': [nonconformanceJson('701', 'NC-HCM-2026-00001')],
+        },
+        complaints: {
+          '1': [
+            customerComplaintJson('70', 'CC-2026-00001', responseDueDate: '2099-01-01'),
+          ],
+        },
+      ),
       // The Safety incident register (issue #226), so the page renders its
       // card rather than an empty state and the row assertion actually runs.
       safety: SafetyWire(
@@ -441,11 +440,6 @@ FakeWire _wire() => FakeWire(
         injuryTypes: [injuryTypeJson('61', 'FRA', 'Fracture')],
         bodyParts: [bodyPartJson('71', 'HAND', 'Hand')],
       ),
-      complaints: {
-        '1': [
-          customerComplaintJson('70', 'CC-2026-00001', responseDueDate: '2099-01-01'),
-        ],
-      },
       // The investigation the CAPA report reads (issue #212). Its own read is a
       // CAPA rather than a collection, so this table's one report page finds it
       // by id and renders its sections rather than a loading placeholder.

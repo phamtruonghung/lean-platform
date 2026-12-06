@@ -26,6 +26,8 @@ import 'harness.dart'
     show
         FakeAuthGateway,
         FakeWire,
+        QualityWire,
+        QualityWireMembers,
         defectCodeJson,
         productJson,
         pumpApp,
@@ -36,17 +38,19 @@ import 'harness.dart'
 /// two-level Defect code tree with a deactivated leaf.
 FakeWire _plant({String role = Roles.admin}) => FakeWire(
       role: role,
-      products: [
-        productJson('1', 'PRD-1', 'Gearbox', uomCode: 'EA', uomName: 'Each'),
-        productJson('2', 'PRD-2', 'Bearing shell', uomCode: 'H', uomName: 'Hour', isActive: false),
-      ],
-      defectCodes: [
-        defectCodeJson('10', 'DIM', 'Dimensional', category: 'product', defaultSeverity: 'minor'),
-        defectCodeJson('11', 'DIM-OOT', 'Out of tolerance',
-            parentId: '10', category: 'material', defaultSeverity: 'major'),
-        defectCodeJson('12', 'SRF-SCR', 'Surface scratch',
-            parentId: '10', category: 'product', defaultSeverity: 'minor', isActive: false),
-      ],
+      quality: QualityWire(
+        products: [
+          productJson('1', 'PRD-1', 'Gearbox', uomCode: 'EA', uomName: 'Each'),
+          productJson('2', 'PRD-2', 'Bearing shell', uomCode: 'H', uomName: 'Hour', isActive: false),
+        ],
+        defectCodes: [
+          defectCodeJson('10', 'DIM', 'Dimensional', category: 'product', defaultSeverity: 'minor'),
+          defectCodeJson('11', 'DIM-OOT', 'Out of tolerance',
+              parentId: '10', category: 'material', defaultSeverity: 'major'),
+          defectCodeJson('12', 'SRF-SCR', 'Surface scratch',
+              parentId: '10', category: 'product', defaultSeverity: 'minor', isActive: false),
+        ],
+      ),
     );
 
 Future<void> _open(WidgetTester tester, FakeWire wire, String route) async {

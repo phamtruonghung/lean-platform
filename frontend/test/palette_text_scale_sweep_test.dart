@@ -260,16 +260,21 @@ FakeWire _wire() => FakeWire(
         },
         kpiReviewRows: [kpiReviewRowJson(1, 'Overall equipment effectiveness', unit: '%', target: 85)],
       ),
-      products: [productJson('40', 'PRD-1', 'Gearbox')],
-      defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
-      customers: [customerJson('60', 'CUST-1', 'Acme Bearings')],
-      suppliers: [supplierJson('50', 'SUP-1', 'Northwind Fasteners')],
-      supplierNcrs: {
-        '1': [supplierNcrJson('80', 'SN-2026-00001', responseDueDate: '2099-01-01')],
-      },
-      nonconformances: {
-        '1': [nonconformanceJson('701', 'NC-2026-00001')],
-      },
+      quality: QualityWire(
+        products: [productJson('40', 'PRD-1', 'Gearbox')],
+        defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
+        customers: [customerJson('60', 'CUST-1', 'Acme Bearings')],
+        suppliers: [supplierJson('50', 'SUP-1', 'Northwind Fasteners')],
+        supplierNcrs: {
+          '1': [supplierNcrJson('80', 'SN-2026-00001', responseDueDate: '2099-01-01')],
+        },
+        nonconformances: {
+          '1': [nonconformanceJson('701', 'NC-2026-00001')],
+        },
+        complaints: {
+          '1': [customerComplaintJson('70', 'CC-2026-00001', responseDueDate: '2099-01-01')],
+        },
+      ),
       safety: SafetyWire(
         safetyIncidents: {
           '1': [safetyIncidentJson('901', 'SI-HCM-2026-00001')],
@@ -280,9 +285,6 @@ FakeWire _wire() => FakeWire(
         injuryTypes: [injuryTypeJson('61', 'FRA', 'Fracture')],
         bodyParts: [bodyPartJson('71', 'HAND', 'Hand')],
       ),
-      complaints: {
-        '1': [customerComplaintJson('70', 'CC-2026-00001', responseDueDate: '2099-01-01')],
-      },
       capas: {
         '801': capaJson('801', 'CA-HCM-2026-00001', 'The guard keeps working loose',
             orgUnitId: '10', orgUnitName: 'Assembly'),

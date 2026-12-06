@@ -34,43 +34,45 @@ FakeWire _wire() => FakeWire(
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
       },
-      products: [productJson('40', 'PRD-1', 'Gearbox')],
-      defectCodes: [
-        defectCodeJson('41', 'DIM-OOT', 'Out of tolerance', defaultSeverity: 'major'),
-        defectCodeJson('42', 'SCR', 'Scratch', defaultSeverity: 'minor'),
-      ],
-      nonconformances: {
-        '1': [
-          nonconformanceJson(
-            '701',
-            'NC-HCM-2026-00001',
-            severity: 'major',
-            quantityAffected: 20,
-            productionDate: '2026-04-06',
-            shiftCode: 'DAY',
-            shiftName: 'Day shift',
-            orgUnitId: '11',
-            orgUnitName: 'Line 1',
-            lotRef: 'LOT-77',
-            quantityChanges: [
-              quantityChangeJson('701-1', 12, 20, note: 'Sorting the bin found eight more.'),
-            ],
-          ),
-          nonconformanceJson(
-            '702',
-            'NC-HCM-2026-00002',
-            status: 'contained',
-            severity: 'minor',
-            quantityAffected: 5,
-            orgUnitId: '10',
-            orgUnitName: 'Assembly',
-            defectCodeId: '42',
-            defectCodeCode: 'SCR',
-            defectCodeName: 'Scratch',
-            immediateContainment: 'Quarantined the bin at the line end.',
-          ),
+      quality: QualityWire(
+        products: [productJson('40', 'PRD-1', 'Gearbox')],
+        defectCodes: [
+          defectCodeJson('41', 'DIM-OOT', 'Out of tolerance', defaultSeverity: 'major'),
+          defectCodeJson('42', 'SCR', 'Scratch', defaultSeverity: 'minor'),
         ],
-      },
+        nonconformances: {
+          '1': [
+            nonconformanceJson(
+              '701',
+              'NC-HCM-2026-00001',
+              severity: 'major',
+              quantityAffected: 20,
+              productionDate: '2026-04-06',
+              shiftCode: 'DAY',
+              shiftName: 'Day shift',
+              orgUnitId: '11',
+              orgUnitName: 'Line 1',
+              lotRef: 'LOT-77',
+              quantityChanges: [
+                quantityChangeJson('701-1', 12, 20, note: 'Sorting the bin found eight more.'),
+              ],
+            ),
+            nonconformanceJson(
+              '702',
+              'NC-HCM-2026-00002',
+              status: 'contained',
+              severity: 'minor',
+              quantityAffected: 5,
+              orgUnitId: '10',
+              orgUnitName: 'Assembly',
+              defectCodeId: '42',
+              defectCodeCode: 'SCR',
+              defectCodeName: 'Scratch',
+              immediateContainment: 'Quarantined the bin at the line end.',
+            ),
+          ],
+        },
+      ),
     );
 
 Future<void> _pump(
@@ -158,8 +160,10 @@ void main() {
     final empty = FakeWire(
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       orgUnits: {null: [orgUnitJson('10', 'Assembly')]},
-      products: [productJson('40', 'PRD-1', 'Gearbox')],
-      defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
+      quality: QualityWire(
+        products: [productJson('40', 'PRD-1', 'Gearbox')],
+        defectCodes: [defectCodeJson('41', 'DIM-OOT', 'Out of tolerance')],
+      ),
     );
     await _pump(tester, empty);
 
