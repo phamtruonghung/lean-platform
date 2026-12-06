@@ -33,7 +33,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5434:5432"
+      - "127.0.0.1:5434:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-platform} -d ${POSTGRES_DB:-platform}"]
       interval: 5s
@@ -52,7 +52,7 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "8002:8000"
+      - "127.0.0.1:8002:8000"
 
   frontend:
     build:
@@ -70,7 +70,7 @@ services:
     volumes:
       - ./dev/edge.nginx.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
-      - "3002:80"
+      - "127.0.0.1:3002:80"
     depends_on:
       - backend
       - frontend
@@ -95,12 +95,16 @@ services:
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@local.dev}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-localdev}
-      # Suppress the second, master-password prompt pgAdmin otherwise layers on
-      # top of its own login — a reviewer who already typed the credentials
-      # above should not be asked again. Confirmed against 9.17: with
-      # SERVER_MODE off, pgAdmin runs in its "desktop" auth mode and skips the
-      # login screen entirely, landing straight on /browser/.
-      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      # Server mode, so pgAdmin asks for the credentials above before it shows
+      # anything. Desktop mode (SERVER_MODE off) skips the login screen
+      # entirely — confirmed against 9.17: GET / answers 302 straight to
+      # /browser/ with a session cookie, so whoever can reach the port is an
+      # administrator over this Postgres. Both credentials stay sourced from
+      # PGADMIN_DEFAULT_EMAIL / PGADMIN_DEFAULT_PASSWORD (the env file, with
+      # the local defaults above) — never write a password into this file.
+      # MASTER_PASSWORD_REQUIRED stays off: it protects passwords pgAdmin
+      # saves for registered servers, it is not a second login.
+      PGADMIN_CONFIG_SERVER_MODE: 'True'
       PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
     volumes:
       - pgadmin_data:/var/lib/pgadmin
@@ -117,7 +121,7 @@ services:
       # Continues the same +1-per-project ladder as the rest of this file's
       # ports, starting from pgAdmin's own conventional default of 5050:
       # employee-management 5050, maintenance-management 5051, this repo 5052.
-      - "5052:80"
+      - "127.0.0.1:5052:80"
     # Plain form, not backend's `condition: service_healthy`: pgAdmin serves
     # its own web UI regardless of whether Postgres is reachable yet (a
     # connection attempt against a registered server just fails until
