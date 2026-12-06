@@ -1143,7 +1143,7 @@ does not change.** `AppDialog` is the surface *inside* the route, not a second r
 `DialogPage` stays the address and `AppDialog` is what its `builder` returns.
 
 The route has two populations today, both counted off the tree: **52**
-`DialogPage<void>(` pages in `platform/router.dart`, each an address, and **84**
+`DialogPage<void>(` pages in the Modules' `<module>_routes.dart` files, each an address, and **84**
 `showDialog` call sites across 65 files, each a dialog with no address of its
 own. Both stay legal. A dialog that is not addressable (a filter picker, a
 confirmation inside a Screen that has no reason to survive a refresh) is a

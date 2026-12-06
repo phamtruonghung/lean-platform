@@ -40,7 +40,7 @@ lean-platform/
 │   └── test/                unit tests (test/*.test.js) and test/integration/
 ├── frontend/                 Flutter web app
 │   └── lib/
-│       ├── platform/         Shell, router, theme, DI — the client's own foundation layer
+│       ├── platform/         Shell, router (composes each Module's routes), Routes, theme, DI — the client's own foundation layer
 │       ├── people/            People Module's Screens, Blocs, entry point
 │       ├── maintenance/       Maintenance Module's Screens, Blocs, entry point
 │       ├── production/        Production Module's Screens and Blocs — the Shift handover and the Section board
@@ -315,6 +315,14 @@ domain logic from its routing in a fixed pattern — see `assets.js` /
   route, and the sign-in / awaiting-Approval / signed-in-and-active branching
   is expressed once as a router-level `redirect`, not per-Screen widget-tree
   logic. (ADR-0012.)
+- **A Module owns its routes.** Each Module's Screens and dialog routes live
+  in `lib/<module>/<module>_routes.dart`, as one `ModuleRoutes` value (the
+  routes inside the Shell, and the few outside it such as a printable form).
+  `lib/platform/router.dart` only composes them, beside the sign-in, the
+  Shell and the redirect, so adding a Screen never touches it. An address is
+  named in `lib/platform/routes.dart` (`Routes`), which any Screen may import;
+  a Screen never imports `router.dart`. Inside a Module's list, a literal
+  path comes before a `:param` sibling, because go_router matches in order.
 - **Feature-first directories mirror the backend's Module seam.**
   `frontend/lib/platform/` is the client's own foundation layer (Shell,
   theme, routing, the HTTP client wiring in `platform_app.dart`/`main.dart`)

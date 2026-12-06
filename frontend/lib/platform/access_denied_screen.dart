@@ -22,7 +22,7 @@ import 'package:go_router/go_router.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/app_page_header.dart';
-import 'router.dart';
+import 'routes.dart';
 
 class AccessDeniedScreen extends StatelessWidget {
   const AccessDeniedScreen({super.key});

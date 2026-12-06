@@ -46,7 +46,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../l10n/app_localizations.dart';
-import '../platform/router.dart';
+import '../platform/routes.dart';
 import '../status_tone.dart';
 import '../theme.dart';
 import '../widgets/app_banner.dart';

@@ -29,10 +29,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../l10n/app_localizations.dart';
-import '../platform/router.dart';
 import '../theme.dart';
 import '../widgets/app_dialog.dart';
 import 'capa.dart';
+import 'capa_access.dart';
 import 'capa_detail_bloc.dart';
 import '../l10n/vocabulary.dart';
 import '../widgets/notice_text.dart';

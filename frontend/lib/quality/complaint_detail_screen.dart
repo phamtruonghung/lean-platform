@@ -34,7 +34,7 @@ import 'package:go_router/go_router.dart';
 
 import '../l10n/app_localizations.dart';
 import '../platform/auth_gateway.dart';
-import '../platform/router.dart';
+import '../platform/routes.dart';
 import '../status_tone.dart';
 import '../theme.dart';
 import '../widgets/app_detail_section.dart';
