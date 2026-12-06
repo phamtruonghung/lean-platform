@@ -9983,4 +9983,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String privacyNoticeRightsText(String contact) {
     return 'To ask for your data to be corrected or deleted, contact the data-protection contact: $contact. An administrator can correct an Employee record and can anonymise a former Employee.';
   }
+
+  @override
+  String get privacyAckTitle => 'Please read the personal data notice';
+
+  @override
+  String get privacyAckIntro =>
+      'Before you continue, read the notice below and confirm that you have read it.';
+
+  @override
+  String get privacyAckCheckbox =>
+      'I have read and understood the personal data notice';
+
+  @override
+  String get privacyAckContinue => 'Continue';
+
+  @override
+  String get privacyAckChanged =>
+      'The notice has changed since you opened it. Please read it again and confirm.';
+
+  @override
+  String get privacyAckCouldNotLoad => 'The notice could not be loaded';
 }

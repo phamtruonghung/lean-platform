@@ -52,6 +52,7 @@ import 'my_signature_screen.dart';
 import 'org_unit_admin_bloc.dart';
 import 'org_unit_picker_bloc.dart';
 import 'org_units_screen.dart';
+import 'privacy_acknowledgement_screen.dart';
 import 'privacy_notice_screen.dart';
 import 'product_costs_bloc.dart';
 import 'product_costs_screen.dart';
@@ -82,6 +83,12 @@ ModuleRoutes peopleRoutes() => ModuleRoutes(
     GoRoute(
       path: Routes.privacyNotice,
       builder: (context, state) => const PrivacyNoticeScreen(),
+    ),
+    // Where an approved Account is held until it has acknowledged the current
+    // notice version; `accountRedirect` sends it here and moves it on.
+    GoRoute(
+      path: Routes.privacyAcknowledgement,
+      builder: (context, state) => const PrivacyAcknowledgementScreen(),
     ),
     // The Training record's printed form (issue #292) — the plant's bilingual
     // sheet at its own address, printable from the browser.

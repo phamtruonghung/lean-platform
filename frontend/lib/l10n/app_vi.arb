@@ -4899,5 +4899,11 @@
   "privacyNoticeRightsHeading": "Chỉnh sửa và xóa dữ liệu",
   "@privacyNoticeRightsHeading": {"description": "Section heading: how to ask for correction or deletion."},
   "privacyNoticeRightsText": "Để yêu cầu chỉnh sửa hoặc xóa dữ liệu của bạn, hãy liên hệ đầu mối bảo vệ dữ liệu cá nhân: {contact}. Quản trị viên có thể sửa hồ sơ nhân viên và ẩn danh một nhân viên đã nghỉ việc.",
-  "@privacyNoticeRightsText": {"description": "How to ask for correction or deletion; {contact} is the contact details or the not-configured placeholder.", "placeholders": {"contact": {"type": "String"}}}
+  "@privacyNoticeRightsText": {"description": "How to ask for correction or deletion; {contact} is the contact details or the not-configured placeholder.", "placeholders": {"contact": {"type": "String"}}},
+  "privacyAckTitle": "Vui lòng đọc thông báo về dữ liệu cá nhân",
+  "privacyAckIntro": "Trước khi tiếp tục, hãy đọc thông báo dưới đây và xác nhận rằng bạn đã đọc.",
+  "privacyAckCheckbox": "Tôi đã đọc và hiểu thông báo về dữ liệu cá nhân",
+  "privacyAckContinue": "Tiếp tục",
+  "privacyAckChanged": "Thông báo đã thay đổi kể từ khi bạn mở. Vui lòng đọc lại và xác nhận.",
+  "privacyAckCouldNotLoad": "Không tải được thông báo"
 }

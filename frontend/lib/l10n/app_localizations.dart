@@ -16683,6 +16683,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To ask for your data to be corrected or deleted, contact the data-protection contact: {contact}. An administrator can correct an Employee record and can anonymise a former Employee.'**
   String privacyNoticeRightsText(String contact);
+
+  /// Title of the acknowledgement Screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Please read the personal data notice'**
+  String get privacyAckTitle;
+
+  /// Sentence under the acknowledgement Screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you continue, read the notice below and confirm that you have read it.'**
+  String get privacyAckIntro;
+
+  /// Label of the acknowledgement checkbox.
+  ///
+  /// In en, this message translates to:
+  /// **'I have read and understood the personal data notice'**
+  String get privacyAckCheckbox;
+
+  /// Continue button of the acknowledgement Screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get privacyAckContinue;
+
+  /// Shown when the notice version changed (409) while acknowledging.
+  ///
+  /// In en, this message translates to:
+  /// **'The notice has changed since you opened it. Please read it again and confirm.'**
+  String get privacyAckChanged;
+
+  /// Failure title when the acknowledgement Screen cannot read the notice.
+  ///
+  /// In en, this message translates to:
+  /// **'The notice could not be loaded'**
+  String get privacyAckCouldNotLoad;
 }
 
 class _AppLocalizationsDelegate

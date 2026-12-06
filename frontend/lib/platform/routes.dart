@@ -64,6 +64,10 @@ abstract final class Routes {
   /// and reachable signed out as well as signed in.
   static const String privacyNotice = '/privacy-notice';
 
+  /// Where an approved Account that has not acknowledged the current notice
+  /// version is held (Law 91/2025). A literal path beside [privacyNotice].
+  static const String privacyAcknowledgement = '/privacy-notice/acknowledge';
+
   /// The caller's own Signature (issue #317, ADR-0052) - a Destination under
   /// the People group, offered to every approved Account.
   static const String mySignature = '/me/signature';

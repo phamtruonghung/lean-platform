@@ -836,7 +836,14 @@ class FakeAuthApi {
 }
 
 http.Client meClient(Map<String, dynamic> Function() body, {int status = 200}) {
-  return MockClient((request) async => http.Response(jsonEncode(body()), status));
+  return MockClient((request) async {
+    // The privacy notice gate reads this after `/me`; an Account that signs in
+    // through here has already acknowledged (Law 91/2025).
+    if (request.url.path == '/api/people/privacy-notice/acknowledgement') {
+      return http.Response(jsonEncode({'currentVersion': 1, 'acknowledged': true}), 200);
+    }
+    return http.Response(jsonEncode(body()), status);
+  });
 }
 
 /// [settle] is false for a test that needs to observe a Screen mid-load — a

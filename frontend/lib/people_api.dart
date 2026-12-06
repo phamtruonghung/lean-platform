@@ -2032,6 +2032,38 @@ class PeopleApi {
   Future<PrivacyNotice> fetchPrivacyNotice(String accessToken) =>
       _fetchPrivacyNotice('/api/people/privacy-notice', accessToken);
 
+  /// Whether the caller has acknowledged the current notice version
+  /// (`GET /api/people/privacy-notice/acknowledgement`). A failed read throws;
+  /// the caller decides what that means.
+  Future<bool> fetchPrivacyNoticeAcknowledged(String accessToken) async {
+    const path = '/api/people/privacy-notice/acknowledgement';
+    final response = await _send(
+      () => _client.get(Uri.parse(path), headers: {'authorization': 'Bearer $accessToken'}),
+      path,
+    );
+    try {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      return body['acknowledged'] == true;
+    } catch (error) {
+      throw PeopleApiException('The API answered with something this app could not read: $error');
+    }
+  }
+
+  /// Acknowledges [version] of the notice (`POST .../acknowledgement`): 200 when
+  /// done (idempotent), a [PeopleApiException] with status 409 when [version] is
+  /// no longer the current one.
+  Future<void> acknowledgePrivacyNotice(String accessToken, int version) async {
+    const path = '/api/people/privacy-notice/acknowledgement';
+    await _send(
+      () => _client.post(
+        Uri.parse(path),
+        headers: {'authorization': 'Bearer $accessToken', 'content-type': 'application/json'},
+        body: jsonEncode({'version': version}),
+      ),
+      path,
+    );
+  }
+
   Future<PrivacyNotice> _fetchPrivacyNotice(String path, String? accessToken) async {
     final response = await _send(
       () => _client.get(

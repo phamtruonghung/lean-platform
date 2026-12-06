@@ -9939,4 +9939,25 @@ class AppLocalizationsVi extends AppLocalizations {
   String privacyNoticeRightsText(String contact) {
     return 'Để yêu cầu chỉnh sửa hoặc xóa dữ liệu của bạn, hãy liên hệ đầu mối bảo vệ dữ liệu cá nhân: $contact. Quản trị viên có thể sửa hồ sơ nhân viên và ẩn danh một nhân viên đã nghỉ việc.';
   }
+
+  @override
+  String get privacyAckTitle => 'Vui lòng đọc thông báo về dữ liệu cá nhân';
+
+  @override
+  String get privacyAckIntro =>
+      'Trước khi tiếp tục, hãy đọc thông báo dưới đây và xác nhận rằng bạn đã đọc.';
+
+  @override
+  String get privacyAckCheckbox =>
+      'Tôi đã đọc và hiểu thông báo về dữ liệu cá nhân';
+
+  @override
+  String get privacyAckContinue => 'Tiếp tục';
+
+  @override
+  String get privacyAckChanged =>
+      'Thông báo đã thay đổi kể từ khi bạn mở. Vui lòng đọc lại và xác nhận.';
+
+  @override
+  String get privacyAckCouldNotLoad => 'Không tải được thông báo';
 }

@@ -30,6 +30,7 @@ class PeopleWire implements ModuleWire {
     this.putEmployeeLinkMessage = 'That Employee link could not be changed.',
     // Privacy notice (Law 91/2025)
     this.privacyNoticeAcknowledged = true,
+    this.privacyNoticeAcknowledgeStatus = 200,
     List<Map<String, dynamic>>? roles,
     List<Map<String, dynamic>>? permissions,
     Map<String, Map<String, dynamic>>? accountRoles,
@@ -233,6 +234,13 @@ class PeopleWire implements ModuleWire {
     'retention': <Map<String, dynamic>>[],
   };
   bool privacyNoticeAcknowledged;
+
+  /// `POST /api/people/privacy-notice/acknowledgement`: the status it answers
+  /// (409 = the posted version is not the current one); a 200 flips
+  /// [privacyNoticeAcknowledged]. Every posted body is kept in
+  /// [privacyNoticeAcknowledgements].
+  int privacyNoticeAcknowledgeStatus;
+  final List<Map<String, dynamic>> privacyNoticeAcknowledgements = [];
 
   /// Every Employee-link PUT that reached the wire, as `(accountId,
   /// employeeId)` — `employeeId` null both when the request cleared the link
@@ -1100,6 +1108,24 @@ class PeopleWire implements ModuleWire {
           'currentVersion': privacyNotice['version'],
           'acknowledged': privacyNoticeAcknowledged,
           'acknowledgedAt': privacyNoticeAcknowledged ? '2026-01-01T00:00:00.000Z' : null,
+        }),
+        200,
+      );
+    }
+    if (request.method == 'POST' && path == '/api/people/privacy-notice/acknowledgement') {
+      privacyNoticeAcknowledgements.add(jsonDecode(request.body) as Map<String, dynamic>);
+      if (privacyNoticeAcknowledgeStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'The current privacy notice is version ${privacyNotice['version']}'}),
+          privacyNoticeAcknowledgeStatus,
+        );
+      }
+      privacyNoticeAcknowledged = true;
+      return http.Response(
+        jsonEncode({
+          'currentVersion': privacyNotice['version'],
+          'acknowledged': true,
+          'acknowledgedAt': '2026-01-01T00:00:00.000Z',
         }),
         200,
       );
@@ -2788,6 +2814,9 @@ extension PeopleWireMembers on FakeWire {
   set privacyNotice(Map<String, dynamic> value) => people.privacyNotice = value;
   bool get privacyNoticeAcknowledged => people.privacyNoticeAcknowledged;
   set privacyNoticeAcknowledged(bool value) => people.privacyNoticeAcknowledged = value;
+  int get privacyNoticeAcknowledgeStatus => people.privacyNoticeAcknowledgeStatus;
+  set privacyNoticeAcknowledgeStatus(int value) => people.privacyNoticeAcknowledgeStatus = value;
+  List<Map<String, dynamic>> get privacyNoticeAcknowledgements => people.privacyNoticeAcknowledgements;
   List<(String, String?)> get employeeLinkPuts => people.employeeLinkPuts;
   int get resetPasswordStatus => people.resetPasswordStatus;
   set resetPasswordStatus(int value) => people.resetPasswordStatus = value;

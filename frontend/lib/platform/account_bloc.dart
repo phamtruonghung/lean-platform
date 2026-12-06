@@ -18,6 +18,12 @@ class AccountRefreshRequested extends AccountEvent {
   const AccountRefreshRequested();
 }
 
+/// The acknowledgement Screen's POST succeeded: the current notice version is
+/// now acknowledged, so the redirect may let the Account into the Shell.
+class AccountPrivacyNoticeAcknowledged extends AccountEvent {
+  const AccountPrivacyNoticeAcknowledged();
+}
+
 class AccountSignOutRequested extends AccountEvent {
   const AccountSignOutRequested();
 }
@@ -40,8 +46,12 @@ class AccountAwaitingApproval extends AccountState {
 }
 
 class AccountApproved extends AccountState {
-  const AccountApproved({required this.account});
+  const AccountApproved({required this.account, this.privacyNoticeAcknowledged = false});
   final AccountActive account;
+
+  /// Whether the caller has acknowledged the current privacy notice version
+  /// (Law 91/2025). Fails closed: false when the read failed or was skipped.
+  final bool privacyNoticeAcknowledged;
 }
 
 class AccountUnavailable extends AccountState {
@@ -61,6 +71,7 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     on<AccountSessionChanged>(_onSessionChanged);
     on<AccountRefreshRequested>(_onRefreshRequested);
     on<AccountSignOutRequested>(_onSignOutRequested);
+    on<AccountPrivacyNoticeAcknowledged>(_onPrivacyNoticeAcknowledged);
 
     _subscription = _auth.accessTokenChanges.distinct().listen(
       (token) => add(AccountSessionChanged(token)),
@@ -89,6 +100,13 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     await _resolve(token, emit);
   }
 
+  void _onPrivacyNoticeAcknowledged(AccountPrivacyNoticeAcknowledged event, Emitter<AccountState> emit) {
+    final current = state;
+    if (current is AccountApproved) {
+      emit(AccountApproved(account: current.account, privacyNoticeAcknowledged: true));
+    }
+  }
+
   Future<void> _onSignOutRequested(AccountSignOutRequested event, Emitter<AccountState> emit) async {
     emit(const AccountSignedOut());
     await _auth.signOut();
@@ -103,7 +121,10 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
       emit(
         switch (status) {
           AccountPendingApproval(email: final email) => AccountAwaitingApproval(email: email),
-          final AccountActive account => AccountApproved(account: account),
+          final AccountActive account => AccountApproved(
+              account: account,
+              privacyNoticeAcknowledged: await _readAcknowledged(token, account),
+            ),
         },
       );
     } on PeopleApiException catch (error) {
@@ -113,6 +134,18 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
         return;
       }
       emit(AccountUnavailable(message: error.message));
+    }
+  }
+
+  /// Fails closed: a failed read counts as not acknowledged, so the gate Screen
+  /// shows (and the Account can retry there). Skipped while a temporary
+  /// password is pending: the password change comes first and re-resolves.
+  Future<bool> _readAcknowledged(String token, AccountActive account) async {
+    if (account.mustChangePassword) return false;
+    try {
+      return await _api.fetchPrivacyNoticeAcknowledged(token);
+    } on PeopleApiException {
+      return false;
     }
   }
 
