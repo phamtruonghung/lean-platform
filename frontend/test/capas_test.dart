@@ -140,19 +140,21 @@ FakeWire _wire({
       employeeJson('7', 'E-7', 'Ada Lead'),
       employeeJson('8', 'E-8', 'Bo Member'),
     ],
-    actions: {
-      '1': [concern],
-    },
-    actionDetails: {'501': concern},
+    actionsWire: ActionsWire(
+      actions: {
+        '1': [concern],
+      },
+      actionDetails: {'501': concern},
+      capas: capas ?? {},
+      capasStatus: capasStatus,
+      capaMessage: capaMessage,
+      createCapaStatus: createCapaStatus,
+      createCapaMessage: createCapaMessage,
+    ),
     orgUnitScope: {
       'everywhere': false,
       'grants': [scopeGrantJson('11', canWrite: true, qualityAuthority: quality)],
     },
-    capas: capas ?? {},
-    capasStatus: capasStatus,
-    capaMessage: capaMessage,
-    createCapaStatus: createCapaStatus,
-    createCapaMessage: createCapaMessage,
   );
 }
 

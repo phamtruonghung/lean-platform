@@ -63,7 +63,9 @@ FakeWire _wire({
         '1': [workOrderJson('101', 'WO-101', 'Belt is slipping')],
       },
       queue: const <Map<String, dynamic>>[],
-      actions: {'1': <Map<String, dynamic>>[]},
+      actionsWire: ActionsWire(
+        actions: {'1': <Map<String, dynamic>>[]},
+      ),
       employeeDetails: const <String, Map<String, dynamic>>{},
       // Enough for the Non-conformance register to hold one row and for the
       // form it opens to offer a Product and a Defect code.

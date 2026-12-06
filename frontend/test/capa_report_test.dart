@@ -245,9 +245,11 @@ FakeWire _wire({
             'grants': [scopeGrantJson('11', canWrite: true)],
           },
       role: role,
-      capas: capas ?? {'801': capa ?? _capa()},
-      capasStatus: capasStatus,
-      capaMessage: capaMessage,
+      actionsWire: ActionsWire(
+        capas: capas ?? {'801': capa ?? _capa()},
+        capasStatus: capasStatus,
+        capaMessage: capaMessage,
+      ),
     );
 
 /// Every section of the report, in the order an 8D reads them — the order each

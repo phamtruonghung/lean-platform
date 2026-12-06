@@ -62,7 +62,9 @@ FakeWire wireWith({
       workOrdersStatus: workOrdersStatus,
       queue: queue ?? [],
       queueStatus: queueStatus,
-      actions: actions ?? {'1': []},
+      actionsWire: ActionsWire(
+        actions: actions ?? {'1': []},
+      ),
       employeeDetails: employeeDetails ?? const {},
       employeeDetailStatus: employeeDetailStatus,
       employeeDetailMessage: employeeDetailMessage,

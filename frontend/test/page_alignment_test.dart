@@ -385,16 +385,18 @@ FakeWire _wire() => FakeWire(
       triageRequests: {
         '1': [requestJson('1', 'REQ-1', 'Motor running hot')],
       },
-      actions: {
-        '1': [actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose')],
-      },
-      // The two Actions detail pages (issue #396), so each renders its summary
-      // card rather than a failed read and the card assertion actually runs. The
-      // CAPA both detail pages read is the one the report's own fixture below
-      // already provides.
-      actionDetails: {
-        '501': actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose'),
-      },
+      actionsWire: ActionsWire(
+        actions: {
+          '1': [actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose')],
+        },
+        actionDetails: {
+          '501': actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose'),
+        },
+        capas: {
+          '801': capaJson('801', 'CA-HCM-2026-00001', 'The guard keeps working loose',
+              orgUnitId: '10', orgUnitName: 'Assembly'),
+        },
+      ),
       // One KPI (ADR-0055), so the KPI catalogue, Review and Targets pages render
       // their rows rather than an empty state and the row assertions actually run.
       kpi: KpiWire(
@@ -440,13 +442,6 @@ FakeWire _wire() => FakeWire(
         injuryTypes: [injuryTypeJson('61', 'FRA', 'Fracture')],
         bodyParts: [bodyPartJson('71', 'HAND', 'Hand')],
       ),
-      // The investigation the CAPA report reads (issue #212). Its own read is a
-      // CAPA rather than a collection, so this table's one report page finds it
-      // by id and renders its sections rather than a loading placeholder.
-      capas: {
-        '801': capaJson('801', 'CA-HCM-2026-00001', 'The guard keeps working loose',
-            orgUnitId: '10', orgUnitName: 'Assembly'),
-      },
       // The attendance-to-confirm worklist (issue #250), so the page renders
       // an entry rather than the empty state.
       attendanceToConfirm: [attendanceToConfirmEntryJson('501')],

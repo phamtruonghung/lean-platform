@@ -243,12 +243,18 @@ FakeWire _wire() => FakeWire(
       myRequests: {
         '1': [requestJson('2', 'REQ-2', 'Guard is loose')],
       },
-      actions: {
-        '1': [actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose')],
-      },
-      actionDetails: {
-        '501': actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose'),
-      },
+      actionsWire: ActionsWire(
+        actions: {
+          '1': [actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose')],
+        },
+        actionDetails: {
+          '501': actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose'),
+        },
+        capas: {
+          '801': capaJson('801', 'CA-HCM-2026-00001', 'The guard keeps working loose',
+              orgUnitId: '10', orgUnitName: 'Assembly'),
+        },
+      ),
       kpi: KpiWire(
         kpis: [_kpi],
         kpiTargets: {
@@ -285,10 +291,6 @@ FakeWire _wire() => FakeWire(
         injuryTypes: [injuryTypeJson('61', 'FRA', 'Fracture')],
         bodyParts: [bodyPartJson('71', 'HAND', 'Hand')],
       ),
-      capas: {
-        '801': capaJson('801', 'CA-HCM-2026-00001', 'The guard keeps working loose',
-            orgUnitId: '10', orgUnitName: 'Assembly'),
-      },
       attendanceToConfirm: [attendanceToConfirmEntryJson('501')],
       attendanceSheet: attendanceSheetJson('900', '501'),
       attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],

@@ -103,13 +103,15 @@ FakeWire _wire({
         'grants': [scopeGrantJson('11', canWrite: write, qualityAuthority: quality)],
       },
       selfEmployeeId: selfEmployeeId,
-      capas: {'801': capa ?? _capa()},
-      addWhyStatus: addWhyStatus,
-      addWhyMessage: addWhyMessage,
-      changeWhyStatus: changeWhyStatus,
-      changeWhyMessage: changeWhyMessage,
-      removeWhyStatus: removeWhyStatus,
-      removeWhyMessage: removeWhyMessage,
+      actionsWire: ActionsWire(
+        capas: {'801': capa ?? _capa()},
+        addWhyStatus: addWhyStatus,
+        addWhyMessage: addWhyMessage,
+        changeWhyStatus: changeWhyStatus,
+        changeWhyMessage: changeWhyMessage,
+        removeWhyStatus: removeWhyStatus,
+        removeWhyMessage: removeWhyMessage,
+      ),
     );
 
 /// A caller who holds nothing at all: no Grant anywhere, and — unless a test
@@ -126,8 +128,10 @@ FakeWire _strangerWire({int addWhyStatus = 201, String? selfEmployeeId}) => Fake
       ],
       orgUnitScope: {'everywhere': false, 'grants': const <dynamic>[]},
       selfEmployeeId: selfEmployeeId,
-      capas: {'801': _capa()},
-      addWhyStatus: addWhyStatus,
+      actionsWire: ActionsWire(
+        capas: {'801': _capa()},
+        addWhyStatus: addWhyStatus,
+      ),
     );
 
 /// The chains sit below the team, the problem and the header in a lazily-built

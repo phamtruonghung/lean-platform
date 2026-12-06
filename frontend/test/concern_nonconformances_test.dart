@@ -103,16 +103,18 @@ FakeWire _wire({
         'everywhere': false,
         'grants': [scopeGrantJson('11', canWrite: true)],
       },
-      actions: {
-        '1': [
-          _concern(),
-          actionJson('502', 'AC-HCM-2026-00002', 'Guard latch is loose', orgUnitId: '11'),
-        ],
-      },
-      actionDetails: actionDetails ??
-          {
-            '501': _concern(),
-          },
+      actionsWire: ActionsWire(
+        actions: {
+          '1': [
+            _concern(),
+            actionJson('502', 'AC-HCM-2026-00002', 'Guard latch is loose', orgUnitId: '11'),
+          ],
+        },
+        actionDetails: actionDetails ??
+            {
+              '501': _concern(),
+            },
+      ),
     );
 
 /// Pinned taller than the default 800x600: both Screens carry their

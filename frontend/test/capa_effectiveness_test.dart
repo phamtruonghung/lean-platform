@@ -104,11 +104,13 @@ FakeWire _wire({
         'grants': [scopeGrantJson('11', canWrite: write, qualityAuthority: quality)],
       },
       selfEmployeeId: selfEmployeeId,
-      capas: capas ?? {'801': capa ?? _waiting()},
-      capaListStatus: capaListStatus,
-      capaListMessage: capaListMessage,
-      effectivenessStatus: effectivenessStatus,
-      effectivenessMessage: effectivenessMessage,
+      actionsWire: ActionsWire(
+        capas: capas ?? {'801': capa ?? _waiting()},
+        capaListStatus: capaListStatus,
+        capaListMessage: capaListMessage,
+        effectivenessStatus: effectivenessStatus,
+        effectivenessMessage: effectivenessMessage,
+      ),
     );
 
 /// A caller who holds nothing at all: no Grant anywhere and no Employee. The
@@ -124,7 +126,9 @@ FakeWire _strangerWire() => FakeWire(
         employeeJson('8', 'E-8', 'Bo Member'),
       ],
       orgUnitScope: {'everywhere': false, 'grants': const <dynamic>[]},
-      capas: {'801': _waiting()},
+      actionsWire: ActionsWire(
+        capas: {'801': _waiting()},
+      ),
     );
 
 /// The effectiveness section is the *last* thing the CAPA's route list holds —

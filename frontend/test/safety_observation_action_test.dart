@@ -100,10 +100,12 @@ FakeWire _wire({
           '1': [_observation(actions: actionsOn801)],
         },
       ),
-      actionDetails: actionDetails ??
-          {
-            '501': _action(),
-          },
+      actionsWire: ActionsWire(
+        actionDetails: actionDetails ??
+            {
+              '501': _action(),
+            },
+      ),
     );
 
 /// Pinned taller than the default 800x600: the Actions card sits at the foot
@@ -171,7 +173,9 @@ void main() {
           '1': [_observation()],
         },
       ),
-      actionDetails: {'501': _action()},
+      actionsWire: ActionsWire(
+        actionDetails: {'501': _action()},
+      ),
     );
     await _pump(tester, wire);
 
