@@ -17,6 +17,7 @@ const path = require('node:path');
 const { existsSync } = require('node:fs');
 const { Pool } = require('pg');
 const { runner } = require('node-pg-migrate');
+const { ownerUrl } = require('../helpers/owner');
 
 const scratchName = `platform_seed341_${process.pid}`;
 let admin;
@@ -26,7 +27,7 @@ let scratchUrl;
 let masterMissing = null;
 
 test.before(async () => {
-  const url = new URL(process.env.DATABASE_URL);
+  const url = new URL(ownerUrl());
   admin = new Pool({ connectionString: url.toString(), max: 1 });
   await admin.query(`CREATE DATABASE ${scratchName}`);
   url.pathname = `/${scratchName}`;

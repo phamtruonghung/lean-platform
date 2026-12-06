@@ -14,6 +14,7 @@ const os = require('node:os');
 const fs = require('node:fs');
 const { Client, Pool } = require('pg');
 const { runner } = require('node-pg-migrate');
+const { ownerUrl } = require('../helpers/owner');
 
 const scratchName = `platform_nc_import_${process.pid}`;
 let admin;
@@ -39,7 +40,7 @@ function writeCsv(name, text) {
 }
 
 test.before(async () => {
-  const url = new URL(process.env.DATABASE_URL);
+  const url = new URL(ownerUrl());
   admin = new Pool({ connectionString: url.toString(), max: 1 });
   await admin.query(`CREATE DATABASE ${scratchName}`);
   url.pathname = `/${scratchName}`;

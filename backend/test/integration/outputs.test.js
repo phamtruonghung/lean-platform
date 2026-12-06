@@ -18,6 +18,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { tokenFor } = require('../helpers/session');
+const { ownerPool } = require('../helpers/owner');
 
 const TIMEZONE = 'Asia/Ho_Chi_Minh';
 const PRODUCTION_DATE = '2026-06-08';
@@ -160,7 +161,7 @@ test.before(async () => {
 
   ({ server } = require('../../src/index'));
   ({ closePool } = require('../../src/platform/db'));
-  pool = require('../../src/platform/db').getPool();
+  pool = ownerPool();
 
   if (!server.listening) {
     await new Promise((resolve, reject) => {
@@ -238,6 +239,7 @@ test.after(async () => {
   await pool.query('DELETE FROM sites WHERE id = ANY($1)', [insertedSiteIds]);
   await new Promise((resolve) => server.close(resolve));
   await closePool();
+  await pool.end();
 });
 
 // ---------------------------------------------------------------------------
