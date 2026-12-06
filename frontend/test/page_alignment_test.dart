@@ -431,17 +431,16 @@ FakeWire _wire() => FakeWire(
       },
       // The Safety incident register (issue #226), so the page renders its
       // card rather than an empty state and the row assertion actually runs.
-      safetyIncidents: {
-        '1': [safetyIncidentJson('901', 'SI-HCM-2026-00001')],
-      },
-      // The Safety observation register (issue #230), for the same reason.
-      safetyObservations: {
-        '1': [safetyObservationJson('701')],
-      },
-      // The Safety Module's two catalogues (issue #224), for the same reason:
-      // each page renders its card rather than an empty state.
-      injuryTypes: [injuryTypeJson('61', 'FRA', 'Fracture')],
-      bodyParts: [bodyPartJson('71', 'HAND', 'Hand')],
+      safety: SafetyWire(
+        safetyIncidents: {
+          '1': [safetyIncidentJson('901', 'SI-HCM-2026-00001')],
+        },
+        safetyObservations: {
+          '1': [safetyObservationJson('701')],
+        },
+        injuryTypes: [injuryTypeJson('61', 'FRA', 'Fracture')],
+        bodyParts: [bodyPartJson('71', 'HAND', 'Hand')],
+      ),
       complaints: {
         '1': [
           customerComplaintJson('70', 'CC-2026-00001', responseDueDate: '2099-01-01'),

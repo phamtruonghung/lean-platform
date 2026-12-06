@@ -86,9 +86,11 @@ FakeWire _wire({
         'everywhere': false,
         'grants': [scopeGrantJson('11', canWrite: true)],
       },
-      safetyIncidents: {
-        '1': [_incident(concerns: concernsOn801)],
-      },
+      safety: SafetyWire(
+        safetyIncidents: {
+          '1': [_incident(concerns: concernsOn801)],
+        },
+      ),
       actionDetails: actionDetails ??
           {
             '501': _concern(),
@@ -155,9 +157,11 @@ void main() {
         'everywhere': false,
         'grants': [scopeGrantJson('11', canWrite: false)],
       },
-      safetyIncidents: {
-        '1': [_incident()],
-      },
+      safety: SafetyWire(
+        safetyIncidents: {
+          '1': [_incident()],
+        },
+      ),
       actionDetails: {'501': _concern()},
     );
     await _pump(tester, wire);

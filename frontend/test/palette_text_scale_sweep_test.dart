@@ -270,14 +270,16 @@ FakeWire _wire() => FakeWire(
       nonconformances: {
         '1': [nonconformanceJson('701', 'NC-2026-00001')],
       },
-      safetyIncidents: {
-        '1': [safetyIncidentJson('901', 'SI-HCM-2026-00001')],
-      },
-      safetyObservations: {
-        '1': [safetyObservationJson('701')],
-      },
-      injuryTypes: [injuryTypeJson('61', 'FRA', 'Fracture')],
-      bodyParts: [bodyPartJson('71', 'HAND', 'Hand')],
+      safety: SafetyWire(
+        safetyIncidents: {
+          '1': [safetyIncidentJson('901', 'SI-HCM-2026-00001')],
+        },
+        safetyObservations: {
+          '1': [safetyObservationJson('701')],
+        },
+        injuryTypes: [injuryTypeJson('61', 'FRA', 'Fracture')],
+        bodyParts: [bodyPartJson('71', 'HAND', 'Hand')],
+      ),
       complaints: {
         '1': [customerComplaintJson('70', 'CC-2026-00001', responseDueDate: '2099-01-01')],
       },
