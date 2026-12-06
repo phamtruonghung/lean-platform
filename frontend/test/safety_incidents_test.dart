@@ -43,7 +43,9 @@ FakeWire _wire({bool safety = true}) => FakeWire(
           '1': [assetJson('1', 'PRESS-1', 'Press 1', orgUnitId: '11', orgUnitName: 'Line 1')],
         },
       ),
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+      ),
       safety: SafetyWire(
         safetyIncidents: {
           '1': [

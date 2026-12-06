@@ -38,7 +38,9 @@ FakeWire _wire({bool canCancelCartons = true}) {
   return FakeWire(
     sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
     selfEmployeeId: '7',
-    employees: [employeeJson('7', 'E007', 'Nguyễn Văn An')],
+    people: PeopleWire(
+      employees: [employeeJson('7', 'E007', 'Nguyễn Văn An')],
+    ),
     production: ProductionWire(
       sectionDays: {
         _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),

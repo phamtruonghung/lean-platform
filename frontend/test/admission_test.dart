@@ -18,6 +18,8 @@ import 'harness.dart'
     show
         FakeAuthGateway,
         FakeWire,
+        PeopleWire,
+        PeopleWireMembers,
         employeeJson,
         meClient,
         pendingJson,
@@ -28,9 +30,11 @@ import 'harness.dart'
 final DateTime _twoDaysAgo = DateTime.now().subtract(const Duration(days: 2, hours: 1));
 
 FakeWire _oneWaiting({int approveStatus = 200, String? approveMessage}) => FakeWire(
-      queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
-      approveStatus: approveStatus,
-      approveMessage: approveMessage ?? 'The Platform could not admit that Account.',
+      people: PeopleWire(
+        queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
+        approveStatus: approveStatus,
+        approveMessage: approveMessage ?? 'The Platform could not admit that Account.',
+      ),
     );
 
 Future<void> _openDecision(WidgetTester tester, FakeWire wire) async {
@@ -240,14 +244,16 @@ void main() {
       'the suggested Employee renders, named by employee number and display name, and is '
       'sent on approval', (tester) async {
     final wire = FakeWire(
-      queue: [
-        pendingJson(
-          '7',
-          'first@b.c',
-          _twoDaysAgo,
-          suggestedEmployee: suggestedEmployeeJson('40', 'EMP-40', 'Jane Doe'),
-        ),
-      ],
+      people: PeopleWire(
+        queue: [
+          pendingJson(
+            '7',
+            'first@b.c',
+            _twoDaysAgo,
+            suggestedEmployee: suggestedEmployeeJson('40', 'EMP-40', 'Jane Doe'),
+          ),
+        ],
+      ),
     );
     await _openDecision(tester, wire);
 
@@ -272,15 +278,17 @@ void main() {
   testWidgets('an administrator can override the suggestion by typing into the Directory search, '
       'and the chosen id is sent instead', (tester) async {
     final wire = FakeWire(
-      queue: [
-        pendingJson(
-          '7',
-          'first@b.c',
-          _twoDaysAgo,
-          suggestedEmployee: suggestedEmployeeJson('40', 'EMP-40', 'Jane Doe'),
-        ),
-      ],
-      employees: [employeeJson('41', 'EMP-41', 'Alex Rios')],
+      people: PeopleWire(
+        queue: [
+          pendingJson(
+            '7',
+            'first@b.c',
+            _twoDaysAgo,
+            suggestedEmployee: suggestedEmployeeJson('40', 'EMP-40', 'Jane Doe'),
+          ),
+        ],
+        employees: [employeeJson('41', 'EMP-41', 'Alex Rios')],
+      ),
     );
     await _openDecision(tester, wire);
 
@@ -316,16 +324,18 @@ void main() {
   testWidgets('typing 2+ characters shows matching Employees with name, job role and Org Unit',
       (tester) async {
     final wire = FakeWire(
-      queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
-      employees: [
-        employeeJson(
-          '41',
-          'EMP-41',
-          'Alex Rios',
-          orgUnit: {'id': '10', 'name': 'Assembly'},
-          jobRole: {'id': '5', 'name': 'Welder'},
-        ),
-      ],
+      people: PeopleWire(
+        queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
+        employees: [
+          employeeJson(
+            '41',
+            'EMP-41',
+            'Alex Rios',
+            orgUnit: {'id': '10', 'name': 'Assembly'},
+            jobRole: {'id': '5', 'name': 'Welder'},
+          ),
+        ],
+      ),
     );
     await _openDecision(tester, wire);
 
@@ -346,8 +356,10 @@ void main() {
   testWidgets('picking a suggestion reports the Employee to the surrounding form and closes the '
       'suggestion list, without navigating', (tester) async {
     final wire = FakeWire(
-      queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
-      employees: [employeeJson('41', 'EMP-41', 'Alex Rios')],
+      people: PeopleWire(
+        queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
+        employees: [employeeJson('41', 'EMP-41', 'Alex Rios')],
+      ),
     );
     await _openDecision(tester, wire);
 
@@ -371,8 +383,10 @@ void main() {
 
   testWidgets('the suggestion fetch carries the limit parameter', (tester) async {
     final wire = FakeWire(
-      queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
-      employees: [employeeJson('41', 'EMP-41', 'Alex Rios')],
+      people: PeopleWire(
+        queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
+        employees: [employeeJson('41', 'EMP-41', 'Alex Rios')],
+      ),
     );
     await _openDecision(tester, wire);
 
@@ -387,14 +401,16 @@ void main() {
   testWidgets('approving with no Employee at all sends no employeeId — the head-office and '
       'integration Accounts are ordinary, not errors', (tester) async {
     final wire = FakeWire(
-      queue: [
-        pendingJson(
-          '7',
-          'first@b.c',
-          _twoDaysAgo,
-          suggestedEmployee: suggestedEmployeeJson('40', 'EMP-40', 'Jane Doe'),
-        ),
-      ],
+      people: PeopleWire(
+        queue: [
+          pendingJson(
+            '7',
+            'first@b.c',
+            _twoDaysAgo,
+            suggestedEmployee: suggestedEmployeeJson('40', 'EMP-40', 'Jane Doe'),
+          ),
+        ],
+      ),
     );
     await _openDecision(tester, wire);
 
@@ -434,16 +450,18 @@ void main() {
   testWidgets('an employeeId naming no Employee at all (404) surfaces its own message',
       (tester) async {
     final wire = FakeWire(
-      queue: [
-        pendingJson(
-          '7',
-          'first@b.c',
-          _twoDaysAgo,
-          suggestedEmployee: suggestedEmployeeJson('40', 'EMP-40', 'Jane Doe'),
-        ),
-      ],
-      approveStatus: 404,
-      approveMessage: 'employeeId does not name an existing Employee',
+      people: PeopleWire(
+        queue: [
+          pendingJson(
+            '7',
+            'first@b.c',
+            _twoDaysAgo,
+            suggestedEmployee: suggestedEmployeeJson('40', 'EMP-40', 'Jane Doe'),
+          ),
+        ],
+        approveStatus: 404,
+        approveMessage: 'employeeId does not name an existing Employee',
+      ),
     )..approveCode = 'EMPLOYEE_NOT_FOUND';
     await _openDecision(tester, wire);
     await chooseRole(tester, Roles.operator);
@@ -458,16 +476,18 @@ void main() {
   testWidgets('an employeeId naming a Departed Employee (409) surfaces its own message, not the '
       'generic already-dealt-with notice', (tester) async {
     final wire = FakeWire(
-      queue: [
-        pendingJson(
-          '7',
-          'first@b.c',
-          _twoDaysAgo,
-          suggestedEmployee: suggestedEmployeeJson('40', 'EMP-40', 'Jane Doe'),
-        ),
-      ],
-      approveStatus: 409,
-      approveMessage: 'This Employee has Departed and cannot be linked to an Account',
+      people: PeopleWire(
+        queue: [
+          pendingJson(
+            '7',
+            'first@b.c',
+            _twoDaysAgo,
+            suggestedEmployee: suggestedEmployeeJson('40', 'EMP-40', 'Jane Doe'),
+          ),
+        ],
+        approveStatus: 409,
+        approveMessage: 'This Employee has Departed and cannot be linked to an Account',
+      ),
     )..approveCode = 'EMPLOYEE_DEPARTED';
     await _openDecision(tester, wire);
     await chooseRole(tester, Roles.operator);
@@ -483,16 +503,18 @@ void main() {
   testWidgets('an employeeId already linked to a different Account (409) surfaces its own '
       'message, not the generic already-dealt-with notice', (tester) async {
     final wire = FakeWire(
-      queue: [
-        pendingJson(
-          '7',
-          'first@b.c',
-          _twoDaysAgo,
-          suggestedEmployee: suggestedEmployeeJson('40', 'EMP-40', 'Jane Doe'),
-        ),
-      ],
-      approveStatus: 409,
-      approveMessage: 'This Employee is already linked to a different Account',
+      people: PeopleWire(
+        queue: [
+          pendingJson(
+            '7',
+            'first@b.c',
+            _twoDaysAgo,
+            suggestedEmployee: suggestedEmployeeJson('40', 'EMP-40', 'Jane Doe'),
+          ),
+        ],
+        approveStatus: 409,
+        approveMessage: 'This Employee is already linked to a different Account',
+      ),
     )..approveCode = 'EMPLOYEE_ALREADY_LINKED';
     await _openDecision(tester, wire);
     await chooseRole(tester, Roles.operator);
@@ -517,9 +539,11 @@ void main() {
   testWidgets('a 409 carrying EMPLOYEE_ALREADY_LINKED keeps the dialog open with an arbitrary '
       'message — the code decides, not the wording', (tester) async {
     final wire = FakeWire(
-      queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
-      approveStatus: 409,
-      approveMessage: 'Something unrelated to either refusal',
+      people: PeopleWire(
+        queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
+        approveStatus: 409,
+        approveMessage: 'Something unrelated to either refusal',
+      ),
     )..approveCode = 'EMPLOYEE_ALREADY_LINKED';
     await _openDecision(tester, wire);
     await chooseRole(tester, Roles.operator);
@@ -535,9 +559,11 @@ void main() {
   testWidgets('a 409 carrying no code at all still falls back to the generic already-dealt-with '
       'notice and refreshes the queue', (tester) async {
     final wire = FakeWire(
-      queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
-      approveStatus: 409,
-      approveMessage: 'This Employee has Departed and cannot be linked to an Account',
+      people: PeopleWire(
+        queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)],
+        approveStatus: 409,
+        approveMessage: 'This Employee has Departed and cannot be linked to an Account',
+      ),
     );
     await _openDecision(tester, wire);
     await chooseRole(tester, Roles.operator);

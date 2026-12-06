@@ -64,56 +64,58 @@ FakeWire _wire() => FakeWire(
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      skills: [
-        skillJson('30', 'WELD', 'Welding'),
-        skillJson('31', 'FORK', 'Forklift operation', skillCategory: 'safety', isActive: false),
-      ],
-      jobRoles: [
-        jobRoleJson('20', 'WELD', 'Welder'),
-        jobRoleJson('21', 'MILL', 'Miller', isActive: false),
-      ],
-      skillCoverage: {
-        '1': [
-          skillCoverageEntryJson('10', 'Assembly', '30', 'WELD', 'Welding'),
-          skillCoverageEntryJson(
-            '10',
-            'Assembly',
-            '31',
-            'FORK',
-            'Forklift operation',
-            qualifiedHeadcount: 1,
-            shortfall: 1,
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        skills: [
+          skillJson('30', 'WELD', 'Welding'),
+          skillJson('31', 'FORK', 'Forklift operation', skillCategory: 'safety', isActive: false),
+        ],
+        jobRoles: [
+          jobRoleJson('20', 'WELD', 'Welder'),
+          jobRoleJson('21', 'MILL', 'Miller', isActive: false),
+        ],
+        skillCoverage: {
+          '1': [
+            skillCoverageEntryJson('10', 'Assembly', '30', 'WELD', 'Welding'),
+            skillCoverageEntryJson(
+              '10',
+              'Assembly',
+              '31',
+              'FORK',
+              'Forklift operation',
+              qualifiedHeadcount: 1,
+              shortfall: 1,
+            ),
+            skillCoverageEntryJson(
+              '11',
+              'Line 1',
+              '30',
+              'WELD',
+              'Welding',
+              minimumQualifiedHeadcount: 3,
+              shortfall: 3,
+            ),
+          ],
+        },
+        trainingRecords: [
+          trainingRecordJson(
+            '1',
+            number: 'TR-HCM-2026-00001',
+            title: 'Lockout and tagout refresher',
+            trainees: [traineeJson('901', '7', 'E-7', 'Alice Nguyen')],
           ),
-          skillCoverageEntryJson(
-            '11',
-            'Line 1',
-            '30',
-            'WELD',
-            'Welding',
-            minimumQualifiedHeadcount: 3,
-            shortfall: 3,
+          trainingRecordJson(
+            '2',
+            number: 'TR-HCM-2026-00002',
+            title: 'Forklift recertification',
+            status: 'sent',
+            trainees: [
+              traineeJson('902', '7', 'E-7', 'Alice Nguyen', answer: 'confirmed', signatureAppliedAs: 'stored'),
+            ],
           ),
         ],
-      },
-      trainingRecords: [
-        trainingRecordJson(
-          '1',
-          number: 'TR-HCM-2026-00001',
-          title: 'Lockout and tagout refresher',
-          trainees: [traineeJson('901', '7', 'E-7', 'Alice Nguyen')],
-        ),
-        trainingRecordJson(
-          '2',
-          number: 'TR-HCM-2026-00002',
-          title: 'Forklift recertification',
-          status: 'sent',
-          trainees: [
-            traineeJson('902', '7', 'E-7', 'Alice Nguyen', answer: 'confirmed', signatureAppliedAs: 'stored'),
-          ],
-        ),
-      ],
-      trainingToConfirm: [trainingToConfirmJson('902', id: '2', number: 'TR-HCM-2026-00002')],
+        trainingToConfirm: [trainingToConfirmJson('902', id: '2', number: 'TR-HCM-2026-00002')],
+      ),
     );
 
 Future<void> _pumpAt(

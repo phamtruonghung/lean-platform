@@ -22,14 +22,16 @@ FakeWire _wire({
     FakeWire(
       role: Roles.admin,
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
-      employees: [
-        employeeJson('7', 'E-7', 'Alice Nguyen'),
-        employeeJson('8', 'E-8', 'Bao Tran'),
-      ],
-      employeesStatus: employeesStatus,
-      trainingRecords: trainingRecords,
-      traineeWriteStatus: traineeWriteStatus,
-      traineeWriteMessage: traineeWriteMessage,
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E-7', 'Alice Nguyen'),
+          employeeJson('8', 'E-8', 'Bao Tran'),
+        ],
+        employeesStatus: employeesStatus,
+        trainingRecords: trainingRecords,
+        traineeWriteStatus: traineeWriteStatus,
+        traineeWriteMessage: traineeWriteMessage,
+      ),
     );
 
 Future<void> _open(WidgetTester tester, FakeWire wire) {

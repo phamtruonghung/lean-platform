@@ -66,10 +66,12 @@ FakeWire _wire({
   return FakeWire(
     sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
     selfEmployeeId: linked ? '7' : null,
-    employees: [
-      employeeJson('7', 'E007', 'Nguyễn Văn An'),
-      employeeJson('8', 'E008', 'Tran Thi Binh'),
-    ],
+    people: PeopleWire(
+      employees: [
+        employeeJson('7', 'E007', 'Nguyễn Văn An'),
+        employeeJson('8', 'E008', 'Tran Thi Binh'),
+      ],
+    ),
     production: ProductionWire(
       sectionDays: {
         _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
@@ -641,10 +643,12 @@ void main() {
     final wire = FakeWire(
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       selfEmployeeId: '7',
-      employees: [
-        employeeJson('7', 'E007', 'Nguyễn Văn An'),
-        employeeJson('8', 'E008', 'Tran Thi Binh'),
-      ],
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E007', 'Nguyễn Văn An'),
+          employeeJson('8', 'E008', 'Tran Thi Binh'),
+        ],
+      ),
       production: ProductionWire(
         sectionDays: {
           _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
@@ -670,10 +674,12 @@ void main() {
   FakeWire outsideReachWire() => FakeWire(
         sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
         selfEmployeeId: '7',
-        employees: [
-          employeeJson('7', 'E007', 'Nguyễn Văn An'),
-          employeeJson('8', 'E008', 'Tran Thi Binh'),
-        ],
+        people: PeopleWire(
+          employees: [
+            employeeJson('7', 'E007', 'Nguyễn Văn An'),
+            employeeJson('8', 'E008', 'Tran Thi Binh'),
+          ],
+        ),
         production: ProductionWire(
           sectionDays: {
             _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),
@@ -702,10 +708,12 @@ void main() {
     final wire = FakeWire(
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       selfEmployeeId: null,
-      employees: [
-        employeeJson('7', 'E007', 'Nguyễn Văn An'),
-        employeeJson('8', 'E008', 'Tran Thi Binh'),
-      ],
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E007', 'Nguyễn Văn An'),
+          employeeJson('8', 'E008', 'Tran Thi Binh'),
+        ],
+      ),
       production: ProductionWire(
         sectionDays: {
           _section: sectionDayJson(_section, shifts: [sectionShiftJson(_shift)]),

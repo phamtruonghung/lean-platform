@@ -57,18 +57,20 @@ FakeWire _wire({
     FakeWire(
       role: Roles.admin,
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
-      employees: employees ?? const <Map<String, dynamic>>[],
-      accounts: accounts ?? const <Map<String, dynamic>>[],
+      people: PeopleWire(
+        employees: employees ?? const <Map<String, dynamic>>[],
+        accounts: accounts ?? const <Map<String, dynamic>>[],
+        queue: const <Map<String, dynamic>>[],
+        employeeDetails: const <String, Map<String, dynamic>>{},
+      ),
       maintenance: MaintenanceWire(
         workOrders: {
           '1': [workOrderJson('101', 'WO-101', 'Belt is slipping')],
         },
       ),
-      queue: const <Map<String, dynamic>>[],
       actionsWire: ActionsWire(
         actions: {'1': <Map<String, dynamic>>[]},
       ),
-      employeeDetails: const <String, Map<String, dynamic>>{},
       // Enough for the Non-conformance register to hold one row and for the
       // form it opens to offer a Product and a Defect code.
       quality: QualityWire(
@@ -521,7 +523,9 @@ void main() {
     addTearDown(tester.view.reset);
 
     final wire = FakeWire(
-      accounts: [accountJson('7', 'first@b.c'), accountJson('8', 'second@b.c')],
+      people: PeopleWire(
+        accounts: [accountJson('7', 'first@b.c'), accountJson('8', 'second@b.c')],
+      ),
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly', unitType: 'area')],

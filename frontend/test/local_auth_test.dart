@@ -7,7 +7,7 @@ import 'package:lean_platform/platform/router.dart';
 import 'package:lean_platform/platform/sign_out_on_unauthorized.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'harness.dart' show FakeAuthApi, FakeWire, MaintenanceWire, pumpApp;
+import 'harness.dart' show FakeAuthApi, FakeWire, MaintenanceWire, PeopleWire, pumpApp;
 
 /// Issue #269: signing in against the API's own endpoints — the only door
 /// since issue #480.
@@ -158,7 +158,7 @@ void main() {
     }
 
     testWidgets('and is not retried', (tester) async {
-      final (api, _) = await signedIn(tester, FakeWire(queueStatus: 401));
+      final (api, _) = await signedIn(tester, FakeWire(people: PeopleWire(queueStatus: 401)));
 
       expect(find.byType(SignInScreen), findsOneWidget);
       expect(
@@ -193,7 +193,7 @@ void main() {
     });
 
     testWidgets('but a 403 does not', (tester) async {
-      await signedIn(tester, FakeWire(queueStatus: 403));
+      await signedIn(tester, FakeWire(people: PeopleWire(queueStatus: 403)));
 
       expect(find.byType(SignInScreen), findsNothing);
     });

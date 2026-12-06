@@ -26,9 +26,11 @@ void main() {
       "recording an assessment sends a PUT and the skill appears on the Employee's Screen",
       (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
-      skills: [skillJson('30', 'WELD', 'Welding')],
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+        skills: [skillJson('30', 'WELD', 'Welding')],
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -60,16 +62,18 @@ void main() {
       'a re-assessment of a skill already held sends the same PUT and updates in place rather '
       'than duplicating', (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {
-        '7': employeeDetailJson(
-          '7',
-          'E-7',
-          'Alice Nguyen',
-          skills: [employeeSkillJson('500', '30', 'WELD', 'Welding', proficiencyLevel: 2)],
-        ),
-      },
-      skills: [skillJson('30', 'WELD', 'Welding')],
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {
+          '7': employeeDetailJson(
+            '7',
+            'E-7',
+            'Alice Nguyen',
+            skills: [employeeSkillJson('500', '30', 'WELD', 'Welding', proficiencyLevel: 2)],
+          ),
+        },
+        skills: [skillJson('30', 'WELD', 'Welding')],
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -98,20 +102,22 @@ void main() {
   testWidgets('a lapsed qualification renders as lapsed, with isLapsed scripted explicitly on the wire',
       (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {
-        '7': employeeDetailJson(
-          '7',
-          'E-7',
-          'Alice Nguyen',
-          // isLapsed scripted directly, not left for the client to infer from
-          // expiresOn against the device clock — proving the render follows
-          // the wire, never a device-derived date rule (issue #91).
-          skills: [
-            employeeSkillJson('500', '30', 'WELD', 'Welding', expiresOn: '2020-01-01', isLapsed: true),
-          ],
-        ),
-      },
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {
+          '7': employeeDetailJson(
+            '7',
+            'E-7',
+            'Alice Nguyen',
+            // isLapsed scripted directly, not left for the client to infer from
+            // expiresOn against the device clock — proving the render follows
+            // the wire, never a device-derived date rule (issue #91).
+            skills: [
+              employeeSkillJson('500', '30', 'WELD', 'Welding', expiresOn: '2020-01-01', isLapsed: true),
+            ],
+          ),
+        },
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -124,15 +130,17 @@ void main() {
       (tester) async {
     final wire = FakeWire(
       role: Roles.supervisor,
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {
-        '7': employeeDetailJson(
-          '7',
-          'E-7',
-          'Alice Nguyen',
-          skills: [employeeSkillJson('500', '30', 'WELD', 'Welding')],
-        ),
-      },
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {
+          '7': employeeDetailJson(
+            '7',
+            'E-7',
+            'Alice Nguyen',
+            skills: [employeeSkillJson('500', '30', 'WELD', 'Welding')],
+          ),
+        },
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -151,9 +159,11 @@ void main() {
       'the assessed-on field opens a date picker on tap, and picking a date fills it displayed '
       'as YYYY-MM-DD', (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
-      skills: [skillJson('30', 'WELD', 'Welding')],
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+        skills: [skillJson('30', 'WELD', 'Welding')],
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -176,9 +186,11 @@ void main() {
 
   testWidgets('the assessed-on field cannot be filled by typing', (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
-      skills: [skillJson('30', 'WELD', 'Welding')],
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+        skills: [skillJson('30', 'WELD', 'Welding')],
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -198,9 +210,11 @@ void main() {
       'clearing a picked assessed-on date returns it to empty, and the request omits '
       'assessedOn exactly as a never-picked one does', (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
-      skills: [skillJson('30', 'WELD', 'Welding')],
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+        skills: [skillJson('30', 'WELD', 'Welding')],
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -231,9 +245,11 @@ void main() {
       'the expires-on field opens a date picker on tap, and picking a date fills it displayed '
       'as YYYY-MM-DD', (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
-      skills: [skillJson('30', 'WELD', 'Welding')],
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+        skills: [skillJson('30', 'WELD', 'Welding')],
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -256,9 +272,11 @@ void main() {
 
   testWidgets('the expires-on field cannot be filled by typing', (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
-      skills: [skillJson('30', 'WELD', 'Welding')],
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+        skills: [skillJson('30', 'WELD', 'Welding')],
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -278,9 +296,11 @@ void main() {
       'clearing a picked expires-on date returns it to empty, and the request omits '
       'expiresOn exactly as a never-picked one does', (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
-      skills: [skillJson('30', 'WELD', 'Welding')],
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+        skills: [skillJson('30', 'WELD', 'Welding')],
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -311,18 +331,20 @@ void main() {
       're-assessing a held skill with a stored expiresOn displays it on the expires-on field',
       (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {
-        '7': employeeDetailJson(
-          '7',
-          'E-7',
-          'Alice Nguyen',
-          skills: [
-            employeeSkillJson('500', '30', 'WELD', 'Welding', expiresOn: '2027-03-15'),
-          ],
-        ),
-      },
-      skills: [skillJson('30', 'WELD', 'Welding')],
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {
+          '7': employeeDetailJson(
+            '7',
+            'E-7',
+            'Alice Nguyen',
+            skills: [
+              employeeSkillJson('500', '30', 'WELD', 'Welding', expiresOn: '2027-03-15'),
+            ],
+          ),
+        },
+        skills: [skillJson('30', 'WELD', 'Welding')],
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));

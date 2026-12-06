@@ -101,10 +101,12 @@ FakeWire _wire({
       orgUnits: {
         null: [orgUnitJson('11', 'Line 1')],
       },
-      employees: [
-        employeeJson('7', 'E-7', 'Ada Lead'),
-        employeeJson('8', 'E-8', 'Bo Member'),
-      ],
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E-7', 'Ada Lead'),
+          employeeJson('8', 'E-8', 'Bo Member'),
+        ],
+      ),
       orgUnitScope: {
         'everywhere': false,
         'grants': [scopeGrantJson('11', canWrite: write, qualityAuthority: quality)],
@@ -131,10 +133,12 @@ FakeWire _strangerWire() => FakeWire(
       orgUnits: {
         null: [orgUnitJson('11', 'Line 1')],
       },
-      employees: [
-        employeeJson('7', 'E-7', 'Ada Lead'),
-        employeeJson('8', 'E-8', 'Bo Member'),
-      ],
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E-7', 'Ada Lead'),
+          employeeJson('8', 'E-8', 'Bo Member'),
+        ],
+      ),
       orgUnitScope: {'everywhere': false, 'grants': const <dynamic>[]},
       actionsWire: ActionsWire(
         capas: {'801': _capa()},

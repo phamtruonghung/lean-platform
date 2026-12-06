@@ -928,7 +928,7 @@ class MaintenanceWire implements ModuleWire {
               skillId: row['skillId']?.toString(),
               skillName: row['skillId'] == null
                   ? null
-                  : wire.skillCodeNameFor(row['skillId'].toString()).$2,
+                  : wire.people.skillCodeNameFor(row['skillId'].toString()).$2,
               estimatedHours: row['estimatedHours'] as num?,
             ),
         ],

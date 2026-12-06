@@ -235,10 +235,12 @@ FakeWire _wire({
       orgUnits: {
         null: [orgUnitJson('11', 'Line 1')],
       },
-      employees: [
-        employeeJson('7', 'E-7', 'Ada Lead'),
-        employeeJson('8', 'E-8', 'Bo Member'),
-      ],
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E-7', 'Ada Lead'),
+          employeeJson('8', 'E-8', 'Bo Member'),
+        ],
+      ),
       orgUnitScope: scope ??
           {
             'everywhere': false,

@@ -9,7 +9,7 @@ import 'package:lean_platform/platform/destinations.dart';
 import 'package:lean_platform/platform/router.dart';
 import 'package:lean_platform/platform/shell.dart';
 import 'package:lean_platform/widgets/app_filter_field.dart';
-import 'harness.dart' show FakeAuthGateway, FakeWire, pendingJson, pumpApp;
+import 'harness.dart' show FakeAuthGateway, FakeWire, PeopleWire, PeopleWireMembers, pendingJson, pumpApp;
 
 /// Two days and a bit, so flooring never lands on "1 day" while the test runs.
 final DateTime _twoDaysAgo = DateTime.now().subtract(const Duration(days: 2, hours: 1));
@@ -24,10 +24,12 @@ Future<void> openApprovals(WidgetTester tester, FakeWire wire) => pumpApp(
 
 void main() {
   testWidgets('the queue renders the Accounts it is given', (tester) async {
-    final wire = FakeWire(queue: [
-      pendingJson('7', 'first@b.c', _twoDaysAgo),
-      pendingJson('8', 'second@b.c', _threeHoursAgo),
-    ]);
+    final wire = FakeWire(people: PeopleWire(
+          queue: [
+        pendingJson('7', 'first@b.c', _twoDaysAgo),
+        pendingJson('8', 'second@b.c', _threeHoursAgo),
+      ],
+        ),);
     await openApprovals(tester, wire);
 
     expect(find.byType(ApprovalQueueScreen), findsOneWidget);
@@ -38,14 +40,14 @@ void main() {
   });
 
   testWidgets('an empty queue says plainly that nothing is waiting', (tester) async {
-    await openApprovals(tester, FakeWire(queue: []));
+    await openApprovals(tester, FakeWire(people: PeopleWire(queue: [])));
 
     expect(find.text('Nobody is waiting'), findsOneWidget);
     expect(find.text('The queue could not be loaded'), findsNothing);
   });
 
   testWidgets('a failed load explains itself and the retry works', (tester) async {
-    final wire = FakeWire(queueStatus: 500);
+    final wire = FakeWire(people: PeopleWire(queueStatus: 500));
     await openApprovals(tester, wire);
 
     expect(find.text('The queue could not be loaded'), findsOneWidget);
@@ -62,7 +64,7 @@ void main() {
   });
 
   testWidgets('rejecting asks first, and cancelling sends nothing', (tester) async {
-    final wire = FakeWire(queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)]);
+    final wire = FakeWire(people: PeopleWire(queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)]));
     await openApprovals(tester, wire);
 
     await tester.tap(find.byKey(const ValueKey('approval-queue-reject-7')));
@@ -78,10 +80,12 @@ void main() {
   });
 
   testWidgets('confirming sends the rejection and the row leaves the queue', (tester) async {
-    final wire = FakeWire(queue: [
-      pendingJson('7', 'first@b.c', _twoDaysAgo),
-      pendingJson('8', 'second@b.c', _threeHoursAgo),
-    ]);
+    final wire = FakeWire(people: PeopleWire(
+          queue: [
+        pendingJson('7', 'first@b.c', _twoDaysAgo),
+        pendingJson('8', 'second@b.c', _threeHoursAgo),
+      ],
+        ),);
     await openApprovals(tester, wire);
 
     await tester.tap(find.byKey(const ValueKey('approval-queue-reject-7')));
@@ -99,10 +103,13 @@ void main() {
 
   testWidgets('an Account another administrator already dealt with is reported, and the queue refreshes',
       (tester) async {
-    final wire = FakeWire(queue: [
-      pendingJson('7', 'first@b.c', _twoDaysAgo),
-      pendingJson('8', 'second@b.c', _threeHoursAgo),
-    ], rejectStatus: 409);
+    final wire = FakeWire(people: PeopleWire(
+          queue: [
+        pendingJson('7', 'first@b.c', _twoDaysAgo),
+        pendingJson('8', 'second@b.c', _threeHoursAgo),
+      ],
+          rejectStatus: 409,
+        ),);
     await openApprovals(tester, wire);
 
     // Somebody else dealt with row 7 while this queue was on screen.
@@ -129,7 +136,7 @@ void main() {
   });
 
   testWidgets('a non-administrator sees neither the destination nor the Screen', (tester) async {
-    final wire = FakeWire(role: Roles.supervisor, queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)]);
+    final wire = FakeWire(role: Roles.supervisor, people: PeopleWire(queue: [pendingJson('7', 'first@b.c', _twoDaysAgo)]));
     await openApprovals(tester, wire);
 
     expect(find.byType(ApprovalQueueScreen), findsNothing);
@@ -142,7 +149,7 @@ void main() {
   });
 
   testWidgets('an administrator gets the destination in the sidebar', (tester) async {
-    await openApprovals(tester, FakeWire(queue: []));
+    await openApprovals(tester, FakeWire(people: PeopleWire(queue: [])));
     expect(find.text('Approvals'), findsOneWidget);
   });
 
@@ -170,10 +177,12 @@ void main() {
     tester.view.physicalSize = const Size(1000, 1200);
     addTearDown(tester.view.reset);
 
-    final wire = FakeWire(queue: [
-      pendingJson('7', 'first@b.c', _twoDaysAgo),
-      pendingJson('8', 'second@b.c', _threeHoursAgo),
-    ]);
+    final wire = FakeWire(people: PeopleWire(
+          queue: [
+        pendingJson('7', 'first@b.c', _twoDaysAgo),
+        pendingJson('8', 'second@b.c', _threeHoursAgo),
+      ],
+        ),);
     await openApprovals(tester, wire);
 
     // Nothing narrowed yet: every row, and no count line to read.

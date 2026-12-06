@@ -24,22 +24,24 @@ void main() {
   testWidgets('the worklist shows each entry, naming the shift, its production day, its Org Unit '
       'and whether the sheet is missing or unconfirmed', (tester) async {
     final wire = FakeWire(
-      attendanceToConfirm: [
-        attendanceToConfirmEntryJson(
-          '501',
-          orgUnitName: 'Line 1',
-          shiftDefinitionName: 'Day shift',
-          productionDate: '2026-05-04',
-          sheetState: 'missing',
-        ),
-        attendanceToConfirmEntryJson(
-          '502',
-          orgUnitName: 'Line 2',
-          shiftDefinitionName: 'Night shift',
-          productionDate: '2026-05-05',
-          sheetState: 'unconfirmed',
-        ),
-      ],
+      people: PeopleWire(
+        attendanceToConfirm: [
+          attendanceToConfirmEntryJson(
+            '501',
+            orgUnitName: 'Line 1',
+            shiftDefinitionName: 'Day shift',
+            productionDate: '2026-05-04',
+            sheetState: 'missing',
+          ),
+          attendanceToConfirmEntryJson(
+            '502',
+            orgUnitName: 'Line 2',
+            shiftDefinitionName: 'Night shift',
+            productionDate: '2026-05-05',
+            sheetState: 'unconfirmed',
+          ),
+        ],
+      ),
     );
     await openWorklist(tester, wire);
 
@@ -66,7 +68,9 @@ void main() {
 
   testWidgets('following an entry opens the shift\'s own attendance sheet', (tester) async {
     final wire = FakeWire(
-      attendanceToConfirm: [attendanceToConfirmEntryJson('501')],
+      people: PeopleWire(
+        attendanceToConfirm: [attendanceToConfirmEntryJson('501')],
+      ),
       // No `attendanceSheet` scripted — the sheet Screen's own read-only
       // "not started yet" state, which is enough to prove the navigation
       // reached the real sheet address and asked for the right shift
@@ -82,7 +86,7 @@ void main() {
   });
 
   testWidgets('the Attendance picker links to the worklist at its own nested address', (tester) async {
-    final wire = FakeWire(attendanceToConfirm: [attendanceToConfirmEntryJson('501')]);
+    final wire = FakeWire(people: PeopleWire(attendanceToConfirm: [attendanceToConfirmEntryJson('501')]));
     await pumpApp(
       tester,
       gateway: FakeAuthGateway(accessToken: 'a-token'),
@@ -98,7 +102,7 @@ void main() {
   });
 
   testWidgets('choosing a From date sends it as a filter on the next read', (tester) async {
-    final wire = FakeWire(attendanceToConfirm: [attendanceToConfirmEntryJson('501')]);
+    final wire = FakeWire(people: PeopleWire(attendanceToConfirm: [attendanceToConfirmEntryJson('501')]));
     await openWorklist(tester, wire);
     expect(wire.attendanceToConfirmRequests.single, isEmpty);
 
@@ -125,22 +129,24 @@ void main() {
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      shiftInstances: [
-        shiftInstanceSummaryJson('501', shiftDefinitionName: 'Day shift'),
-        shiftInstanceSummaryJson(
-          '502',
-          shiftDefinitionName: 'Night shift',
-          shiftDefinitionCode: 'NIGHT',
-          hasSheet: true,
-          confirmedAt: '2026-05-04T14:10:00.000Z',
-        ),
-        shiftInstanceSummaryJson(
-          '503',
-          shiftDefinitionName: 'Late shift',
-          shiftDefinitionCode: 'LATE',
-          hasSheet: true,
-        ),
-      ],
+      people: PeopleWire(
+        shiftInstances: [
+          shiftInstanceSummaryJson('501', shiftDefinitionName: 'Day shift'),
+          shiftInstanceSummaryJson(
+            '502',
+            shiftDefinitionName: 'Night shift',
+            shiftDefinitionCode: 'NIGHT',
+            hasSheet: true,
+            confirmedAt: '2026-05-04T14:10:00.000Z',
+          ),
+          shiftInstanceSummaryJson(
+            '503',
+            shiftDefinitionName: 'Late shift',
+            shiftDefinitionCode: 'LATE',
+            hasSheet: true,
+          ),
+        ],
+      ),
     );
     await pumpApp(
       tester,

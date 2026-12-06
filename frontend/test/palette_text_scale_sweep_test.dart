@@ -160,8 +160,31 @@ List<Map<String, dynamic>> _sweepRoles() => [
 
 FakeWire _wire() => FakeWire(
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
-      permissions: _sweepPermissions(),
-      roles: _sweepRoles(),
+      people: PeopleWire(
+        permissions: _sweepPermissions(),
+        roles: _sweepRoles(),
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeJson('7', 'E-7', 'Alice Nguyen')},
+        jobRoles: [jobRoleJson('20', 'WELD', 'Welder')],
+        costRates: [costRateJson('900')],
+        productCosts: [productCostJson('950')],
+        skills: [skillJson('30', 'WELD', 'Welding')],
+        skillCoverage: {
+          '10': [skillCoverageEntryJson('10', 'Line 1', '30', 'WELD', 'Welding')],
+        },
+        accounts: [accountJson('1', 'admin@b.c', role: Roles.admin)],
+        queue: [pendingJson('7', 'new@b.c', DateTime.now())],
+        attendanceToConfirm: [attendanceToConfirmEntryJson('501')],
+        attendanceSheet: attendanceSheetJson('900', '501'),
+        attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],
+        leaveRequestsMine: [leaveRequestJson('1')],
+        trainingRecords: [trainingRecordJson('1')],
+        employeeWorkedHours: workedHoursSummaryJson(
+          days: [workedHoursDayJson('2026-05-04')],
+          scheduledMinutes: 450,
+          workedMinutes: 450,
+        ),
+      ),
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
@@ -232,17 +255,6 @@ FakeWire _wire() => FakeWire(
           '1': [requestJson('2', 'REQ-2', 'Guard is loose')],
         },
       ),
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeJson('7', 'E-7', 'Alice Nguyen')},
-      jobRoles: [jobRoleJson('20', 'WELD', 'Welder')],
-      costRates: [costRateJson('900')],
-      productCosts: [productCostJson('950')],
-      skills: [skillJson('30', 'WELD', 'Welding')],
-      skillCoverage: {
-        '10': [skillCoverageEntryJson('10', 'Line 1', '30', 'WELD', 'Welding')],
-      },
-      accounts: [accountJson('1', 'admin@b.c', role: Roles.admin)],
-      queue: [pendingJson('7', 'new@b.c', DateTime.now())],
       actionsWire: ActionsWire(
         actions: {
           '1': [actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose')],
@@ -290,16 +302,6 @@ FakeWire _wire() => FakeWire(
         },
         injuryTypes: [injuryTypeJson('61', 'FRA', 'Fracture')],
         bodyParts: [bodyPartJson('71', 'HAND', 'Hand')],
-      ),
-      attendanceToConfirm: [attendanceToConfirmEntryJson('501')],
-      attendanceSheet: attendanceSheetJson('900', '501'),
-      attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],
-      leaveRequestsMine: [leaveRequestJson('1')],
-      trainingRecords: [trainingRecordJson('1')],
-      employeeWorkedHours: workedHoursSummaryJson(
-        days: [workedHoursDayJson('2026-05-04')],
-        scheduledMinutes: 450,
-        workedMinutes: 450,
       ),
       production: ProductionWire(
         sectionAssets: {
@@ -569,8 +571,10 @@ FakeWire _stateWire(_Screen screen) {
   if (screen.name == 'RolesScreen') {
     return FakeWire(
       mePermissions: const ['ADM_ROLES_DISPLAY'],
-      permissions: _sweepPermissions(),
-      roles: _sweepRoles(),
+      people: PeopleWire(
+        permissions: _sweepPermissions(),
+        roles: _sweepRoles(),
+      ),
     );
   }
   // One Assessment's detail (issue #588, slice 6): an assigned Assessment with

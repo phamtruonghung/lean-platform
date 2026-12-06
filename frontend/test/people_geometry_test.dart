@@ -68,48 +68,47 @@ FakeWire _wire() => FakeWire(
           orgUnitJson('12', 'Line 2', parentId: '10', unitType: 'line'),
         ],
       },
-      employees: [
-        employeeJson('7', 'EMP-2026-0007', 'Alice Nguyen'),
-        employeeJson('8', 'EMP-2026-0008', 'Bao Tran'),
-      ],
-      // The detail page's own read (#392's employee detail): the summary card
-      // takes its Org Unit from the current Assignment, so the fixture carries
-      // one.
-      employeeDetails: {
-        '7': employeeDetailJson(
-          '7',
-          'EMP-2026-0007',
-          'Alice Nguyen',
-          jobRole: jobRoleJson('20', 'WELD', 'Welder'),
-          assignments: [
-            employeeAssignmentJson(
-              '99',
-              orgUnitId: '10',
-              orgUnitName: 'Assembly',
-              jobRoleName: 'Welder',
-              effectiveFrom: '2024-01-01',
-              isCurrent: true,
-            ),
-          ],
-        ),
-      },
-      jobRoles: [jobRoleJson('20', 'WELD', 'Welder')],
-      accounts: [
-        accountJson('1', 'admin@b.c', role: Roles.admin),
-        accountJson('7', 'admitted@b.c', role: Roles.supervisor),
-      ],
-      queue: [pendingJson('7', 'new@b.c', DateTime.now())],
-      costRates: [
-        costRateJson('900', amount: 30, effectiveFrom: '2026-01-01', effectiveTo: '2026-04-01'),
-        costRateJson('901', amount: 1200, effectiveFrom: '2026-04-01'),
-      ],
-      costRateScopes: [
-        costRateScopeJson('site', '1', 'HCM', 'Ho Chi Minh', siteName: 'Ho Chi Minh'),
-      ],
-      productCosts: [
-        productCostJson('950', standardCost: 5, effectiveFrom: '2026-01-01'),
-      ],
-      costableProducts: [costableProductJson('40', 'PRD-1', 'Gearbox')],
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'EMP-2026-0007', 'Alice Nguyen'),
+          employeeJson('8', 'EMP-2026-0008', 'Bao Tran'),
+        ],
+        employeeDetails: {
+          '7': employeeDetailJson(
+            '7',
+            'EMP-2026-0007',
+            'Alice Nguyen',
+            jobRole: jobRoleJson('20', 'WELD', 'Welder'),
+            assignments: [
+              employeeAssignmentJson(
+                '99',
+                orgUnitId: '10',
+                orgUnitName: 'Assembly',
+                jobRoleName: 'Welder',
+                effectiveFrom: '2024-01-01',
+                isCurrent: true,
+              ),
+            ],
+          ),
+        },
+        jobRoles: [jobRoleJson('20', 'WELD', 'Welder')],
+        accounts: [
+          accountJson('1', 'admin@b.c', role: Roles.admin),
+          accountJson('7', 'admitted@b.c', role: Roles.supervisor),
+        ],
+        queue: [pendingJson('7', 'new@b.c', DateTime.now())],
+        costRates: [
+          costRateJson('900', amount: 30, effectiveFrom: '2026-01-01', effectiveTo: '2026-04-01'),
+          costRateJson('901', amount: 1200, effectiveFrom: '2026-04-01'),
+        ],
+        costRateScopes: [
+          costRateScopeJson('site', '1', 'HCM', 'Ho Chi Minh', siteName: 'Ho Chi Minh'),
+        ],
+        productCosts: [
+          productCostJson('950', standardCost: 5, effectiveFrom: '2026-01-01'),
+        ],
+        costableProducts: [costableProductJson('40', 'PRD-1', 'Gearbox')],
+      ),
     );
 
 /// Pumps one address at a stated window and text scale — the two variables

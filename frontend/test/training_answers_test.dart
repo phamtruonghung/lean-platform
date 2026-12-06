@@ -61,10 +61,12 @@ void main() {
         (tester) async {
       final wire = FakeWire(
         role: Roles.operator,
-        trainingToConfirm: [
-          trainingToConfirmJson('t1', id: '1', title: 'Lockout and tagout refresher'),
-          trainingToConfirmJson('t5', id: '2', number: 'TR-HCM-2026-00002', title: 'Forklift safety'),
-        ],
+        people: PeopleWire(
+          trainingToConfirm: [
+            trainingToConfirmJson('t1', id: '1', title: 'Lockout and tagout refresher'),
+            trainingToConfirmJson('t5', id: '2', number: 'TR-HCM-2026-00002', title: 'Forklift safety'),
+          ],
+        ),
       );
       await _open(tester, wire, '/training/to-confirm');
 
@@ -89,7 +91,7 @@ void main() {
     });
 
     testWidgets('a failed read explains itself, and retry reads again', (tester) async {
-      final wire = FakeWire(role: Roles.operator, trainingToConfirmStatus: 500);
+      final wire = FakeWire(role: Roles.operator, people: PeopleWire(trainingToConfirmStatus: 500));
       await _open(tester, wire, '/training/to-confirm');
 
       expect(find.byKey(TrainingToConfirmScreen.failureKey), findsOneWidget);
@@ -105,7 +107,9 @@ void main() {
     testWidgets('confirming sends the answer and the row leaves the queue', (tester) async {
       final wire = FakeWire(
         role: Roles.operator,
-        trainingToConfirm: [trainingToConfirmJson('t1'), trainingToConfirmJson('t5', id: '2', title: 'Other')],
+        people: PeopleWire(
+          trainingToConfirm: [trainingToConfirmJson('t1'), trainingToConfirmJson('t5', id: '2', title: 'Other')],
+        ),
       );
       await _open(tester, wire, '/training/to-confirm');
       await tapIn(tester, find.byKey(TrainingToConfirmScreen.confirmKey('t1')));
@@ -119,7 +123,7 @@ void main() {
     });
 
     testWidgets('declining sends a declined answer', (tester) async {
-      final wire = FakeWire(role: Roles.operator, trainingToConfirm: [trainingToConfirmJson('t1')]);
+      final wire = FakeWire(role: Roles.operator, people: PeopleWire(trainingToConfirm: [trainingToConfirmJson('t1')]));
       await _open(tester, wire, '/training/to-confirm');
       await tapIn(tester, find.byKey(TrainingToConfirmScreen.declineKey('t1')));
 
@@ -132,8 +136,10 @@ void main() {
     testWidgets('a refused answer leaves the row where it was and says why', (tester) async {
       final wire = FakeWire(
         role: Roles.operator,
-        trainingToConfirm: [trainingToConfirmJson('t1')],
-        trainingAnswerStatus: 403,
+        people: PeopleWire(
+          trainingToConfirm: [trainingToConfirmJson('t1')],
+          trainingAnswerStatus: 403,
+        ),
       );
       await _open(tester, wire, '/training/to-confirm');
       await tapIn(tester, find.byKey(TrainingToConfirmScreen.confirmKey('t1')));
@@ -149,7 +155,9 @@ void main() {
     testWidgets('counts the caller\'s outstanding answers and carries to the queue', (tester) async {
       final wire = FakeWire(
         role: Roles.operator,
-        trainingToConfirm: [trainingToConfirmJson('t1'), trainingToConfirmJson('t5', id: '2')],
+        people: PeopleWire(
+          trainingToConfirm: [trainingToConfirmJson('t1'), trainingToConfirmJson('t5', id: '2')],
+        ),
       );
       await _open(tester, wire, '/');
 
@@ -170,7 +178,7 @@ void main() {
     });
 
     testWidgets('a failed read is the card\'s own failure and hides nothing else', (tester) async {
-      await _open(tester, FakeWire(role: Roles.operator, trainingToConfirmStatus: 500), '/');
+      await _open(tester, FakeWire(role: Roles.operator, people: PeopleWire(trainingToConfirmStatus: 500)), '/');
 
       expect(find.text('Your Training to confirm is unavailable'), findsOneWidget);
       expect(find.byKey(HomeScreen.trainingToConfirmCardKey), findsNothing);
@@ -180,7 +188,7 @@ void main() {
 
   group('sending from the record', () {
     testWidgets('an administrator sends a draft, and the record reads as sent', (tester) async {
-      final wire = FakeWire(role: Roles.admin, trainingRecords: [_completeDraft()]);
+      final wire = FakeWire(role: Roles.admin, people: PeopleWire(trainingRecords: [_completeDraft()]));
       await _open(tester, wire, '/training/1');
 
       expect(find.text('Not sent yet: nobody has been asked.'), findsOneWidget);
@@ -194,9 +202,11 @@ void main() {
     testWidgets('the completeness refusal renders beside the send control', (tester) async {
       final wire = FakeWire(
         role: Roles.admin,
-        trainingRecords: [_completeDraft()],
-        trainingSendStatus: 409,
-        trainingSendMessage: 'A Training record needs a trainer before it is sent',
+        people: PeopleWire(
+          trainingRecords: [_completeDraft()],
+          trainingSendStatus: 409,
+          trainingSendMessage: 'A Training record needs a trainer before it is sent',
+        ),
       );
       await _open(tester, wire, '/training/1');
       await tapIn(tester, find.byKey(TrainingDetailScreen.sendKey));
@@ -219,7 +229,9 @@ void main() {
           'everywhere': false,
           'grants': [scopeGrantJson('99', canWrite: true)],
         },
-        trainingRecords: [_completeDraft()],
+        people: PeopleWire(
+          trainingRecords: [_completeDraft()],
+        ),
       );
       await _open(tester, wire, '/training/1');
 
@@ -231,7 +243,7 @@ void main() {
   group('a Trainee\'s answer on the record', () {
     testWidgets('the Trainee sees the two controls on their own row only, and declining sends the answer',
         (tester) async {
-      final wire = FakeWire(role: Roles.operator, selfEmployeeId: '7', trainingRecords: [_sent()]);
+      final wire = FakeWire(role: Roles.operator, selfEmployeeId: '7', people: PeopleWire(trainingRecords: [_sent()]));
       await _open(tester, wire, '/training/1');
 
       expect(find.byKey(TrainingDetailScreen.confirmKey('t1')), findsOneWidget);
@@ -249,7 +261,7 @@ void main() {
     });
 
     testWidgets('confirming sends a confirmed answer', (tester) async {
-      final wire = FakeWire(role: Roles.operator, selfEmployeeId: '7', trainingRecords: [_sent()]);
+      final wire = FakeWire(role: Roles.operator, selfEmployeeId: '7', people: PeopleWire(trainingRecords: [_sent()]));
       await _open(tester, wire, '/training/1');
       await tapIn(tester, find.byKey(TrainingDetailScreen.confirmKey('t1')));
       await tapIn(tester, find.byKey(TrainingAnswerDialog.noneKey));
@@ -261,7 +273,7 @@ void main() {
     });
 
     testWidgets('an Account that is not on the record is offered no answer control', (tester) async {
-      final wire = FakeWire(role: Roles.admin, selfEmployeeId: '55', trainingRecords: [_sent()]);
+      final wire = FakeWire(role: Roles.admin, selfEmployeeId: '55', people: PeopleWire(trainingRecords: [_sent()]));
       await _open(tester, wire, '/training/1');
 
       expect(find.byKey(TrainingDetailScreen.confirmKey('t1')), findsNothing);
@@ -270,7 +282,7 @@ void main() {
     });
 
     testWidgets('a draft offers no answer control even to a Trainee on it', (tester) async {
-      final wire = FakeWire(role: Roles.admin, selfEmployeeId: '7', trainingRecords: [_completeDraft()]);
+      final wire = FakeWire(role: Roles.admin, selfEmployeeId: '7', people: PeopleWire(trainingRecords: [_completeDraft()]));
       await _open(tester, wire, '/training/1');
 
       expect(find.byKey(TrainingDetailScreen.confirmKey('t1')), findsNothing);
@@ -280,8 +292,10 @@ void main() {
       final wire = FakeWire(
         role: Roles.operator,
         selfEmployeeId: '7',
-        trainingRecords: [_sent()],
-        trainingAnswerStatus: 403,
+        people: PeopleWire(
+          trainingRecords: [_sent()],
+          trainingAnswerStatus: 403,
+        ),
       );
       await _open(tester, wire, '/training/1');
       await tapIn(tester, find.byKey(TrainingDetailScreen.confirmKey('t1')));
@@ -294,19 +308,19 @@ void main() {
 
   group('the record\'s reading of its answers', () {
     testWidgets('sent with nobody answered reads as waiting on everybody', (tester) async {
-      await _open(tester, FakeWire(role: Roles.admin, trainingRecords: [_sent()]), '/training/1');
+      await _open(tester, FakeWire(role: Roles.admin, people: PeopleWire(trainingRecords: [_sent()])), '/training/1');
       expect(find.text('Sent: nobody has answered yet.'), findsOneWidget);
     });
 
     testWidgets('a draft reads as not sent', (tester) async {
-      await _open(tester, FakeWire(role: Roles.admin, trainingRecords: [_completeDraft()]), '/training/1');
+      await _open(tester, FakeWire(role: Roles.admin, people: PeopleWire(trainingRecords: [_completeDraft()])), '/training/1');
       expect(find.text('Not sent yet: nobody has been asked.'), findsOneWidget);
     });
 
     testWidgets('one declined reads as not fully confirmed, with each answer and its door', (tester) async {
       await _open(
         tester,
-        FakeWire(role: Roles.admin, trainingRecords: [_sent(answer1: 'confirmed', answer2: 'declined')]),
+        FakeWire(role: Roles.admin, people: PeopleWire(trainingRecords: [_sent(answer1: 'confirmed', answer2: 'declined')])),
         '/training/1',
       );
       expect(find.text('Not fully confirmed: 1 declined, 1 of 2 confirmed.'), findsOneWidget);
@@ -317,7 +331,7 @@ void main() {
     testWidgets('all confirmed reads as fully confirmed', (tester) async {
       await _open(
         tester,
-        FakeWire(role: Roles.admin, trainingRecords: [_sent(answer1: 'confirmed', answer2: 'confirmed')]),
+        FakeWire(role: Roles.admin, people: PeopleWire(trainingRecords: [_sent(answer1: 'confirmed', answer2: 'confirmed')])),
         '/training/1',
       );
       expect(find.text('Fully confirmed by all 2 Trainees.'), findsOneWidget);
@@ -326,7 +340,7 @@ void main() {
 
   group('the signature step of confirming', () {
     testWidgets('Confirm opens the dialog and sends nothing until a choice is made', (tester) async {
-      final wire = FakeWire(role: Roles.operator, selfEmployeeId: '7', trainingRecords: [_sent()]);
+      final wire = FakeWire(role: Roles.operator, selfEmployeeId: '7', people: PeopleWire(trainingRecords: [_sent()]));
       await _open(tester, wire, '/training/1');
       await tapIn(tester, find.byKey(TrainingDetailScreen.confirmKey('t1')));
 
@@ -342,7 +356,7 @@ void main() {
     });
 
     testWidgets('"Use my Signature" sends use: stored and the record reads it back', (tester) async {
-      final wire = FakeWire(role: Roles.operator, selfEmployeeId: '7', trainingRecords: [_sent()]);
+      final wire = FakeWire(role: Roles.operator, selfEmployeeId: '7', people: PeopleWire(trainingRecords: [_sent()]));
       await _open(tester, wire, '/training/1');
       await tapIn(tester, find.byKey(TrainingDetailScreen.confirmKey('t1')));
       await tapIn(tester, find.byKey(TrainingAnswerDialog.useStoredKey));
@@ -358,7 +372,7 @@ void main() {
     });
 
     testWidgets('"No Signature" sends the answer alone', (tester) async {
-      final wire = FakeWire(role: Roles.operator, selfEmployeeId: '7', trainingRecords: [_sent()]);
+      final wire = FakeWire(role: Roles.operator, selfEmployeeId: '7', people: PeopleWire(trainingRecords: [_sent()]));
       await _open(tester, wire, '/training/1');
       await tapIn(tester, find.byKey(TrainingDetailScreen.confirmKey('t1')));
       await tapIn(tester, find.byKey(TrainingAnswerDialog.noneKey));
@@ -369,7 +383,7 @@ void main() {
 
     testWidgets('"Draw one now" cannot be sent untouched, and sends the drawn PNG once drawn',
         (tester) async {
-      final wire = FakeWire(role: Roles.operator, selfEmployeeId: '7', trainingRecords: [_sent()]);
+      final wire = FakeWire(role: Roles.operator, selfEmployeeId: '7', people: PeopleWire(trainingRecords: [_sent()]));
       await _open(tester, wire, '/training/1');
       await tapIn(tester, find.byKey(TrainingDetailScreen.confirmKey('t1')));
       await tapIn(tester, find.byKey(TrainingAnswerDialog.drawKey));
@@ -400,7 +414,7 @@ void main() {
     });
 
     testWidgets('the queue offers the same three choices, and a decline opens no dialog', (tester) async {
-      final wire = FakeWire(role: Roles.operator, trainingToConfirm: [trainingToConfirmJson('t1')]);
+      final wire = FakeWire(role: Roles.operator, people: PeopleWire(trainingToConfirm: [trainingToConfirmJson('t1')]));
       await _open(tester, wire, '/training/to-confirm');
       await tapIn(tester, find.byKey(TrainingToConfirmScreen.confirmKey('t1')));
       expect(find.byKey(TrainingAnswerDialog.useStoredKey), findsOneWidget);
@@ -412,7 +426,7 @@ void main() {
     });
 
     testWidgets('declining opens no dialog', (tester) async {
-      final wire = FakeWire(role: Roles.operator, trainingToConfirm: [trainingToConfirmJson('t1')]);
+      final wire = FakeWire(role: Roles.operator, people: PeopleWire(trainingToConfirm: [trainingToConfirmJson('t1')]));
       await _open(tester, wire, '/training/to-confirm');
       await tapIn(tester, find.byKey(TrainingToConfirmScreen.declineKey('t1')));
       expect(find.byKey(TrainingAnswerDialog.dialogKey), findsNothing);
@@ -422,9 +436,11 @@ void main() {
     testWidgets('a refused stored Signature renders the server\'s words and leaves the row', (tester) async {
       final wire = FakeWire(
         role: Roles.operator,
-        trainingToConfirm: [trainingToConfirmJson('t1')],
-        trainingAnswerStatus: 400,
-        trainingAnswerMessage: 'no Signature kept: draw one now or answer without one',
+        people: PeopleWire(
+          trainingToConfirm: [trainingToConfirmJson('t1')],
+          trainingAnswerStatus: 400,
+          trainingAnswerMessage: 'no Signature kept: draw one now or answer without one',
+        ),
       );
       await _open(tester, wire, '/training/to-confirm');
       await tapIn(tester, find.byKey(TrainingToConfirmScreen.confirmKey('t1')));

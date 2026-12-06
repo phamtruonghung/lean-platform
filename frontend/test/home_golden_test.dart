@@ -59,14 +59,16 @@ FakeWire wireWith({
         workOrders: workOrders ?? {'1': []},
         workOrdersStatus: workOrdersStatus,
       ),
-      queue: queue ?? [],
-      queueStatus: queueStatus,
+      people: PeopleWire(
+        queue: queue ?? [],
+        queueStatus: queueStatus,
+        employeeDetails: employeeDetails ?? const {},
+        employeeDetailStatus: employeeDetailStatus,
+        employeeDetailMessage: employeeDetailMessage,
+      ),
       actionsWire: ActionsWire(
         actions: actions ?? {'1': []},
       ),
-      employeeDetails: employeeDetails ?? const {},
-      employeeDetailStatus: employeeDetailStatus,
-      employeeDetailMessage: employeeDetailMessage,
     );
 
 /// Pumps the whole app on Home in [languageCode], at [size].

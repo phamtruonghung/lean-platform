@@ -24,8 +24,10 @@ void main() {
   testWidgets('the sheet shows the pre-filled rows, and the shift instance was asked for',
       (tester) async {
     final wire = FakeWire(
-      attendanceSheet: attendanceSheetJson('900', '501'),
-      attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],
+      people: PeopleWire(
+        attendanceSheet: attendanceSheetJson('900', '501'),
+        attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],
+      ),
     );
     await openSheet(tester, wire);
 
@@ -56,8 +58,10 @@ void main() {
   testWidgets('marking a row late sends a PATCH naming the status, and the row updates',
       (tester) async {
     final wire = FakeWire(
-      attendanceSheet: attendanceSheetJson('900', '501'),
-      attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],
+      people: PeopleWire(
+        attendanceSheet: attendanceSheetJson('900', '501'),
+        attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],
+      ),
     );
     await openSheet(tester, wire);
 
@@ -79,9 +83,11 @@ void main() {
   testWidgets('marking a row absent with a reason sends the reason id, forcing minutes to zero',
       (tester) async {
     final wire = FakeWire(
-      attendanceSheet: attendanceSheetJson('900', '501'),
-      attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],
-      absenceReasons: [absenceReasonJson('SICK', 'Sickness', id: '40')],
+      people: PeopleWire(
+        attendanceSheet: attendanceSheetJson('900', '501'),
+        attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],
+        absenceReasons: [absenceReasonJson('SICK', 'Sickness', id: '40')],
+      ),
     );
     await openSheet(tester, wire);
 
@@ -102,9 +108,11 @@ void main() {
   testWidgets('adding a stand-in from the Directory sends a POST, and the row appears',
       (tester) async {
     final wire = FakeWire(
-      attendanceSheet: attendanceSheetJson('900', '501'),
-      attendanceRecords: const [],
-      employees: [employeeJson('20', 'E-20', 'Priya Shah')],
+      people: PeopleWire(
+        attendanceSheet: attendanceSheetJson('900', '501'),
+        attendanceRecords: const [],
+        employees: [employeeJson('20', 'E-20', 'Priya Shah')],
+      ),
     );
     await openSheet(tester, wire);
 
@@ -127,8 +135,10 @@ void main() {
 
   testWidgets('removing a row sends a DELETE, and the row disappears', (tester) async {
     final wire = FakeWire(
-      attendanceSheet: attendanceSheetJson('900', '501'),
-      attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],
+      people: PeopleWire(
+        attendanceSheet: attendanceSheetJson('900', '501'),
+        attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],
+      ),
     );
     await openSheet(tester, wire);
 
@@ -141,8 +151,10 @@ void main() {
 
   testWidgets('confirming sends a POST, and the sheet shows Confirmed', (tester) async {
     final wire = FakeWire(
-      attendanceSheet: attendanceSheetJson('900', '501'),
-      attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],
+      people: PeopleWire(
+        attendanceSheet: attendanceSheetJson('900', '501'),
+        attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],
+      ),
     );
     await openSheet(tester, wire);
 
@@ -156,13 +168,15 @@ void main() {
   testWidgets('a confirmed sheet can still be corrected: the row can still be marked',
       (tester) async {
     final wire = FakeWire(
-      attendanceSheet: attendanceSheetJson(
-        '900',
-        '501',
-        confirmedAt: '2026-05-04T20:00:00.000Z',
-        confirmedByAccountId: '1',
+      people: PeopleWire(
+        attendanceSheet: attendanceSheetJson(
+          '900',
+          '501',
+          confirmedAt: '2026-05-04T20:00:00.000Z',
+          confirmedByAccountId: '1',
+        ),
+        attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],
       ),
-      attendanceRecords: [attendanceRecordJson('1000', '7', 'Alice Nguyen')],
     );
     await openSheet(tester, wire);
 
@@ -188,25 +202,27 @@ void main() {
     // leave in the legend above it, in the same language.
     SharedPreferences.setMockInitialValues({LocaleCubit.storageKey: 'vi'});
     final wire = FakeWire(
-      attendanceSheet: attendanceSheetJson('900', '501'),
-      attendanceRecords: [
-        attendanceRecordJson('1000', '7', 'Alice Nguyen'),
-        attendanceRecordJson(
-          '1001',
-          '8',
-          'Bao Tran',
-          attendanceStatus: 'absent_planned',
-          absenceReasonId: 'HOL',
-          workedMinutes: 0,
-        ),
-        attendanceRecordJson(
-          '1002',
-          '9',
-          'Chi Le',
-          attendanceStatus: 'absent_unplanned',
-          workedMinutes: 0,
-        ),
-      ],
+      people: PeopleWire(
+        attendanceSheet: attendanceSheetJson('900', '501'),
+        attendanceRecords: [
+          attendanceRecordJson('1000', '7', 'Alice Nguyen'),
+          attendanceRecordJson(
+            '1001',
+            '8',
+            'Bao Tran',
+            attendanceStatus: 'absent_planned',
+            absenceReasonId: 'HOL',
+            workedMinutes: 0,
+          ),
+          attendanceRecordJson(
+            '1002',
+            '9',
+            'Chi Le',
+            attendanceStatus: 'absent_unplanned',
+            workedMinutes: 0,
+          ),
+        ],
+      ),
     );
     await openSheet(tester, wire);
 

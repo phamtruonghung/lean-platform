@@ -44,7 +44,7 @@ Map<String, dynamic> _record({String status = 'draft', String? evaluation1, Stri
 
 void main() {
   testWidgets('the picker offers exactly Paper and Job-training, on each Trainee', (tester) async {
-    await _open(tester, FakeWire(role: Roles.admin, trainingRecords: [_record()]));
+    await _open(tester, FakeWire(role: Roles.admin, people: PeopleWire(trainingRecords: [_record()])));
 
     for (final id in ['t1', 't2']) {
       expect(find.byKey(TrainingDetailScreen.evaluationChoiceKey(id, 'paper')), findsOneWidget);
@@ -60,7 +60,7 @@ void main() {
   });
 
   testWidgets('choosing Paper issues the request and the choice reads back', (tester) async {
-    final wire = FakeWire(role: Roles.admin, trainingRecords: [_record()]);
+    final wire = FakeWire(role: Roles.admin, people: PeopleWire(trainingRecords: [_record()]));
     await _open(tester, wire);
     await tapIn(tester, find.byKey(TrainingDetailScreen.evaluationChoiceKey('t1', 'paper')));
 
@@ -73,7 +73,7 @@ void main() {
   });
 
   testWidgets('choosing Job-training issues the request, on a sent record too', (tester) async {
-    final wire = FakeWire(role: Roles.admin, trainingRecords: [_record(status: 'sent')]);
+    final wire = FakeWire(role: Roles.admin, people: PeopleWire(trainingRecords: [_record(status: 'sent')]));
     await _open(tester, wire);
     await tapIn(tester, find.byKey(TrainingDetailScreen.evaluationChoiceKey('t2', 'job_training')));
 
@@ -85,7 +85,7 @@ void main() {
   });
 
   testWidgets('clearing returns the Trainee to unevaluated with evaluation: null', (tester) async {
-    final wire = FakeWire(role: Roles.admin, trainingRecords: [_record(evaluation1: 'paper')]);
+    final wire = FakeWire(role: Roles.admin, people: PeopleWire(trainingRecords: [_record(evaluation1: 'paper')]));
     await _open(tester, wire);
     await tapIn(tester, find.byKey(TrainingDetailScreen.evaluationClearKey('t1')));
 
@@ -100,9 +100,11 @@ void main() {
   testWidgets('a refused evaluation says why and leaves the choice as it was', (tester) async {
     final wire = FakeWire(
       role: Roles.admin,
-      trainingRecords: [_record()],
-      traineeWriteStatus: 403,
-      traineeWriteMessage: "Outside the caller's granted Org Units",
+      people: PeopleWire(
+        trainingRecords: [_record()],
+        traineeWriteStatus: 403,
+        traineeWriteMessage: "Outside the caller's granted Org Units",
+      ),
     );
     await _open(tester, wire);
     await tapIn(tester, find.byKey(TrainingDetailScreen.evaluationChoiceKey('t1', 'paper')));
@@ -121,7 +123,9 @@ void main() {
         'everywhere': false,
         'grants': [scopeGrantJson('99', canWrite: true)],
       },
-      trainingRecords: [_record(status: 'sent', evaluation1: 'job_training')],
+      people: PeopleWire(
+        trainingRecords: [_record(status: 'sent', evaluation1: 'job_training')],
+      ),
     );
     await _open(tester, wire);
 

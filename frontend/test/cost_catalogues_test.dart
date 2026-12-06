@@ -61,11 +61,13 @@ void main() {
   testWidgets('the cost rate catalogue renders every period, closed ones included, for an administrator',
       (tester) async {
     final wire = FakeWire(
-      costRates: [
-        costRateJson('900', amount: 30, effectiveFrom: '2026-01-01', effectiveTo: '2026-04-01'),
-        costRateJson('901', amount: 36, effectiveFrom: '2026-04-01'),
-      ],
-      costRateScopes: scopeFixtures(),
+      people: PeopleWire(
+        costRates: [
+          costRateJson('900', amount: 30, effectiveFrom: '2026-01-01', effectiveTo: '2026-04-01'),
+          costRateJson('901', amount: 36, effectiveFrom: '2026-04-01'),
+        ],
+        costRateScopes: scopeFixtures(),
+      ),
     );
     await openCostRates(tester, wire);
 
@@ -86,7 +88,7 @@ void main() {
 
   testWidgets('an administrator adds a cost rate by choosing its scope and rate type',
       (tester) async {
-    final wire = FakeWire(costRateScopes: scopeFixtures());
+    final wire = FakeWire(people: PeopleWire(costRateScopes: scopeFixtures()));
     await openCostRates(tester, wire);
 
     // Nothing set yet: the catalogue says so rather than showing an empty card.
@@ -136,8 +138,10 @@ void main() {
   testWidgets('correcting a rate sends only the changed field, and closing it sets the end date',
       (tester) async {
     final wire = FakeWire(
-      costRates: [costRateJson('900', amount: 30)],
-      costRateScopes: scopeFixtures(),
+      people: PeopleWire(
+        costRates: [costRateJson('900', amount: 30)],
+        costRateScopes: scopeFixtures(),
+      ),
     );
     await openCostRates(tester, wire);
 
@@ -176,8 +180,10 @@ void main() {
   testWidgets('revising a rate opens a new period and leaves the old one readable',
       (tester) async {
     final wire = FakeWire(
-      costRates: [costRateJson('900', amount: 30, effectiveFrom: '2026-01-01')],
-      costRateScopes: scopeFixtures(),
+      people: PeopleWire(
+        costRates: [costRateJson('900', amount: 30, effectiveFrom: '2026-01-01')],
+        costRateScopes: scopeFixtures(),
+      ),
     );
     await openCostRates(tester, wire);
 
@@ -210,11 +216,13 @@ void main() {
 
   testWidgets('a refused write keeps the form open and reports why', (tester) async {
     final wire = FakeWire(
-      costRates: [costRateJson('900')],
-      costRateScopes: scopeFixtures(),
-      createCostRateStatus: 400,
-      createCostRateMessage:
-          'A labor_per_hour rate for this Site already covers part of 2026-06-01 onward.',
+      people: PeopleWire(
+        costRates: [costRateJson('900')],
+        costRateScopes: scopeFixtures(),
+        createCostRateStatus: 400,
+        createCostRateMessage:
+            'A labor_per_hour rate for this Site already covers part of 2026-06-01 onward.',
+      ),
     );
     await openCostRates(tester, wire);
 
@@ -234,7 +242,7 @@ void main() {
 
   testWidgets('a scope list that could not be read blocks the form rather than letting an id be typed',
       (tester) async {
-    final wire = FakeWire(costRates: [costRateJson('900')], costRateScopesStatus: 500);
+    final wire = FakeWire(people: PeopleWire(costRates: [costRateJson('900')], costRateScopesStatus: 500));
     await openCostRates(tester, wire);
 
     // The catalogue itself is perfectly readable — only the writes close.
@@ -250,8 +258,10 @@ void main() {
       (tester) async {
     final wire = FakeWire(
       role: Roles.supervisor,
-      costRates: [costRateJson('900')],
-      costRateScopes: scopeFixtures(),
+      people: PeopleWire(
+        costRates: [costRateJson('900')],
+        costRateScopes: scopeFixtures(),
+      ),
     );
     await openCostRates(tester, wire);
 
@@ -268,11 +278,13 @@ void main() {
   testWidgets('the standard cost catalogue renders every period, closed ones included',
       (tester) async {
     final wire = FakeWire(
-      productCosts: [
-        productCostJson('950', standardCost: 5, effectiveFrom: '2026-01-01', effectiveTo: '2026-06-01'),
-        productCostJson('951', standardCost: 6, effectiveFrom: '2026-06-01'),
-      ],
-      costableProducts: [costableProductJson('40', 'PRD-1', 'Gearbox')],
+      people: PeopleWire(
+        productCosts: [
+          productCostJson('950', standardCost: 5, effectiveFrom: '2026-01-01', effectiveTo: '2026-06-01'),
+          productCostJson('951', standardCost: 6, effectiveFrom: '2026-06-01'),
+        ],
+        costableProducts: [costableProductJson('40', 'PRD-1', 'Gearbox')],
+      ),
     );
     await openProductCosts(tester, wire);
 
@@ -289,10 +301,12 @@ void main() {
 
   testWidgets('an administrator adds a standard cost by choosing its Product', (tester) async {
     final wire = FakeWire(
-      costableProducts: [
-        costableProductJson('40', 'PRD-1', 'Gearbox'),
-        costableProductJson('41', 'PRD-2', 'Housing'),
-      ],
+      people: PeopleWire(
+        costableProducts: [
+          costableProductJson('40', 'PRD-1', 'Gearbox'),
+          costableProductJson('41', 'PRD-2', 'Housing'),
+        ],
+      ),
     );
     await openProductCosts(tester, wire);
 
@@ -326,8 +340,10 @@ void main() {
   testWidgets('correcting a standard cost sends only the changed field, and the Product is not offered',
       (tester) async {
     final wire = FakeWire(
-      productCosts: [productCostJson('950', standardCost: 5)],
-      costableProducts: [costableProductJson('40', 'PRD-1', 'Gearbox')],
+      people: PeopleWire(
+        productCosts: [productCostJson('950', standardCost: 5)],
+        costableProducts: [costableProductJson('40', 'PRD-1', 'Gearbox')],
+      ),
     );
     await openProductCosts(tester, wire);
 
@@ -349,8 +365,10 @@ void main() {
   testWidgets('revising a standard cost opens a new period and leaves the old one readable',
       (tester) async {
     final wire = FakeWire(
-      productCosts: [productCostJson('950', standardCost: 5, effectiveFrom: '2026-01-01')],
-      costableProducts: [costableProductJson('40', 'PRD-1', 'Gearbox')],
+      people: PeopleWire(
+        productCosts: [productCostJson('950', standardCost: 5, effectiveFrom: '2026-01-01')],
+        costableProducts: [costableProductJson('40', 'PRD-1', 'Gearbox')],
+      ),
     );
     await openProductCosts(tester, wire);
 
@@ -372,8 +390,10 @@ void main() {
       (tester) async {
     final wire = FakeWire(
       role: Roles.supervisor,
-      productCosts: [productCostJson('950')],
-      costableProducts: [costableProductJson('40', 'PRD-1', 'Gearbox')],
+      people: PeopleWire(
+        productCosts: [productCostJson('950')],
+        costableProducts: [costableProductJson('40', 'PRD-1', 'Gearbox')],
+      ),
     );
     await openProductCosts(tester, wire);
 

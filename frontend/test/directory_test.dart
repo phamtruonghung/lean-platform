@@ -50,10 +50,12 @@ void main() {
   testWidgets('the Directory renders the Employees it is given, Departed excluded by default',
       (tester) async {
     final wire = FakeWire(
-      employees: [
-        employeeJson('7', 'E-7', 'Alice Nguyen'),
-        employeeJson('8', 'E-8', 'Bao Tran', isActive: false),
-      ],
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E-7', 'Alice Nguyen'),
+          employeeJson('8', 'E-8', 'Bao Tran', isActive: false),
+        ],
+      ),
     );
     await openDirectory(tester, wire);
 
@@ -67,10 +69,12 @@ void main() {
   testWidgets('searching narrows the list and sends exactly one request carrying "search"',
       (tester) async {
     final wire = FakeWire(
-      employees: [
-        employeeJson('7', 'E-7', 'Alice Nguyen'),
-        employeeJson('8', 'E-8', 'Bob Le'),
-      ],
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E-7', 'Alice Nguyen'),
+          employeeJson('8', 'E-8', 'Bob Le'),
+        ],
+      ),
     );
     await openDirectory(tester, wire);
 
@@ -88,7 +92,7 @@ void main() {
 
   group('search suggestions (issue #128, ADR-0023)', () {
     testWidgets('the search box is an AppSearchField', (tester) async {
-      final wire = FakeWire(employees: [employeeJson('7', 'E-7', 'Alice Nguyen')]);
+      final wire = FakeWire(people: PeopleWire(employees: [employeeJson('7', 'E-7', 'Alice Nguyen')]));
       await openDirectory(tester, wire);
 
       expect(find.byType(AppSearchField<Employee>), findsOneWidget);
@@ -99,16 +103,18 @@ void main() {
         'typing 2+ characters suggests matching Employees, each naming the Employee, '
         'their job role and their Org Unit', (tester) async {
       final wire = FakeWire(
-        employees: [
-          employeeJson(
-            '7',
-            'E-7',
-            'Alice Nguyen',
-            orgUnit: {'id': '10', 'name': 'Assembly'},
-            jobRole: {'id': '5', 'name': 'Welder'},
-          ),
-          employeeJson('8', 'E-8', 'Bob Le'),
-        ],
+        people: PeopleWire(
+          employees: [
+            employeeJson(
+              '7',
+              'E-7',
+              'Alice Nguyen',
+              orgUnit: {'id': '10', 'name': 'Assembly'},
+              jobRole: {'id': '5', 'name': 'Welder'},
+            ),
+            employeeJson('8', 'E-8', 'Bob Le'),
+          ],
+        ),
       );
       await openDirectory(tester, wire);
 
@@ -129,7 +135,7 @@ void main() {
 
     testWidgets("picking a suggestion navigates to that Employee's detail route",
         (tester) async {
-      final wire = FakeWire(employees: [employeeJson('7', 'E-7', 'Alice Nguyen')]);
+      final wire = FakeWire(people: PeopleWire(employees: [employeeJson('7', 'E-7', 'Alice Nguyen')]));
       await openDirectory(tester, wire);
 
       await tester.enterText(find.byKey(DirectoryScreen.searchFieldKey), 'Ali');
@@ -144,7 +150,7 @@ void main() {
     });
 
     testWidgets('the suggestion fetch carries the limit parameter', (tester) async {
-      final wire = FakeWire(employees: [employeeJson('7', 'E-7', 'Alice Nguyen')]);
+      final wire = FakeWire(people: PeopleWire(employees: [employeeJson('7', 'E-7', 'Alice Nguyen')]));
       await openDirectory(tester, wire);
 
       await tester.enterText(find.byKey(DirectoryScreen.searchFieldKey), 'Ali');
@@ -158,7 +164,7 @@ void main() {
     testWidgets(
         'a term matching nobody renders EmptyState in the suggestions, without disturbing '
         'the listing beneath', (tester) async {
-      final wire = FakeWire(employees: [employeeJson('7', 'E-7', 'Alice Nguyen')]);
+      final wire = FakeWire(people: PeopleWire(employees: [employeeJson('7', 'E-7', 'Alice Nguyen')]));
       await openDirectory(tester, wire);
 
       await tester.enterText(find.byKey(DirectoryScreen.searchFieldKey), 'zzz');
@@ -184,7 +190,7 @@ void main() {
       'a short window (the default 800x600 surface, a 540x600 body) lays the Directory out '
       'without overflowing, and the register stays reachable beneath an open suggestion panel',
       (tester) async {
-    final wire = FakeWire(employees: [employeeJson('7', 'E-7', 'Alice Nguyen')]);
+    final wire = FakeWire(people: PeopleWire(employees: [employeeJson('7', 'E-7', 'Alice Nguyen')]));
     await openDirectory(tester, wire);
 
     await tester.enterText(find.byKey(DirectoryScreen.searchFieldKey), 'zzz');
@@ -211,7 +217,9 @@ void main() {
 
   testWidgets('the Org Unit filter sends orgUnitId, chosen by browsing the tree', (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+      ),
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
@@ -230,7 +238,9 @@ void main() {
 
   testWidgets('clearing the Org Unit filter sends no orgUnitId', (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+      ),
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
@@ -251,8 +261,10 @@ void main() {
 
   testWidgets('the job role filter sends jobRoleId', (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      jobRoles: [jobRoleJson('20', 'WELD', 'Welder')],
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        jobRoles: [jobRoleJson('20', 'WELD', 'Welder')],
+      ),
     );
     await openDirectory(tester, wire);
 
@@ -265,10 +277,12 @@ void main() {
   testWidgets('the departed toggle sends includeDeparted=true and reveals the Departed row',
       (tester) async {
     final wire = FakeWire(
-      employees: [
-        employeeJson('7', 'E-7', 'Alice Nguyen'),
-        employeeJson('8', 'E-8', 'Bao Tran', isActive: false),
-      ],
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E-7', 'Alice Nguyen'),
+          employeeJson('8', 'E-8', 'Bao Tran', isActive: false),
+        ],
+      ),
     );
     await openDirectory(tester, wire);
 
@@ -286,35 +300,37 @@ void main() {
       'a row opens the Employee detail Screen: the Assignment history, current distinguished '
       'from past, and skills', (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {
-        '7': employeeDetailJson(
-          '7',
-          'E-7',
-          'Alice Nguyen',
-          jobRole: {'id': '5', 'code': 'WELD', 'name': 'Welder'},
-          assignments: [
-            employeeAssignmentJson(
-              '100',
-              orgUnitId: '10',
-              orgUnitName: 'Assembly',
-              jobRoleId: '5',
-              jobRoleName: 'Welder',
-              isCurrent: true,
-              effectiveFrom: '2024-06-01',
-            ),
-            employeeAssignmentJson(
-              '99',
-              orgUnitId: '11',
-              orgUnitName: 'Line 1',
-              isCurrent: false,
-              effectiveFrom: '2022-01-01',
-              effectiveTo: '2024-06-01',
-            ),
-          ],
-          skills: [employeeSkillJson('200', '30', 'WELD-CERT', 'Welding Certificate')],
-        ),
-      },
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {
+          '7': employeeDetailJson(
+            '7',
+            'E-7',
+            'Alice Nguyen',
+            jobRole: {'id': '5', 'code': 'WELD', 'name': 'Welder'},
+            assignments: [
+              employeeAssignmentJson(
+                '100',
+                orgUnitId: '10',
+                orgUnitName: 'Assembly',
+                jobRoleId: '5',
+                jobRoleName: 'Welder',
+                isCurrent: true,
+                effectiveFrom: '2024-06-01',
+              ),
+              employeeAssignmentJson(
+                '99',
+                orgUnitId: '11',
+                orgUnitName: 'Line 1',
+                isCurrent: false,
+                effectiveFrom: '2022-01-01',
+                effectiveTo: '2024-06-01',
+              ),
+            ],
+            skills: [employeeSkillJson('200', '30', 'WELD-CERT', 'Welding Certificate')],
+          ),
+        },
+      ),
     );
     await openDirectory(tester, wire);
 
@@ -338,22 +354,24 @@ void main() {
       'a lapsed qualification is shown as lapsed, not omitted, isLapsed read off the wire',
       (tester) async {
     final wire = FakeWire(
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {
-        '7': employeeDetailJson(
-          '7',
-          'E-7',
-          'Alice Nguyen',
-          skills: [
-            employeeSkillJson('200', '30', 'WELD-CERT', 'Welding Certificate'),
-            // isLapsed: true sent explicitly (issue #91) — the server now
-            // derives it, so this fixture is not something the client could
-            // work out from expiresOn alone: PeopleApi._isLapsed is gone, so
-            // if this were read any other way the row would show current.
-            employeeSkillJson('201', '31', 'FORK', 'Forklift', expiresOn: '2000-01-01', isLapsed: true),
-          ],
-        ),
-      },
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {
+          '7': employeeDetailJson(
+            '7',
+            'E-7',
+            'Alice Nguyen',
+            skills: [
+              employeeSkillJson('200', '30', 'WELD-CERT', 'Welding Certificate'),
+              // isLapsed: true sent explicitly (issue #91) — the server now
+              // derives it, so this fixture is not something the client could
+              // work out from expiresOn alone: PeopleApi._isLapsed is gone, so
+              // if this were read any other way the row would show current.
+              employeeSkillJson('201', '31', 'FORK', 'Forklift', expiresOn: '2000-01-01', isLapsed: true),
+            ],
+          ),
+        },
+      ),
     );
     await openDirectory(tester, wire);
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
@@ -369,19 +387,21 @@ void main() {
 
   testWidgets('the list rows render the Org Unit and the job role', (tester) async {
     final wire = FakeWire(
-      employees: [
-        employeeJson(
-          '7',
-          'E-7',
-          'Alice Nguyen',
-          orgUnit: {'id': '10', 'name': 'Assembly'},
-          jobRole: {'id': '5', 'name': 'Welder'},
-        ),
-        // No current Assignment and no defaultOrgUnitId either — reads as
-        // having no job role, not a blank the reader has to interpret
-        // (issue #91's own criterion).
-        employeeJson('8', 'E-8', 'Bao Tran'),
-      ],
+      people: PeopleWire(
+        employees: [
+          employeeJson(
+            '7',
+            'E-7',
+            'Alice Nguyen',
+            orgUnit: {'id': '10', 'name': 'Assembly'},
+            jobRole: {'id': '5', 'name': 'Welder'},
+          ),
+          // No current Assignment and no defaultOrgUnitId either — reads as
+          // having no job role, not a blank the reader has to interpret
+          // (issue #91's own criterion).
+          employeeJson('8', 'E-8', 'Bao Tran'),
+        ],
+      ),
     );
     await openDirectory(tester, wire);
 
@@ -393,10 +413,12 @@ void main() {
       (tester) async {
     final wire = FakeWire(
       role: Roles.operator,
-      employees: [employeeJson('9', 'E-9', 'Operator One')],
-      employeeDetails: {
-        'me': employeeDetailJson('9', 'E-9', 'Operator One'),
-      },
+      people: PeopleWire(
+        employees: [employeeJson('9', 'E-9', 'Operator One')],
+        employeeDetails: {
+          'me': employeeDetailJson('9', 'E-9', 'Operator One'),
+        },
+      ),
     );
     await openDirectory(tester, wire);
 
@@ -414,7 +436,7 @@ void main() {
 
   testWidgets('the own-record address works directly too, and reports plainly when there is none',
       (tester) async {
-    final wire = FakeWire(role: Roles.operator, employeeDetailStatus: 404);
+    final wire = FakeWire(role: Roles.operator, people: PeopleWire(employeeDetailStatus: 404));
     await openDirectory(tester, wire, location: '/directory/me');
 
     expect(find.byKey(EmployeeDetailScreen.failedKey), findsOneWidget);
@@ -422,7 +444,7 @@ void main() {
 
   testWidgets('the Directory destination is offered to every approved Account, operator included',
       (tester) async {
-    final wire = FakeWire(role: Roles.operator, employees: []);
+    final wire = FakeWire(role: Roles.operator, people: PeopleWire(employees: []));
     await openDirectory(tester, wire);
 
     expect(find.byType(DirectoryScreen), findsOneWidget);

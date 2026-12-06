@@ -25,6 +25,8 @@ import 'harness.dart'
     show
         FakeAuthGateway,
         FakeWire,
+        PeopleWire,
+        PeopleWireMembers,
         accountJson,
         accountRolesJson,
         appRoleJson,
@@ -83,12 +85,14 @@ FakeWire _wire({
             'ADM_ROLES_CHANGE',
           ],
       meRoleCodes: const ['ROLE_ADMIN', 'ROLE_STANDARD'],
-      roles: roles ?? _roles(),
-      permissions: _catalogue,
-      accountRoles: accountRoles,
-      setRolePermissionsStatus: setRolePermissionsStatus,
-      setRolePermissionsMessage: setRolePermissionsMessage,
-      assignAccountRolesStatus: assignAccountRolesStatus,
+      people: PeopleWire(
+        roles: roles ?? _roles(),
+        permissions: _catalogue,
+        accountRoles: accountRoles,
+        setRolePermissionsStatus: setRolePermissionsStatus,
+        setRolePermissionsMessage: setRolePermissionsMessage,
+        assignAccountRolesStatus: assignAccountRolesStatus,
+      ),
     );
 
 Future<void> _openRoles(WidgetTester tester, FakeWire wire) => pumpApp(

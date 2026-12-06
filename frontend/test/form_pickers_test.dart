@@ -108,9 +108,11 @@ FakeWire _wire({
         parts: parts,
         stores: stores,
       ),
-      employees: employees,
-      employeeDetails: employeeDetails,
-      skills: skills,
+      people: PeopleWire(
+        employees: employees,
+        employeeDetails: employeeDetails,
+        skills: skills,
+      ),
     );
 
 /// One converted picker, with everything the four assertions need to drive it:

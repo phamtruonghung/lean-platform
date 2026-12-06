@@ -328,7 +328,7 @@ class ActionsWire implements ModuleWire {
   Map<String, dynamic>? _capaTeamRow(Object? employeeId) {
     if (employeeId == null) return null;
     final id = employeeId.toString();
-    for (final employee in wire.employees) {
+    for (final employee in wire.people.employees) {
       if (employee['id'] == id) {
         return {'employeeId': id, 'name': employee['displayName']};
       }

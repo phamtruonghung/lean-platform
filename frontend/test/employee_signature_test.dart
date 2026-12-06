@@ -38,8 +38,10 @@ Future<void> _open(WidgetTester tester, FakeWire wire, {FakeSignatureFilePicker?
 
 FakeWire _wire({String role = 'admin', bool isActive = true}) => FakeWire(
       role: role,
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen', isActive: isActive)},
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen', isActive: isActive)},
+      ),
     );
 
 void main() {

@@ -23,8 +23,18 @@ import 'package:lean_platform/platform/shell.dart';
 import 'package:lean_platform/widgets/app_filter_field.dart';
 import 'package:lean_platform/widgets/app_table.dart';
 import 'harness.dart'
-    show FakeAuthGateway, FakeWire, accountJson, employeeJson, grantJson, loadAppFonts, orgUnitJson,
-        pumpApp, siteJson, tapIn;
+    show FakeAuthGateway,
+        FakeWire,
+        PeopleWire,
+        PeopleWireMembers,
+        accountJson,
+        employeeJson,
+        grantJson,
+        loadAppFonts,
+        orgUnitJson,
+        pumpApp,
+        siteJson,
+        tapIn;
 import 'org_unit_picker_test.dart' show grant;
 
 Future<void> openAccounts(WidgetTester tester, FakeWire wire) => pumpApp(
@@ -36,8 +46,10 @@ Future<void> openAccounts(WidgetTester tester, FakeWire wire) => pumpApp(
 
 FakeWire _plant({List<Map<String, dynamic>>? accounts, List<Map<String, dynamic>>? employees}) =>
     FakeWire(
-      accounts: accounts,
-      employees: employees,
+      people: PeopleWire(
+        accounts: accounts,
+        employees: employees,
+      ),
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly', unitType: 'area')],
@@ -822,7 +834,7 @@ void main() {
     await pumpApp(
       tester,
       gateway: FakeAuthGateway(accessToken: 'a-token'),
-      client: FakeWire(role: Roles.supervisor, accounts: wire.accounts).client,
+      client: FakeWire(role: Roles.supervisor, people: PeopleWire(accounts: wire.accounts)).client,
       initialLocation: Routes.accounts,
     );
 

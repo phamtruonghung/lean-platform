@@ -71,7 +71,9 @@ FakeWire wireWith({
         workOrderTasks: workOrderTasks,
         workOrderDetailStatus: workOrderDetailStatus,
       ),
-      skills: skills,
+      people: PeopleWire(
+        skills: skills,
+      ),
     );
 
 /// A supervisor holding a write Grant at Org Unit 10 — the caller every PM

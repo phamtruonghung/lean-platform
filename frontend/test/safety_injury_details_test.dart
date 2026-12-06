@@ -109,7 +109,9 @@ FakeWire _wire({
             'everywhere': false,
             'grants': [scopeGrantJson('11', canWrite: true, safetyAuthority: safety)],
           },
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+      ),
       safety: SafetyWire(
         injuryTypes: _injuryTypes,
         bodyParts: _bodyParts,

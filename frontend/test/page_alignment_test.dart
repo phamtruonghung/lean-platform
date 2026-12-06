@@ -348,13 +348,30 @@ FakeWire _wire() => FakeWire(
       // first card is the role list rather than its empty state: the audit
       // measures where a list's first row sits, and an empty state would be
       // measuring the wrong card.
-      permissions: [
-        permissionJson('PPL_DIRECTORY_DISPLAY', module: 'People', label: 'Directory'),
-      ],
-      roles: [
-        appRoleJson('1', 'ROLE_STANDARD',
-            name: 'Standard', isDefault: true, permissionCodes: ['PPL_DIRECTORY_DISPLAY'], holderCount: 1),
-      ],
+      people: PeopleWire(
+        permissions: [
+          permissionJson('PPL_DIRECTORY_DISPLAY', module: 'People', label: 'Directory'),
+        ],
+        roles: [
+          appRoleJson('1', 'ROLE_STANDARD',
+              name: 'Standard', isDefault: true, permissionCodes: ['PPL_DIRECTORY_DISPLAY'], holderCount: 1),
+        ],
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        jobRoles: [jobRoleJson('20', 'WELD', 'Welder')],
+        costRates: [costRateJson('900')],
+        productCosts: [productCostJson('950')],
+        skills: [skillJson('30', 'WELD', 'Welding')],
+        accounts: [accountJson('1', 'admin@b.c', role: Roles.admin)],
+        queue: [pendingJson('7', 'new@b.c', DateTime.now())],
+        attendanceToConfirm: [attendanceToConfirmEntryJson('501')],
+        leaveRequestsMine: [leaveRequestJson('1')],
+        trainingRecords: [trainingRecordJson('1')],
+        employeeWorkedHours: workedHoursSummaryJson(
+          days: [workedHoursDayJson('2026-05-04')],
+          scheduledMinutes: 450,
+          workedMinutes: 450,
+        ),
+      ),
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
@@ -378,15 +395,6 @@ FakeWire _wire() => FakeWire(
           '1': [requestJson('1', 'REQ-1', 'Motor running hot')],
         },
       ),
-      employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
-      jobRoles: [jobRoleJson('20', 'WELD', 'Welder')],
-      // The two cost catalogues (issue #252), so each page renders its card
-      // rather than an empty state and the row assertion actually runs.
-      costRates: [costRateJson('900')],
-      productCosts: [productCostJson('950')],
-      skills: [skillJson('30', 'WELD', 'Welding')],
-      accounts: [accountJson('1', 'admin@b.c', role: Roles.admin)],
-      queue: [pendingJson('7', 'new@b.c', DateTime.now())],
       actionsWire: ActionsWire(
         actions: {
           '1': [actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose')],
@@ -443,23 +451,6 @@ FakeWire _wire() => FakeWire(
         },
         injuryTypes: [injuryTypeJson('61', 'FRA', 'Fracture')],
         bodyParts: [bodyPartJson('71', 'HAND', 'Hand')],
-      ),
-      // The attendance-to-confirm worklist (issue #250), so the page renders
-      // an entry rather than the empty state.
-      attendanceToConfirm: [attendanceToConfirmEntryJson('501')],
-      // Leave requests (issue #265), so the page renders a row rather than
-      // the empty state.
-      leaveRequestsMine: [leaveRequestJson('1')],
-      // The Training record register (issue #287), so the page renders a row
-      // rather than the empty state.
-      trainingRecords: [trainingRecordJson('1')],
-      // The per-Employee worked-hours summary (issue #263), so the page
-      // renders its day rows rather than the empty state and the row
-      // assertion actually runs. Employee '7' is the fixture Employee above.
-      employeeWorkedHours: workedHoursSummaryJson(
-        days: [workedHoursDayJson('2026-05-04')],
-        scheduledMinutes: 450,
-        workedMinutes: 450,
       ),
       // The Production Module (issue #389): one Section, one shift with no
       // handover (the handover page opens its draft) and one submitted handover

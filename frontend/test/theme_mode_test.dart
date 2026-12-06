@@ -17,7 +17,7 @@ import 'package:lean_platform/platform/theme_mode_cubit.dart';
 import 'package:lean_platform/theme.dart';
 import 'package:lean_platform/widgets/palette_toggle.dart';
 
-import 'harness.dart' show FakeAuthGateway, FakeWire, accountJson, locationOf, pumpApp, tapIn;
+import 'harness.dart' show FakeAuthGateway, FakeWire, PeopleWire, accountJson, locationOf, pumpApp, tapIn;
 
 const _key = 'platform.theme_mode';
 
@@ -26,7 +26,7 @@ Future<void> _open(WidgetTester tester) async {
   tester.view.physicalSize = const Size(1200, 900);
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-  final wire = FakeWire(accounts: [accountJson('1', 'me@b.c', role: 'admin')]);
+  final wire = FakeWire(people: PeopleWire(accounts: [accountJson('1', 'me@b.c', role: 'admin')]));
   await pumpApp(
     tester,
     gateway: FakeAuthGateway(accessToken: 'a-token'),
@@ -336,7 +336,7 @@ void main() {
       tester.view.physicalSize = const Size(640, 900);
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-      final wire = FakeWire(accounts: [accountJson('1', 'me@b.c', role: 'admin')]);
+      final wire = FakeWire(people: PeopleWire(accounts: [accountJson('1', 'me@b.c', role: 'admin')]));
       await pumpApp(
         tester,
         gateway: FakeAuthGateway(accessToken: 'a-token'),

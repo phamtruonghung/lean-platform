@@ -49,11 +49,13 @@ void main() {
     final wire = FakeWire(
       role: Roles.operator,
       orgUnitScope: _readGrantScope,
-      absenceReasons: _leaveTypes(),
-      leaveRequestsMine: [
-        leaveRequestJson('1', note: 'Family trip', canCancel: true),
-        leaveRequestJson('2', status: 'rejected', decisionNote: 'Peak season'),
-      ],
+      people: PeopleWire(
+        absenceReasons: _leaveTypes(),
+        leaveRequestsMine: [
+          leaveRequestJson('1', note: 'Family trip', canCancel: true),
+          leaveRequestJson('2', status: 'rejected', decisionNote: 'Peak season'),
+        ],
+      ),
     );
     await openLeaveRequests(tester, wire);
 
@@ -69,7 +71,7 @@ void main() {
   });
 
   testWidgets('an empty list says so and offers to request leave', (tester) async {
-    final wire = FakeWire(role: Roles.operator, absenceReasons: _leaveTypes());
+    final wire = FakeWire(role: Roles.operator, people: PeopleWire(absenceReasons: _leaveTypes()));
     await openLeaveRequests(tester, wire);
 
     expect(find.byKey(LeaveRequestsScreen.emptyKey), findsOneWidget);
@@ -77,7 +79,7 @@ void main() {
   });
 
   testWidgets('a failed read shows the failure with a retry', (tester) async {
-    final wire = FakeWire(role: Roles.operator, leaveRequestsStatus: 500);
+    final wire = FakeWire(role: Roles.operator, people: PeopleWire(leaveRequestsStatus: 500));
     await openLeaveRequests(tester, wire);
 
     expect(find.byKey(LeaveRequestsScreen.failedKey), findsOneWidget);
@@ -86,7 +88,7 @@ void main() {
 
   testWidgets('asking for leave sends the chosen type, dates and note, then refreshes the list',
       (tester) async {
-    final wire = FakeWire(role: Roles.operator, absenceReasons: _leaveTypes());
+    final wire = FakeWire(role: Roles.operator, people: PeopleWire(absenceReasons: _leaveTypes()));
     await openLeaveRequests(tester, wire);
     final readsBefore = wire.leaveRequestReads.length;
 
@@ -124,7 +126,7 @@ void main() {
   });
 
   testWidgets('a leave type list that cannot be read blocks submission', (tester) async {
-    final wire = FakeWire(role: Roles.operator, absenceReasonsStatus: 500);
+    final wire = FakeWire(role: Roles.operator, people: PeopleWire(absenceReasonsStatus: 500));
     await openLeaveRequests(tester, wire);
 
     await tapIn(tester, find.byKey(LeaveRequestsScreen.emptyRequestKey));
@@ -138,9 +140,11 @@ void main() {
   testWidgets('a refused request shows the server message and keeps the dialog open', (tester) async {
     final wire = FakeWire(
       role: Roles.operator,
-      absenceReasons: _leaveTypes(),
-      leaveRequestWriteStatus: 409,
-      leaveRequestWriteMessage: 'You already have leave on those days.',
+      people: PeopleWire(
+        absenceReasons: _leaveTypes(),
+        leaveRequestWriteStatus: 409,
+        leaveRequestWriteMessage: 'You already have leave on those days.',
+      ),
     );
     await openLeaveRequests(tester, wire);
 
@@ -170,7 +174,9 @@ void main() {
     final wire = FakeWire(
       role: Roles.supervisor,
       orgUnitScope: _editGrantScope,
-      leaveRequestsToDecide: [leaveRequestJson('5', employeeName: 'Grace Hopper', canDecide: true)],
+      people: PeopleWire(
+        leaveRequestsToDecide: [leaveRequestJson('5', employeeName: 'Grace Hopper', canDecide: true)],
+      ),
     );
     await openLeaveRequests(tester, wire);
 
@@ -185,7 +191,9 @@ void main() {
     final wire = FakeWire(
       role: Roles.supervisor,
       orgUnitScope: _editGrantScope,
-      leaveRequestsToDecide: [leaveRequestJson('5', canDecide: true)],
+      people: PeopleWire(
+        leaveRequestsToDecide: [leaveRequestJson('5', canDecide: true)],
+      ),
     );
     await openLeaveRequests(tester, wire);
     await tapIn(tester, find.byKey(LeaveRequestsScreen.viewToDecideKey));
@@ -205,7 +213,9 @@ void main() {
     final wire = FakeWire(
       role: Roles.supervisor,
       orgUnitScope: _editGrantScope,
-      leaveRequestsToDecide: [leaveRequestJson('5', canDecide: true)],
+      people: PeopleWire(
+        leaveRequestsToDecide: [leaveRequestJson('5', canDecide: true)],
+      ),
     );
     await openLeaveRequests(tester, wire);
     await tapIn(tester, find.byKey(LeaveRequestsScreen.viewToDecideKey));
@@ -222,7 +232,9 @@ void main() {
     final wire = FakeWire(
       role: Roles.supervisor,
       orgUnitScope: _editGrantScope,
-      leaveRequestsToDecide: [leaveRequestJson('5', canDecide: true)],
+      people: PeopleWire(
+        leaveRequestsToDecide: [leaveRequestJson('5', canDecide: true)],
+      ),
     );
     await openLeaveRequests(tester, wire);
     await tapIn(tester, find.byKey(LeaveRequestsScreen.viewToDecideKey));
@@ -237,9 +249,11 @@ void main() {
     final wire = FakeWire(
       role: Roles.supervisor,
       orgUnitScope: _editGrantScope,
-      leaveRequestsToDecide: [leaveRequestJson('5', canDecide: true)],
-      leaveRequestWriteStatus: 409,
-      leaveRequestWriteMessage: 'Someone already decided this request.',
+      people: PeopleWire(
+        leaveRequestsToDecide: [leaveRequestJson('5', canDecide: true)],
+        leaveRequestWriteStatus: 409,
+        leaveRequestWriteMessage: 'Someone already decided this request.',
+      ),
     );
     await openLeaveRequests(tester, wire);
     await tapIn(tester, find.byKey(LeaveRequestsScreen.viewToDecideKey));
@@ -254,7 +268,9 @@ void main() {
   testWidgets('cancelling asks to confirm, then posts to the cancel route', (tester) async {
     final wire = FakeWire(
       role: Roles.operator,
-      leaveRequestsMine: [leaveRequestJson('1', canCancel: true)],
+      people: PeopleWire(
+        leaveRequestsMine: [leaveRequestJson('1', canCancel: true)],
+      ),
     );
     await openLeaveRequests(tester, wire);
 
@@ -270,7 +286,9 @@ void main() {
   testWidgets('keeping the request sends nothing', (tester) async {
     final wire = FakeWire(
       role: Roles.operator,
-      leaveRequestsMine: [leaveRequestJson('1', canCancel: true)],
+      people: PeopleWire(
+        leaveRequestsMine: [leaveRequestJson('1', canCancel: true)],
+      ),
     );
     await openLeaveRequests(tester, wire);
 
@@ -286,11 +304,13 @@ void main() {
     final wire = FakeWire(
       role: Roles.supervisor,
       orgUnitScope: _editGrantScope,
-      leaveRequestsMine: [
-        leaveRequestJson('1'),
-        leaveRequestJson('2', canCancel: true),
-        leaveRequestJson('3', canDecide: true),
-      ],
+      people: PeopleWire(
+        leaveRequestsMine: [
+          leaveRequestJson('1'),
+          leaveRequestJson('2', canCancel: true),
+          leaveRequestJson('3', canDecide: true),
+        ],
+      ),
     );
     await openLeaveRequests(tester, wire);
 
@@ -308,7 +328,9 @@ void main() {
     final wire = FakeWire(
       role: Roles.supervisor,
       orgUnitScope: _editGrantScope,
-      leaveRequestsToDecide: [leaveRequestJson('5', canDecide: true)],
+      people: PeopleWire(
+        leaveRequestsToDecide: [leaveRequestJson('5', canDecide: true)],
+      ),
     );
     await openLeaveRequests(tester, wire, location: '/leave-requests/5/approve');
 

@@ -24,10 +24,12 @@ void main() {
   testWidgets('the job role catalogue renders, deactivated rows included, for an administrator',
       (tester) async {
     final wire = FakeWire(
-      jobRoles: [
-        jobRoleJson('20', 'WELD', 'Welder'),
-        jobRoleJson('21', 'FIT', 'Fitter', isActive: false),
-      ],
+      people: PeopleWire(
+        jobRoles: [
+          jobRoleJson('20', 'WELD', 'Welder'),
+          jobRoleJson('21', 'FIT', 'Fitter', isActive: false),
+        ],
+      ),
     );
     await openJobRoles(tester, wire);
 
@@ -39,7 +41,7 @@ void main() {
   });
 
   testWidgets('an administrator can add a job role, and it appears in the list', (tester) async {
-    final wire = FakeWire(jobRoles: [jobRoleJson('20', 'WELD', 'Welder')]);
+    final wire = FakeWire(people: PeopleWire(jobRoles: [jobRoleJson('20', 'WELD', 'Welder')]));
     await openJobRoles(tester, wire);
 
     await tapIn(tester, find.byKey(JobRolesScreen.addKey));
@@ -54,7 +56,7 @@ void main() {
 
   testWidgets('an administrator can correct a job role, sending only the changed field',
       (tester) async {
-    final wire = FakeWire(jobRoles: [jobRoleJson('20', 'WELD', 'Welder')]);
+    final wire = FakeWire(people: PeopleWire(jobRoles: [jobRoleJson('20', 'WELD', 'Welder')]));
     await openJobRoles(tester, wire);
 
     await tapIn(tester, find.byKey(JobRolesScreen.correctKey('20')));
@@ -72,7 +74,7 @@ void main() {
   });
 
   testWidgets('a non-administrator sees the catalogue but no write control', (tester) async {
-    final wire = FakeWire(role: Roles.supervisor, jobRoles: [jobRoleJson('20', 'WELD', 'Welder')]);
+    final wire = FakeWire(role: Roles.supervisor, people: PeopleWire(jobRoles: [jobRoleJson('20', 'WELD', 'Welder')]));
     await openJobRoles(tester, wire);
 
     expect(find.text('Welder · WELD'), findsOneWidget);
@@ -88,7 +90,7 @@ void main() {
 
   testWidgets('an empty catalogue carries the action to add one, for an administrator',
       (tester) async {
-    await openJobRoles(tester, FakeWire(jobRoles: const []));
+    await openJobRoles(tester, FakeWire(people: PeopleWire(jobRoles: const [])));
 
     expect(find.byKey(JobRolesScreen.emptyKey), findsOneWidget);
     expect(find.text('No job roles yet'), findsOneWidget);
@@ -96,14 +98,14 @@ void main() {
   });
 
   testWidgets('an empty catalogue carries no action for a non-administrator', (tester) async {
-    await openJobRoles(tester, FakeWire(role: Roles.supervisor, jobRoles: const []));
+    await openJobRoles(tester, FakeWire(role: Roles.supervisor, people: PeopleWire(jobRoles: const [])));
 
     expect(find.byKey(JobRolesScreen.emptyKey), findsOneWidget);
     expect(find.byKey(JobRolesScreen.emptyAddKey), findsNothing);
   });
 
   testWidgets('a failed load explains itself and the retry works', (tester) async {
-    final wire = FakeWire(jobRolesStatus: 503);
+    final wire = FakeWire(people: PeopleWire(jobRolesStatus: 503));
     await openJobRoles(tester, wire);
 
     expect(find.byKey(JobRolesScreen.failedKey), findsOneWidget);
@@ -124,10 +126,12 @@ void main() {
   // what the user saw as a page that "is not ok".
   testWidgets('rows are ruled apart by the shared list card', (tester) async {
     final wire = FakeWire(
-      jobRoles: [
-        jobRoleJson('20', 'WELD', 'Welder'),
-        jobRoleJson('21', 'FIT', 'Fitter'),
-      ],
+      people: PeopleWire(
+        jobRoles: [
+          jobRoleJson('20', 'WELD', 'Welder'),
+          jobRoleJson('21', 'FIT', 'Fitter'),
+        ],
+      ),
     );
     await openJobRoles(tester, wire);
 
@@ -150,7 +154,7 @@ void main() {
     tester.view.physicalSize = const Size(1200, 1000);
     addTearDown(tester.view.reset);
 
-    final wire = FakeWire(jobRoles: [jobRoleJson('20', 'WELD', 'Welder')]);
+    final wire = FakeWire(people: PeopleWire(jobRoles: [jobRoleJson('20', 'WELD', 'Welder')]));
     await openJobRoles(tester, wire);
 
     // 900 minus the page's own 16px insets is 868; the old 700px page could
@@ -172,10 +176,12 @@ void main() {
     tester.view.physicalSize = const Size(1000, 1200);
     addTearDown(tester.view.reset);
 
-    final wire = FakeWire(jobRoles: [
-      jobRoleJson('20', 'WELD', 'Welder'),
-      jobRoleJson('21', 'FIT', 'Fitter'),
-    ]);
+    final wire = FakeWire(people: PeopleWire(
+          jobRoles: [
+        jobRoleJson('20', 'WELD', 'Welder'),
+        jobRoleJson('21', 'FIT', 'Fitter'),
+      ],
+        ),);
     await openJobRoles(tester, wire);
 
     // Nothing narrowed yet: every row, and no count line to read.

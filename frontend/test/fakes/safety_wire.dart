@@ -291,7 +291,7 @@ class SafetyWire implements ModuleWire {
         reportedBy: wire.maintenance.floorEmployee['id'] as String?,
         reportedByName: wire.maintenance.floorEmployee['displayName'] as String?,
         orgUnitId: orgUnitId,
-        orgUnitName: wire.orgUnitNameFor(orgUnitId),
+        orgUnitName: wire.people.orgUnitNameFor(orgUnitId),
       );
       safetyIncidents = {
         ...safetyIncidents,
@@ -336,7 +336,7 @@ class SafetyWire implements ModuleWire {
         observerEmployeeId: wire.maintenance.floorEmployee['id'] as String?,
         observerEmployeeName: wire.maintenance.floorEmployee['displayName'] as String?,
         orgUnitId: orgUnitId,
-        orgUnitName: wire.orgUnitNameFor(orgUnitId),
+        orgUnitName: wire.people.orgUnitNameFor(orgUnitId),
       );
       safetyObservations = {
         ...safetyObservations,
@@ -476,7 +476,7 @@ class SafetyWire implements ModuleWire {
         final employeeId = sent['employeeId'] as String?;
         Map<String, dynamic>? employee;
         if (employeeId != null) {
-          for (final row in wire.employees) {
+          for (final row in wire.people.employees) {
             if (row['id'] == employeeId) employee = row;
           }
         }
@@ -496,7 +496,7 @@ class SafetyWire implements ModuleWire {
           recordedByAccountId: '1',
           recordedByAccountName: 'Ann Operator',
           orgUnitId: orgUnitId,
-          orgUnitName: wire.orgUnitNameFor(orgUnitId),
+          orgUnitName: wire.people.orgUnitNameFor(orgUnitId),
           siteId: siteId,
           assetId: assetId,
           assetCode: asset?['code'] as String?,
@@ -571,7 +571,7 @@ class SafetyWire implements ModuleWire {
           recordedByAccountId: '1',
           recordedByAccountName: 'Ann Operator',
           orgUnitId: orgUnitId,
-          orgUnitName: wire.orgUnitNameFor(orgUnitId),
+          orgUnitName: wire.people.orgUnitNameFor(orgUnitId),
           siteId: siteId,
         );
         safetyObservations = {
@@ -768,7 +768,7 @@ class SafetyWire implements ModuleWire {
             if (sent.containsKey('employeeId')) {
               final employeeId = sent['employeeId'] as String?;
               Map<String, dynamic>? employee;
-              for (final candidate in wire.employees) {
+              for (final candidate in wire.people.employees) {
                 if (candidate['id'] == employeeId) employee = candidate;
               }
               updated['employeeId'] = employeeId;

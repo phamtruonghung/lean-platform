@@ -45,7 +45,9 @@ FakeWire wireWith({
               '1': [storeJson('7', 'A-STORE', 'Main store')],
             },
       ),
-      employees: employees ?? [employeeJson('20', 'EMP-20', 'Jane Doe')],
+      people: PeopleWire(
+        employees: employees ?? [employeeJson('20', 'EMP-20', 'Jane Doe')],
+      ),
     );
 
 Future<void> openDetail(WidgetTester tester, FakeWire wire) async {
