@@ -170,6 +170,16 @@ test('a departed Employee is anonymised in place', async () => {
   assert.ok(!JSON.stringify(list).includes('Leavert'));
 });
 
+test('the Employee detail says when an Employee was anonymised', async () => {
+  const id = await insertEmployee('d', { active: false });
+  const read = async () => (await (await fetch(`${base}/api/people/employees/${id}`, { headers: adminHeaders })).json()).employee;
+  assert.strictEqual((await read()).anonymisedAt, null);
+  assert.strictEqual((await anonymise(adminHeaders, id)).status, 200);
+  const { anonymisedAt } = await read();
+  assert.strictEqual(typeof anonymisedAt, 'string');
+  assert.ok(!Number.isNaN(Date.parse(anonymisedAt)));
+});
+
 test('business records survive and name the pseudonym, without the personal remark', async () => {
   const res = await fetch(`${base}/api/people/leave-requests/${leaveRequestId}`, { headers: adminHeaders });
   assert.strictEqual(res.status, 200);

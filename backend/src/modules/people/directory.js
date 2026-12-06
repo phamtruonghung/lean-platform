@@ -72,7 +72,7 @@ const EMPLOYMENT_TYPES = ['permanent', 'temporary', 'agency', 'contractor', 'app
 const EMPLOYEE_COLUMNS =
   'id, employee_no, first_name, last_name, display_name, hired_on, terminated_on, ' +
   'employment_type, default_org_unit_id, default_crew_id, cost_center_id, is_active, ' +
-  'work_email, created_at, updated_at';
+  'work_email, anonymised_at, created_at, updated_at';
 
 // Same columns, `e.`-qualified — needed only in listEmployees, whose
 // orgUnitId filter joins org_units and employee_assignments, both of which
@@ -128,6 +128,7 @@ function toEmployee(row) {
     costCenterId: row.cost_center_id,
     isActive: row.is_active,
     workEmail: row.work_email,
+    anonymisedAt: row.anonymised_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at
   };
