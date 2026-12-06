@@ -529,6 +529,15 @@ final List<_Screen> _screens = [
   // The front door, the two states a guard decides, and the three platform
   // states — the ones no page frame holds, and therefore the ones whose own
   // composition is what has to hold at twice the text.
+  // Law 91/2025: the notice (configured, so the retention list is judged too), the
+  // acknowledgement gate a not-yet-acknowledged Account is redirected to, and the
+  // administrator's own settings form.
+  const _Screen('PrivacyNoticeScreen', 'lib/people/privacy_notice_screen.dart',
+      route: '/privacy-notice'),
+  const _Screen('PrivacyAcknowledgementScreen', 'lib/people/privacy_acknowledgement_screen.dart',
+      route: '/privacy-notice/acknowledge'),
+  const _Screen('PrivacyNoticeSettingsScreen', 'lib/people/privacy_notice_settings_screen.dart',
+      route: '/privacy-notice-settings'),
   const _Screen('SignInScreen', 'lib/auth/sign_in_screen.dart',
       // Two panels at its own breakpoint — the form card is centred in the
       // right-hand panel, not in the window — so this one is measured like the
@@ -568,6 +577,28 @@ FakeWire _stateWire(_Screen screen) {
   // and the shared wire's `/me` carries no codes at all — so this Screen alone
   // gets the one code that opens it, or the sweep would be judging the
   // AccessDenied Screen that stands in its place.
+  if (screen.name == 'PrivacyNoticeScreen') {
+    return _wire()
+      ..privacyNotice = {
+        'version': 3,
+        'companyLegalName': 'Cong ty TNHH Mau',
+        'companyAddress': '1 Duong Mau, Ha Noi',
+        'dataProtectionContact': {
+          'name': 'Nguyen Van A',
+          'email': 'dpo@example.test',
+          'phone': '0900 000 000'
+        },
+        'retention': [
+          {'category': 'Attendance records', 'period': '5 years'},
+        ],
+      };
+  }
+  if (screen.name == 'PrivacyAcknowledgementScreen') {
+    return FakeWire(people: PeopleWire(privacyNoticeAcknowledged: false));
+  }
+  if (screen.name == 'PrivacyNoticeSettingsScreen') {
+    return FakeWire(mePermissions: const ['ADM_ACCOUNTS_CHANGE']);
+  }
   if (screen.name == 'RolesScreen') {
     return FakeWire(
       mePermissions: const ['ADM_ROLES_DISPLAY'],

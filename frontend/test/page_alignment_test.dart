@@ -278,6 +278,12 @@ const _pages = <_Page>[
 /// nor the table above, and on a stale entry here whose file has been renamed or
 /// deleted.
 const _excluded = <String, String>{
+  'lib/people/privacy_notice_screen.dart':
+      'a full-page document outside the Shell, read before signing in too: prose and a list of '
+          'retention facts, not a register of card rows to measure an inset against',
+  'lib/people/privacy_acknowledgement_screen.dart':
+      'a full-page gate outside the Shell: the notice and one confirm button, no card rows to '
+          'measure an inset against',
   'lib/people/privacy_notice_settings_screen.dart':
       'a form of fields, not a list of rows: there is no first row to align',
   'lib/people/employee_detail_screen.dart':
