@@ -2617,6 +2617,14 @@ class AppLocalizationsVi extends AppLocalizations {
       'Không hiển thị được chữ ký này.';
 
   @override
+  String get commonYourSignature => 'Chữ ký của bạn';
+
+  @override
+  String commonSignatureOf(Object name) {
+    return 'Chữ ký của $name';
+  }
+
+  @override
   String employeeSignatureSetForBy(Object displayName, Object who) {
     return 'Đặt cho $displayName bởi $who';
   }
@@ -5206,7 +5214,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get commonThePictureCouldNotBeLoaded => 'Không tải được ảnh';
 
   @override
-  String get issueImagesAPictureOfTheIssue => 'Ảnh của vấn đề';
+  String issueImagesQualityIssuePicture(Object number) {
+    return 'Ảnh vấn đề chất lượng $number';
+  }
+
+  @override
+  String get issueImagesThePictureYouAreAdding => 'Ảnh bạn sắp thêm';
 
   @override
   String get issueImagesRemoveThisPicture2 => 'Bỏ ảnh này';

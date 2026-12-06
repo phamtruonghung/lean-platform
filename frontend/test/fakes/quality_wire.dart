@@ -1916,6 +1916,7 @@ class QualityWire implements ModuleWire {
 /// Forwarders so tests keep reading and writing `wire.x` for the members that now live on
 /// [QualityWire] (only the ones a test or helper actually touches).
 extension QualityWireMembers on FakeWire {
+  Map<String, List<Map<String, dynamic>>> get issueImages => quality.issueImages;
   List<Map<String, dynamic>> get products => quality.products;
   int get productsStatus => quality.productsStatus;
   set productsStatus(int value) => quality.productsStatus = value;

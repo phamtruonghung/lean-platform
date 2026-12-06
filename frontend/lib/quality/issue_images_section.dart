@@ -196,10 +196,11 @@ class _IssueImagesSectionState extends State<IssueImagesSection> {
           spacing: Spacing.md,
           runSpacing: Spacing.md,
           children: [
-            for (final image in state.images)
+            for (final (index, image) in state.images.indexed)
               _ImageTile(
                 key: IssueImagesSection.tileKey(image.id),
                 image: image,
+                position: index + 1,
                 bytes: state.bytes[image.id],
                 onRemove: widget.canWrite && !state.isBusy && state.removingId == null
                     ? () => _remove(image)
@@ -217,12 +218,16 @@ class _ImageTile extends StatelessWidget {
   const _ImageTile({
     super.key,
     required this.image,
+    required this.position,
     required this.bytes,
     required this.onRemove,
     required this.removing,
   });
 
   final IssueImage image;
+
+  /// 1-based place among the issue's pictures, for a picture with no caption.
+  final int position;
   final Uint8List? bytes;
   final VoidCallback? onRemove;
   final bool removing;
@@ -258,7 +263,7 @@ class _ImageTile extends StatelessWidget {
                           bytes!,
                           fit: BoxFit.cover,
                           gaplessPlayback: true,
-                          semanticLabel: image.caption ?? l10n.issueImagesAPictureOfTheIssue,
+                          semanticLabel: image.caption ?? l10n.issueImagesQualityIssuePicture(position),
                         ),
                 ),
                 if (onRemove != null || removing)
@@ -346,7 +351,11 @@ class _CaptionDialogState extends State<_CaptionDialog> {
             borderRadius: BorderRadius.circular(AppRadius.card),
             child: AspectRatio(
               aspectRatio: 16 / 9,
-              child: Image.memory(widget.photo.bytes, fit: BoxFit.contain),
+              child: Image.memory(
+                widget.photo.bytes,
+                fit: BoxFit.contain,
+                semanticLabel: l10n.issueImagesThePictureYouAreAdding,
+              ),
             ),
           ),
           const SizedBox(height: Spacing.md),

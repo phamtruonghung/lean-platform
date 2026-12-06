@@ -2632,6 +2632,13 @@
     }
   },
   "commonThisSignatureCouldNotBeShown": "This Signature could not be shown.",
+  "commonYourSignature": "Your signature",
+  "commonSignatureOf": "{name}'s signature",
+  "@commonSignatureOf": {
+    "placeholders": {
+      "name": {"type": "Object"}
+    }
+  },
   "employeeSignatureSetForBy": "Set for {displayName} by {who}",
   "@employeeSignatureSetForBy": {
     "placeholders": {
@@ -4026,7 +4033,13 @@
   "issueImagesThePicturesCouldNotBeRead": "The pictures could not be read",
   "issueImagesNoPictureYetASlideNeedsAt": "No picture yet. A slide needs at least one: add the photo that shows the problem.",
   "commonThePictureCouldNotBeLoaded": "The picture could not be loaded",
-  "issueImagesAPictureOfTheIssue": "A picture of the issue",
+  "issueImagesQualityIssuePicture": "Quality issue picture {number}",
+  "@issueImagesQualityIssuePicture": {
+    "placeholders": {
+      "number": {"type": "Object"}
+    }
+  },
+  "issueImagesThePictureYouAreAdding": "The picture you are adding",
   "issueImagesRemoveThisPicture2": "Remove this picture",
   "issueImagesAddThisPicture": "Add this picture",
   "issueImagesTheCaptionIsWhatTheSlideSays": "The caption is what the slide says under it. It is optional.",

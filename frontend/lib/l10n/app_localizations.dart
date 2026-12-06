@@ -4567,6 +4567,18 @@ abstract class AppLocalizations {
   /// **'This Signature could not be shown.'**
   String get commonThisSignatureCouldNotBeShown;
 
+  /// No description provided for @commonYourSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Your signature'**
+  String get commonYourSignature;
+
+  /// No description provided for @commonSignatureOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s signature'**
+  String commonSignatureOf(Object name);
+
   /// No description provided for @employeeSignatureSetForBy.
   ///
   /// In en, this message translates to:
@@ -8696,11 +8708,17 @@ abstract class AppLocalizations {
   /// **'The picture could not be loaded'**
   String get commonThePictureCouldNotBeLoaded;
 
-  /// No description provided for @issueImagesAPictureOfTheIssue.
+  /// No description provided for @issueImagesQualityIssuePicture.
   ///
   /// In en, this message translates to:
-  /// **'A picture of the issue'**
-  String get issueImagesAPictureOfTheIssue;
+  /// **'Quality issue picture {number}'**
+  String issueImagesQualityIssuePicture(Object number);
+
+  /// No description provided for @issueImagesThePictureYouAreAdding.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture you are adding'**
+  String get issueImagesThePictureYouAreAdding;
 
   /// No description provided for @issueImagesRemoveThisPicture2.
   ///

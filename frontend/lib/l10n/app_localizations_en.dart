@@ -2641,6 +2641,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This Signature could not be shown.';
 
   @override
+  String get commonYourSignature => 'Your signature';
+
+  @override
+  String commonSignatureOf(Object name) {
+    return '$name\'s signature';
+  }
+
+  @override
   String employeeSignatureSetForBy(Object displayName, Object who) {
     return 'Set for $displayName by $who';
   }
@@ -5222,7 +5230,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'The picture could not be loaded';
 
   @override
-  String get issueImagesAPictureOfTheIssue => 'A picture of the issue';
+  String issueImagesQualityIssuePicture(Object number) {
+    return 'Quality issue picture $number';
+  }
+
+  @override
+  String get issueImagesThePictureYouAreAdding => 'The picture you are adding';
 
   @override
   String get issueImagesRemoveThisPicture2 => 'Remove this picture';
