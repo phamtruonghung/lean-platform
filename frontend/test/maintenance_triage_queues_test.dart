@@ -53,8 +53,10 @@ final _triage = RegisterSpec(
     orgUnits: {
       null: [orgUnitJson('10', 'Assembly')],
     },
-    assets: {'1': []},
-    triageRequests: {'1': _requests()},
+    maintenance: MaintenanceWire(
+      assets: {'1': []},
+      triageRequests: {'1': _requests()},
+    ),
   ),
   rowKey: RequestsScreen.rowKey,
   ids: const ['21', '22'],
@@ -86,8 +88,10 @@ final _mine = RegisterSpec(
     orgUnits: {
       null: [orgUnitJson('10', 'Assembly')],
     },
-    assets: {'1': []},
-    myRequests: {'1': _requests()},
+    maintenance: MaintenanceWire(
+      assets: {'1': []},
+      myRequests: {'1': _requests()},
+    ),
   ),
   rowKey: MyRequestsScreen.rowKey,
   ids: const ['21', '22'],

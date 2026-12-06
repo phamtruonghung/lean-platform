@@ -166,83 +166,83 @@ FakeWire _wire() => FakeWire(
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
       },
-      assets: {
-        '1': [assetJson('1', 'PRESS-1', 'Press 1')],
-      },
-      workOrders: {
-        '1': [workOrderJson('101', 'WO-101', 'Belt is slipping', assigneeName: 'Jane Doe')],
-      },
-      workOrderTasks: {
-        '101': [
-          workOrderTaskJson('t1', 1, 'Isolate the press', status: 'done'),
-          workOrderTaskJson('t2', 2, 'Record vibration',
-              assetMeterId: '5', meterName: 'Vibration', status: 'pending'),
-        ],
-      },
-      workOrderCosts: {
-        '101': workOrderCostJson(
-          labourHours: 3,
-          overtimeHours: 1,
-          labourByActivity: [labourActivityJson('work', 3, overtimeHours: 1)],
-          parts: [workOrderPartJson('p1', quantity: 2, totalCost: 40)],
-          partsCost: 40,
-        ),
-      },
-      parts: [partJson('1', 'PART-1', 'Bearing')],
-      stock: {
-        '1': [stockLevelJson('1', 'PART-1', 'Bearing', 12)],
-      },
-      // The Tier board's own read, with all five pillars, so the golden of "a
-      // board" shows a populated board rather than an empty one.
-      board: {
-        'site': {'id': '1', 'name': 'Ho Chi Minh', 'timezone': 'Asia/Ho_Chi_Minh'},
-        'orgUnit': null,
-        'period': {'type': 'month', 'start': '2026-05-01', 'end': '2026-05-31'},
-        'pillars': [
-          boardPillarJson('S', 'Safety', sortOrder: 1, kpis: const []),
-          boardPillarJson('Q', 'Quality', sortOrder: 2, kpis: const []),
-          boardPillarJson('D', 'Delivery', sortOrder: 3, kpis: [
-            boardKpiJson('MNT_MTBF', 'Mean time between failures',
-                unit: 'hours', status: 'green', value: 42, targetValue: 40),
-            boardKpiJson('MNT_MTTR', 'Mean time to repair',
-                unit: 'hours', status: 'amber', value: 3.4, targetValue: 2.5),
-          ]),
-          boardPillarJson('C', 'Cost', sortOrder: 4, kpis: const []),
-          boardPillarJson('P', 'People', sortOrder: 5, kpis: const []),
-        ],
-      },
-      storeRows: {'1': storeJson('1', 'HCM-STORE', 'Main store')},
-      stores: {
-        '1': [storeJson('1', 'HCM-STORE', 'Main store')],
-      },
+      maintenance: MaintenanceWire(
+        assets: {
+          '1': [assetJson('1', 'PRESS-1', 'Press 1')],
+        },
+        workOrders: {
+          '1': [workOrderJson('101', 'WO-101', 'Belt is slipping', assigneeName: 'Jane Doe')],
+        },
+        workOrderTasks: {
+          '101': [
+            workOrderTaskJson('t1', 1, 'Isolate the press', status: 'done'),
+            workOrderTaskJson('t2', 2, 'Record vibration',
+                assetMeterId: '5', meterName: 'Vibration', status: 'pending'),
+          ],
+        },
+        workOrderCosts: {
+          '101': workOrderCostJson(
+            labourHours: 3,
+            overtimeHours: 1,
+            labourByActivity: [labourActivityJson('work', 3, overtimeHours: 1)],
+            parts: [workOrderPartJson('p1', quantity: 2, totalCost: 40)],
+            partsCost: 40,
+          ),
+        },
+        parts: [partJson('1', 'PART-1', 'Bearing')],
+        stock: {
+          '1': [stockLevelJson('1', 'PART-1', 'Bearing', 12)],
+        },
+        board: {
+          'site': {'id': '1', 'name': 'Ho Chi Minh', 'timezone': 'Asia/Ho_Chi_Minh'},
+          'orgUnit': null,
+          'period': {'type': 'month', 'start': '2026-05-01', 'end': '2026-05-31'},
+          'pillars': [
+            boardPillarJson('S', 'Safety', sortOrder: 1, kpis: const []),
+            boardPillarJson('Q', 'Quality', sortOrder: 2, kpis: const []),
+            boardPillarJson('D', 'Delivery', sortOrder: 3, kpis: [
+              boardKpiJson('MNT_MTBF', 'Mean time between failures',
+                  unit: 'hours', status: 'green', value: 42, targetValue: 40),
+              boardKpiJson('MNT_MTTR', 'Mean time to repair',
+                  unit: 'hours', status: 'amber', value: 3.4, targetValue: 2.5),
+            ]),
+            boardPillarJson('C', 'Cost', sortOrder: 4, kpis: const []),
+            boardPillarJson('P', 'People', sortOrder: 5, kpis: const []),
+          ],
+        },
+        storeRows: {'1': storeJson('1', 'HCM-STORE', 'Main store')},
+        stores: {
+          '1': [storeJson('1', 'HCM-STORE', 'Main store')],
+        },
+        jobPlans: [jobPlanJson('1', 'JP-1', 'Monthly check')],
+        meters: {
+          '1': [meterJson('1', 'M-1', 'Hours')],
+        },
+        downtime: {
+          '1': [downtimeJson('1', description: 'Guard loose')],
+        },
+        downtimeReasons: [downtimeReasonJson('1', 'MECH', 'Mechanical')],
+        pmSchedules: {
+          '1': [pmScheduleJson('1', 'PM-1', 'Monthly check')],
+        },
+        triageRequests: {
+          '1': [requestJson('1', 'REQ-1', 'Motor running hot')],
+        },
+        myRequests: {
+          '1': [requestJson('2', 'REQ-2', 'Guard is loose')],
+        },
+      ),
       employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
       employeeDetails: {'7': employeeJson('7', 'E-7', 'Alice Nguyen')},
       jobRoles: [jobRoleJson('20', 'WELD', 'Welder')],
       costRates: [costRateJson('900')],
       productCosts: [productCostJson('950')],
       skills: [skillJson('30', 'WELD', 'Welding')],
-      jobPlans: [jobPlanJson('1', 'JP-1', 'Monthly check')],
-      meters: {
-        '1': [meterJson('1', 'M-1', 'Hours')],
-      },
-      downtime: {
-        '1': [downtimeJson('1', description: 'Guard loose')],
-      },
-      downtimeReasons: [downtimeReasonJson('1', 'MECH', 'Mechanical')],
-      pmSchedules: {
-        '1': [pmScheduleJson('1', 'PM-1', 'Monthly check')],
-      },
       skillCoverage: {
         '10': [skillCoverageEntryJson('10', 'Line 1', '30', 'WELD', 'Welding')],
       },
       accounts: [accountJson('1', 'admin@b.c', role: Roles.admin)],
       queue: [pendingJson('7', 'new@b.c', DateTime.now())],
-      triageRequests: {
-        '1': [requestJson('1', 'REQ-1', 'Motor running hot')],
-      },
-      myRequests: {
-        '1': [requestJson('2', 'REQ-2', 'Guard is loose')],
-      },
       actionsWire: ActionsWire(
         actions: {
           '1': [actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose')],

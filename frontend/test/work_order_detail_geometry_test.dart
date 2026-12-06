@@ -25,25 +25,27 @@ FakeWire _wire() => FakeWire(
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      workOrders: {
-        '1': [workOrderJson('101', 'WO-101', 'Belt is slipping', assigneeName: 'Jane Doe')],
-      },
-      workOrderTasks: {
-        '101': [
-          workOrderTaskJson('t1', 1, 'Isolate the press', status: 'done'),
-          workOrderTaskJson('t2', 2, 'Record vibration',
-              assetMeterId: '5', meterName: 'Vibration', status: 'pending'),
-        ],
-      },
-      workOrderCosts: {
-        '101': workOrderCostJson(
-          labourHours: 3,
-          overtimeHours: 1,
-          labourByActivity: [labourActivityJson('work', 3, overtimeHours: 1)],
-          parts: [workOrderPartJson('p1', quantity: 2, totalCost: 40)],
-          partsCost: 40,
-        ),
-      },
+      maintenance: MaintenanceWire(
+        workOrders: {
+          '1': [workOrderJson('101', 'WO-101', 'Belt is slipping', assigneeName: 'Jane Doe')],
+        },
+        workOrderTasks: {
+          '101': [
+            workOrderTaskJson('t1', 1, 'Isolate the press', status: 'done'),
+            workOrderTaskJson('t2', 2, 'Record vibration',
+                assetMeterId: '5', meterName: 'Vibration', status: 'pending'),
+          ],
+        },
+        workOrderCosts: {
+          '101': workOrderCostJson(
+            labourHours: 3,
+            overtimeHours: 1,
+            labourByActivity: [labourActivityJson('work', 3, overtimeHours: 1)],
+            parts: [workOrderPartJson('p1', quantity: 2, totalCost: 40)],
+            partsCost: 40,
+          ),
+        },
+      ),
     );
 
 Future<void> _open(WidgetTester tester, {required double width, double textScale = 1}) async {

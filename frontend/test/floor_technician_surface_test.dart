@@ -18,7 +18,9 @@ import 'harness.dart';
 void main() {
   testWidgets('the floor Screen renders at its own address without the desktop Shell', (tester) async {
     final wire = FakeWire(
-      floorWorkOrders: [workOrderJson('101', 'WO-1', 'Replace the drive belt')],
+      maintenance: MaintenanceWire(
+        floorWorkOrders: [workOrderJson('101', 'WO-1', 'Replace the drive belt')],
+      ),
     );
 
     await pumpApp(
@@ -38,7 +40,7 @@ void main() {
   });
 
   testWidgets('the floor Screen shows its own loading placeholders while the read is in flight', (tester) async {
-    final wire = FakeWire(floorWorkOrders: [workOrderJson('101', 'WO-1', 'Replace the drive belt')]);
+    final wire = FakeWire(maintenance: MaintenanceWire(floorWorkOrders: [workOrderJson('101', 'WO-1', 'Replace the drive belt')]));
     wire.floorGate = Completer<void>();
 
     await pumpApp(
@@ -58,7 +60,7 @@ void main() {
   });
 
   testWidgets('an empty floor list says plainly there is no open work', (tester) async {
-    final wire = FakeWire(floorWorkOrders: const []);
+    final wire = FakeWire(maintenance: MaintenanceWire(floorWorkOrders: const []));
 
     await pumpApp(
       tester,
@@ -72,7 +74,7 @@ void main() {
   });
 
   testWidgets('a failed load explains itself and a retry re-reads', (tester) async {
-    final wire = FakeWire(floorWorkOrdersStatus: 500);
+    final wire = FakeWire(maintenance: MaintenanceWire(floorWorkOrdersStatus: 500));
 
     await pumpApp(
       tester,
@@ -93,7 +95,9 @@ void main() {
 
   testWidgets('starting sends one request carrying the individual identification', (tester) async {
     final wire = FakeWire(
-      floorWorkOrders: [workOrderJson('101', 'WO-1', 'Replace the drive belt', status: 'approved')],
+      maintenance: MaintenanceWire(
+        floorWorkOrders: [workOrderJson('101', 'WO-1', 'Replace the drive belt', status: 'approved')],
+      ),
     );
 
     await pumpApp(
@@ -124,9 +128,11 @@ void main() {
 
   testWidgets('completing sends one request carrying the individual identification and the note', (tester) async {
     final wire = FakeWire(
-      floorWorkOrders: [
-        workOrderJson('101', 'WO-1', 'Replace the drive belt', status: 'in_progress'),
-      ],
+      maintenance: MaintenanceWire(
+        floorWorkOrders: [
+          workOrderJson('101', 'WO-1', 'Replace the drive belt', status: 'in_progress'),
+        ],
+      ),
     );
 
     await pumpApp(
@@ -154,8 +160,10 @@ void main() {
 
   testWidgets('a wrong PIN is reported on the dialog and the row is unchanged', (tester) async {
     final wire = FakeWire(
-      floorWorkOrders: [workOrderJson('101', 'WO-1', 'Replace the drive belt')],
-      floorIdentifyStatus: 401,
+      maintenance: MaintenanceWire(
+        floorWorkOrders: [workOrderJson('101', 'WO-1', 'Replace the drive belt')],
+        floorIdentifyStatus: 401,
+      ),
     );
 
     await pumpApp(
@@ -176,7 +184,7 @@ void main() {
   });
 
   testWidgets('a device with no credential says it is not registered', (tester) async {
-    final wire = FakeWire(floorWorkOrders: [workOrderJson('101', 'WO-1', 'Replace the drive belt')]);
+    final wire = FakeWire(maintenance: MaintenanceWire(floorWorkOrders: [workOrderJson('101', 'WO-1', 'Replace the drive belt')]));
 
     await pumpApp(
       tester,

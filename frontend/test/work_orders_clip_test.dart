@@ -47,10 +47,12 @@ void main() {
         orgUnits: {
           null: [orgUnitJson('10', 'Assembly')],
         },
-        assets: {'1': []},
-        workOrders: {
-          '1': [workOrderJson('101', 'WO-101', 'Belt is slipping')],
-        },
+        maintenance: MaintenanceWire(
+          assets: {'1': []},
+          workOrders: {
+            '1': [workOrderJson('101', 'WO-101', 'Belt is slipping')],
+          },
+        ),
       );
       await pumpApp(
         tester,

@@ -38,9 +38,11 @@ FakeWire _wire({bool safety = true}) => FakeWire(
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
       },
-      assets: {
-        '1': [assetJson('1', 'PRESS-1', 'Press 1', orgUnitId: '11', orgUnitName: 'Line 1')],
-      },
+      maintenance: MaintenanceWire(
+        assets: {
+          '1': [assetJson('1', 'PRESS-1', 'Press 1', orgUnitId: '11', orgUnitName: 'Line 1')],
+        },
+      ),
       employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
       safety: SafetyWire(
         safetyIncidents: {

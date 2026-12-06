@@ -27,13 +27,15 @@ FakeWire _wire({String? assignee}) => FakeWire(
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      assets: {'1': []},
-      workOrders: {
-        '1': [
-          workOrderJson('101', 'WO-BUC-2026-00001', 'Replace the worn drive belt on the infeed',
-              orgUnitName: 'Final Assembly Line 1', assigneeName: assignee),
-        ],
-      },
+      maintenance: MaintenanceWire(
+        assets: {'1': []},
+        workOrders: {
+          '1': [
+            workOrderJson('101', 'WO-BUC-2026-00001', 'Replace the worn drive belt on the infeed',
+                orgUnitName: 'Final Assembly Line 1', assigneeName: assignee),
+          ],
+        },
+      ),
     );
 
 Future<void> _pump(WidgetTester tester,

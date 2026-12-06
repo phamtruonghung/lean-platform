@@ -1465,7 +1465,7 @@ class QualityWire implements ModuleWire {
           defectCodeDefaultSeverity:
               defectCode?['defaultSeverity'] as String? ?? 'minor',
         ),
-        'detectedBy': wire.floorEmployee['id'],
+        'detectedBy': wire.maintenance.floorEmployee['id'],
       };
       return http.Response(jsonEncode({'nonconformance': created}), 201);
     }
@@ -1484,7 +1484,7 @@ class QualityWire implements ModuleWire {
       final id = (_nextProductId++).toString();
       final uomCode = sent['uomCode'] as String;
       String? uomName;
-      for (final row in wire.unitsOfMeasure) {
+      for (final row in wire.maintenance.unitsOfMeasure) {
         if (row['code'] == uomCode) uomName = row['name'] as String?;
       }
       final created = productJson(

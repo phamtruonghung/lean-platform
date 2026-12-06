@@ -59,9 +59,11 @@ FakeWire _wire({
       sites: [siteJson('1', 'HCM', 'Ho Chi Minh')],
       employees: employees ?? const <Map<String, dynamic>>[],
       accounts: accounts ?? const <Map<String, dynamic>>[],
-      workOrders: {
-        '1': [workOrderJson('101', 'WO-101', 'Belt is slipping')],
-      },
+      maintenance: MaintenanceWire(
+        workOrders: {
+          '1': [workOrderJson('101', 'WO-101', 'Belt is slipping')],
+        },
+      ),
       queue: const <Map<String, dynamic>>[],
       actionsWire: ActionsWire(
         actions: {'1': <Map<String, dynamic>>[]},

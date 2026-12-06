@@ -20,13 +20,15 @@ import 'package:lean_platform/theme.dart';
 import 'harness.dart';
 
 FakeWire _wire() => FakeWire(
-      floorWorkOrders: [
-        workOrderJson('1', 'WO-1', 'Replace the drive belt',
-            orgUnitName: 'Assembly', status: 'approved'),
-        workOrderJson('2', 'WO-2', 'Grease the bearings',
-            orgUnitName: 'Assembly', status: 'in_progress'),
-        workOrderJson('3', 'WO-3', 'Check the sealer', orgUnitName: 'Packing', status: 'on_hold'),
-      ],
+      maintenance: MaintenanceWire(
+        floorWorkOrders: [
+          workOrderJson('1', 'WO-1', 'Replace the drive belt',
+              orgUnitName: 'Assembly', status: 'approved'),
+          workOrderJson('2', 'WO-2', 'Grease the bearings',
+              orgUnitName: 'Assembly', status: 'in_progress'),
+          workOrderJson('3', 'WO-3', 'Check the sealer', orgUnitName: 'Packing', status: 'on_hold'),
+        ],
+      ),
     );
 
 Future<void> _open(WidgetTester tester, {required double width, double textScale = 1}) async {

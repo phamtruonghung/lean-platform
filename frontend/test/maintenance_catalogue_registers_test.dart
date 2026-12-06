@@ -45,12 +45,14 @@ final _assets = RegisterSpec(
     orgUnits: {
       null: [orgUnitJson('10', 'Assembly')],
     },
-    assets: {
-      '1': [
-        assetJson('7', 'PRESS-1', 'Press 1', orgUnitName: 'Line 1'),
-        assetJson('8', 'CONV-2', 'Infeed conveyor', orgUnitName: 'Line 2'),
-      ],
-    },
+    maintenance: MaintenanceWire(
+      assets: {
+        '1': [
+          assetJson('7', 'PRESS-1', 'Press 1', orgUnitName: 'Line 1'),
+          assetJson('8', 'CONV-2', 'Infeed conveyor', orgUnitName: 'Line 2'),
+        ],
+      },
+    ),
   ),
   rowKey: AssetsScreen.rowKey,
   ids: const ['7', '8'],
@@ -77,10 +79,12 @@ final _parts = RegisterSpec(
     orgUnits: {
       null: [orgUnitJson('10', 'Assembly')],
     },
-    parts: [
-      partJson('7', 'BRG-6204', 'Bearing, 6204'),
-      partJson('8', 'BLT-M8', 'Bolt, M8', uomCode: 'EA'),
-    ],
+    maintenance: MaintenanceWire(
+      parts: [
+        partJson('7', 'BRG-6204', 'Bearing, 6204'),
+        partJson('8', 'BLT-M8', 'Bolt, M8', uomCode: 'EA'),
+      ],
+    ),
   ),
   rowKey: PartsScreen.rowKey,
   ids: const ['7', '8'],
@@ -100,12 +104,14 @@ final _stores = RegisterSpec(
     orgUnits: {
       null: [orgUnitJson('10', 'Assembly')],
     },
-    stores: {
-      '1': [
-        storeJson('7', 'A-STORE', 'Main store', orgUnitName: 'Line 1'),
-        storeJson('8', 'B-STORE', 'Spares cage', orgUnitName: 'Line 2'),
-      ],
-    },
+    maintenance: MaintenanceWire(
+      stores: {
+        '1': [
+          storeJson('7', 'A-STORE', 'Main store', orgUnitName: 'Line 1'),
+          storeJson('8', 'B-STORE', 'Spares cage', orgUnitName: 'Line 2'),
+        ],
+      },
+    ),
   ),
   rowKey: StoresScreen.rowKey,
   ids: const ['7', '8'],
@@ -125,13 +131,15 @@ final _stock = RegisterSpec(
     orgUnits: {
       null: [orgUnitJson('10', 'Assembly')],
     },
-    storeRows: {'7': storeJson('7', 'A-STORE', 'Main store', orgUnitName: 'Line 1')},
-    stock: {
-      '7': [
-        stockLevelJson('3', 'BRG-6204', 'Bearing, 6204', 14),
-        stockLevelJson('4', 'BLT-M8', 'Bolt, M8', 2500),
-      ],
-    },
+    maintenance: MaintenanceWire(
+      storeRows: {'7': storeJson('7', 'A-STORE', 'Main store', orgUnitName: 'Line 1')},
+      stock: {
+        '7': [
+          stockLevelJson('3', 'BRG-6204', 'Bearing, 6204', 14),
+          stockLevelJson('4', 'BLT-M8', 'Bolt, M8', 2500),
+        ],
+      },
+    ),
   ),
   rowKey: StoreStockScreen.rowKey,
   ids: const ['3', '4'],

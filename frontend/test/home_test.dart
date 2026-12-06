@@ -58,8 +58,10 @@ FakeWire wireWith({
       role: role,
       orgUnitScope: orgUnitScope,
       sites: sites ?? [siteJson('1', 'HCM', 'Ho Chi Minh')],
-      workOrders: workOrders ?? {'1': []},
-      workOrdersStatus: workOrdersStatus,
+      maintenance: MaintenanceWire(
+        workOrders: workOrders ?? {'1': []},
+        workOrdersStatus: workOrdersStatus,
+      ),
       queue: queue ?? [],
       queueStatus: queueStatus,
       actionsWire: ActionsWire(

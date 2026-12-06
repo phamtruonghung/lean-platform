@@ -288,8 +288,8 @@ class SafetyWire implements ModuleWire {
         // the two are never both filled (safety-incidents.js's own note).
         recordedByAccountId: null,
         recordedByAccountName: null,
-        reportedBy: wire.floorEmployee['id'] as String?,
-        reportedByName: wire.floorEmployee['displayName'] as String?,
+        reportedBy: wire.maintenance.floorEmployee['id'] as String?,
+        reportedByName: wire.maintenance.floorEmployee['displayName'] as String?,
         orgUnitId: orgUnitId,
         orgUnitName: wire.orgUnitNameFor(orgUnitId),
       );
@@ -333,8 +333,8 @@ class SafetyWire implements ModuleWire {
         // note).
         recordedByAccountId: null,
         recordedByAccountName: null,
-        observerEmployeeId: wire.floorEmployee['id'] as String?,
-        observerEmployeeName: wire.floorEmployee['displayName'] as String?,
+        observerEmployeeId: wire.maintenance.floorEmployee['id'] as String?,
+        observerEmployeeName: wire.maintenance.floorEmployee['displayName'] as String?,
         orgUnitId: orgUnitId,
         orgUnitName: wire.orgUnitNameFor(orgUnitId),
       );
@@ -467,7 +467,7 @@ class SafetyWire implements ModuleWire {
         final assetId = sent['assetId'] as String?;
         Map<String, dynamic>? asset;
         if (assetId != null) {
-          for (final rows in wire.assets.values) {
+          for (final rows in wire.maintenance.assets.values) {
             for (final row in rows) {
               if (row['id'] == assetId) asset = row;
             }

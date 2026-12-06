@@ -7,7 +7,7 @@ import 'package:lean_platform/platform/router.dart';
 import 'package:lean_platform/platform/sign_out_on_unauthorized.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'harness.dart' show FakeAuthApi, FakeWire, pumpApp;
+import 'harness.dart' show FakeAuthApi, FakeWire, MaintenanceWire, pumpApp;
 
 /// Issue #269: signing in against the API's own endpoints — the only door
 /// since issue #480.
@@ -174,7 +174,7 @@ void main() {
         LocalAuthGateway.expiresAtKey:
             DateTime.now().add(const Duration(hours: 1)).toUtc().toIso8601String(),
       });
-      final api = FakeAuthApi(wire: FakeWire(floorWorkOrdersStatus: 401));
+      final api = FakeAuthApi(wire: FakeWire(maintenance: MaintenanceWire(floorWorkOrdersStatus: 401)));
       final gateway = await LocalAuthGateway.load(client: api.client);
       await pumpApp(
         tester,

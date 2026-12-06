@@ -21,7 +21,7 @@ import 'harness.dart';
 /// The wire every test in this file starts from: a device registered at
 /// Line 1, with an empty work list — an operator reporting a Safety incident
 /// is not doing so because a job is open.
-FakeWire _wire() => FakeWire(floorWorkOrders: const []);
+FakeWire _wire() => FakeWire(maintenance: MaintenanceWire(floorWorkOrders: const []));
 
 /// Fills the form in the way an operator at the machine does: choose the
 /// incident type, choose the severity, describe what happened, type who they
@@ -286,7 +286,9 @@ void main() {
     // The report flow is an addition, not a replacement: opening it and
     // dismissing it leaves the surface exactly as it was.
     final wire = FakeWire(
-      floorWorkOrders: [workOrderJson('101', 'WO-1', 'Replace the drive belt')],
+      maintenance: MaintenanceWire(
+        floorWorkOrders: [workOrderJson('101', 'WO-1', 'Replace the drive belt')],
+      ),
     );
 
     await pumpApp(

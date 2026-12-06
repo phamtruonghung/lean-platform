@@ -31,14 +31,16 @@ FakeWire _wire() => FakeWire(
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
       },
-      assets: {'1': []},
-      workOrders: {
-        '1': [
-          workOrderJson('101', 'WO-101', 'Belt is slipping', assigneeName: 'Jane Doe'),
-          workOrderJson('102', 'WO-102', 'Guard is loose',
-              assetCode: 'CONV-2', assetName: 'Infeed conveyor', status: 'in_progress'),
-        ],
-      },
+      maintenance: MaintenanceWire(
+        assets: {'1': []},
+        workOrders: {
+          '1': [
+            workOrderJson('101', 'WO-101', 'Belt is slipping', assigneeName: 'Jane Doe'),
+            workOrderJson('102', 'WO-102', 'Guard is loose',
+                assetCode: 'CONV-2', assetName: 'Infeed conveyor', status: 'in_progress'),
+          ],
+        },
+      ),
     );
 
 FakeWire _realisticWire() => FakeWire(
@@ -46,13 +48,15 @@ FakeWire _realisticWire() => FakeWire(
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      assets: {'1': []},
-      workOrders: {
-        '1': [
-          workOrderJson('101', 'WO-BUC-2026-00001', 'Replace the worn drive belt on the infeed',
-              orgUnitName: 'Final Assembly Line 1', assigneeName: 'Jane Doe'),
-        ],
-      },
+      maintenance: MaintenanceWire(
+        assets: {'1': []},
+        workOrders: {
+          '1': [
+            workOrderJson('101', 'WO-BUC-2026-00001', 'Replace the worn drive belt on the infeed',
+                orgUnitName: 'Final Assembly Line 1', assigneeName: 'Jane Doe'),
+          ],
+        },
+      ),
     );
 
 Future<void> _pump(WidgetTester tester,

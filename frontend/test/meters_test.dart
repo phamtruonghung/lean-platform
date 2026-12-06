@@ -58,13 +58,15 @@ FakeWire wireWith({
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      assets: assets ?? {'1': []},
-      meters: meters,
-      metersStatus: metersStatus,
-      pmSchedules: pmSchedules,
-      jobPlans: jobPlans,
-      workOrders: workOrders,
-      workOrderTasks: workOrderTasks,
+      maintenance: MaintenanceWire(
+        assets: assets ?? {'1': []},
+        meters: meters,
+        metersStatus: metersStatus,
+        pmSchedules: pmSchedules,
+        jobPlans: jobPlans,
+        workOrders: workOrders,
+        workOrderTasks: workOrderTasks,
+      ),
     );
 
 void main() {

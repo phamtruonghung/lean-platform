@@ -59,16 +59,18 @@ FakeWire wireWith({
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      assets: assets ?? {'1': []},
-      jobPlans: jobPlans,
-      jobPlansStatus: jobPlansStatus,
-      createJobPlanStatus: createJobPlanStatus,
-      pmSchedules: pmSchedules,
-      pmSchedulesStatus: pmSchedulesStatus,
-      createPmScheduleStatus: createPmScheduleStatus,
-      workOrders: workOrders,
-      workOrderTasks: workOrderTasks,
-      workOrderDetailStatus: workOrderDetailStatus,
+      maintenance: MaintenanceWire(
+        assets: assets ?? {'1': []},
+        jobPlans: jobPlans,
+        jobPlansStatus: jobPlansStatus,
+        createJobPlanStatus: createJobPlanStatus,
+        pmSchedules: pmSchedules,
+        pmSchedulesStatus: pmSchedulesStatus,
+        createPmScheduleStatus: createPmScheduleStatus,
+        workOrders: workOrders,
+        workOrderTasks: workOrderTasks,
+        workOrderDetailStatus: workOrderDetailStatus,
+      ),
       skills: skills,
     );
 

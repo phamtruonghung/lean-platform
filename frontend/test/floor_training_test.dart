@@ -16,7 +16,7 @@ import 'package:lean_platform/theme.dart';
 
 import 'harness.dart';
 
-FakeWire _wire() => FakeWire(floorWorkOrders: const [])
+FakeWire _wire() => FakeWire(maintenance: MaintenanceWire(floorWorkOrders: const []))
   ..floorTrainingToConfirm = [
     trainingToConfirmJson('7', id: '1', title: 'Lockout and tagout refresher'),
     trainingToConfirmJson('8', id: '2', number: 'TR-HCM-2026-00002', title: 'Forklift safety'),

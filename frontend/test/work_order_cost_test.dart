@@ -33,17 +33,19 @@ FakeWire wireWith({
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      workOrders: workOrders ??
-          {
-            '1': [workOrderJson('101', 'WO-101', 'Belt is slipping')],
-          },
-      workOrderCosts: workOrderCosts ?? {'101': workOrderCostJson()},
+      maintenance: MaintenanceWire(
+        workOrders: workOrders ??
+            {
+              '1': [workOrderJson('101', 'WO-101', 'Belt is slipping')],
+            },
+        workOrderCosts: workOrderCosts ?? {'101': workOrderCostJson()},
+        parts: parts ?? [partJson('3', 'BRG-6204', 'Bearing, 6204')],
+        stores: stores ??
+            {
+              '1': [storeJson('7', 'A-STORE', 'Main store')],
+            },
+      ),
       employees: employees ?? [employeeJson('20', 'EMP-20', 'Jane Doe')],
-      parts: parts ?? [partJson('3', 'BRG-6204', 'Bearing, 6204')],
-      stores: stores ??
-          {
-            '1': [storeJson('7', 'A-STORE', 'Main store')],
-          },
     );
 
 Future<void> openDetail(WidgetTester tester, FakeWire wire) async {
@@ -173,10 +175,12 @@ void main() {
       orgUnits: {
         null: [orgUnitJson('10', 'Assembly')],
       },
-      workOrders: {
-        '1': [workOrderJson('101', 'WO-101', 'Belt is slipping')],
-      },
-      workOrderCosts: {'101': workOrderCostJson()},
+      maintenance: MaintenanceWire(
+        workOrders: {
+          '1': [workOrderJson('101', 'WO-101', 'Belt is slipping')],
+        },
+        workOrderCosts: {'101': workOrderCostJson()},
+      ),
     );
     await pumpApp(
       tester,

@@ -54,11 +54,13 @@ FakeWire wireWith({
             null: [orgUnitJson('10', 'Assembly')],
             '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
           },
-      assets: assets,
-      assetsStatus: assetsStatus,
-      createAssetStatus: createAssetStatus,
-      patchAssetStatus: patchAssetStatus,
-      patchAssetMessage: patchAssetMessage,
+      maintenance: MaintenanceWire(
+        assets: assets,
+        assetsStatus: assetsStatus,
+        createAssetStatus: createAssetStatus,
+        patchAssetStatus: patchAssetStatus,
+        patchAssetMessage: patchAssetMessage,
+      ),
     );
 
 /// A window a register can be read in.

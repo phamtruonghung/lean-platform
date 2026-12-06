@@ -50,9 +50,11 @@ FakeWire wireWith({
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
       },
-      assets: {'1': []},
-      workOrders: workOrders,
-      workOrdersStatus: workOrdersStatus,
+      maintenance: MaintenanceWire(
+        assets: {'1': []},
+        workOrders: workOrders,
+        workOrdersStatus: workOrdersStatus,
+      ),
     );
 
 /// A fixed window at a given width, with a fixed `devicePixelRatio` — the

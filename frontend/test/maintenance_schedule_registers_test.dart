@@ -48,13 +48,15 @@ final _meters = RegisterSpec(
     orgUnits: {
       null: [orgUnitJson('10', 'Assembly')],
     },
-    assets: {'1': []},
-    meters: {
-      '1': [
-        meterJson('5', 'RUN-HRS', 'Running hours', accumulatedUse: 900, latestReading: 900),
-        meterJson('6', 'CYCLES', 'Cycles', latestReading: 12, accumulatedUse: 1200),
-      ],
-    },
+    maintenance: MaintenanceWire(
+      assets: {'1': []},
+      meters: {
+        '1': [
+          meterJson('5', 'RUN-HRS', 'Running hours', accumulatedUse: 900, latestReading: 900),
+          meterJson('6', 'CYCLES', 'Cycles', latestReading: 12, accumulatedUse: 1200),
+        ],
+      },
+    ),
   ),
   rowKey: MetersScreen.rowKey,
   ids: const ['5', '6'],
@@ -85,13 +87,15 @@ final _jobPlans = RegisterSpec(
     orgUnits: {
       null: [orgUnitJson('10', 'Assembly')],
     },
-    assets: {'1': []},
-    jobPlans: [
-      jobPlanJson('5', 'JP-1', 'Annual service',
-          estimatedHours: 4,
-          tasks: [jobPlanTaskJson('1', 1, 'Grease the bearings')]),
-      jobPlanJson('6', 'JP-2', 'Belt replacement', estimatedHours: 2.5),
-    ],
+    maintenance: MaintenanceWire(
+      assets: {'1': []},
+      jobPlans: [
+        jobPlanJson('5', 'JP-1', 'Annual service',
+            estimatedHours: 4,
+            tasks: [jobPlanTaskJson('1', 1, 'Grease the bearings')]),
+        jobPlanJson('6', 'JP-2', 'Belt replacement', estimatedHours: 2.5),
+      ],
+    ),
   ),
   rowKey: JobPlansScreen.rowKey,
   ids: const ['5', '6'],
@@ -122,13 +126,15 @@ final _pmSchedules = RegisterSpec(
     orgUnits: {
       null: [orgUnitJson('10', 'Assembly')],
     },
-    assets: {'1': []},
-    pmSchedules: {
-      '1': [
-        pmScheduleJson('9', 'PM-1', 'Monthly service', priority: 3, nextDueOn: '2026-11-30'),
-        pmScheduleJson('10', 'PM-2', 'Quarterly service', priority: 5, nextDueOn: '2026-12-30'),
-      ],
-    },
+    maintenance: MaintenanceWire(
+      assets: {'1': []},
+      pmSchedules: {
+        '1': [
+          pmScheduleJson('9', 'PM-1', 'Monthly service', priority: 3, nextDueOn: '2026-11-30'),
+          pmScheduleJson('10', 'PM-2', 'Quarterly service', priority: 5, nextDueOn: '2026-12-30'),
+        ],
+      },
+    ),
   ),
   rowKey: PmSchedulesScreen.rowKey,
   ids: const ['9', '10'],
@@ -163,13 +169,15 @@ final _downtime = RegisterSpec(
     orgUnits: {
       null: [orgUnitJson('10', 'Assembly')],
     },
-    assets: {'1': []},
-    downtime: {
-      '1': [
-        downtimeJson('11', assetCode: 'PRESS-1', assetName: 'Press 1'),
-        downtimeJson('12', assetCode: 'CONV-2', assetName: 'Infeed conveyor'),
-      ],
-    },
+    maintenance: MaintenanceWire(
+      assets: {'1': []},
+      downtime: {
+        '1': [
+          downtimeJson('11', assetCode: 'PRESS-1', assetName: 'Press 1'),
+          downtimeJson('12', assetCode: 'CONV-2', assetName: 'Infeed conveyor'),
+        ],
+      },
+    ),
   ),
   rowKey: DowntimeScreen.rowKey,
   ids: const ['11', '12'],

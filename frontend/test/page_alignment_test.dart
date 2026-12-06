@@ -359,16 +359,25 @@ FakeWire _wire() => FakeWire(
         null: [orgUnitJson('10', 'Assembly')],
         '10': [orgUnitJson('11', 'Line 1', parentId: '10', unitType: 'line')],
       },
-      assets: {
-        '1': [assetJson('1', 'PRESS-1', 'Press 1')],
-      },
-      workOrders: {
-        '1': [workOrderJson('101', 'WO-101', 'Belt is slipping')],
-      },
-      parts: [partJson('1', 'PART-1', 'Bearing')],
-      stores: {
-        '1': [storeJson('1', 'HCM-STORE', 'Main store')],
-      },
+      maintenance: MaintenanceWire(
+        assets: {
+          '1': [assetJson('1', 'PRESS-1', 'Press 1')],
+        },
+        workOrders: {
+          '1': [workOrderJson('101', 'WO-101', 'Belt is slipping')],
+        },
+        parts: [partJson('1', 'PART-1', 'Bearing')],
+        stores: {
+          '1': [storeJson('1', 'HCM-STORE', 'Main store')],
+        },
+        jobPlans: [jobPlanJson('1', 'JP-1', 'Monthly check')],
+        meters: {
+          '1': [meterJson('1', 'M-1', 'Hours')],
+        },
+        triageRequests: {
+          '1': [requestJson('1', 'REQ-1', 'Motor running hot')],
+        },
+      ),
       employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
       jobRoles: [jobRoleJson('20', 'WELD', 'Welder')],
       // The two cost catalogues (issue #252), so each page renders its card
@@ -376,15 +385,8 @@ FakeWire _wire() => FakeWire(
       costRates: [costRateJson('900')],
       productCosts: [productCostJson('950')],
       skills: [skillJson('30', 'WELD', 'Welding')],
-      jobPlans: [jobPlanJson('1', 'JP-1', 'Monthly check')],
-      meters: {
-        '1': [meterJson('1', 'M-1', 'Hours')],
-      },
       accounts: [accountJson('1', 'admin@b.c', role: Roles.admin)],
       queue: [pendingJson('7', 'new@b.c', DateTime.now())],
-      triageRequests: {
-        '1': [requestJson('1', 'REQ-1', 'Motor running hot')],
-      },
       actionsWire: ActionsWire(
         actions: {
           '1': [actionJson('501', 'AC-HCM-2026-00001', 'Guard keeps working loose')],
