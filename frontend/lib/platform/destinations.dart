@@ -14,7 +14,7 @@ library;
 
 import 'package:flutter/material.dart';
 
-import 'router.dart';
+import 'routes.dart';
 
 /// The role strings the API answers with, mirroring the backend's own `ROLES`
 /// (`backend/src/modules/people/authorization.js`).

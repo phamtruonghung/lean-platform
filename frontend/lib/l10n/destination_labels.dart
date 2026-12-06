@@ -18,7 +18,7 @@
 library;
 
 import '../platform/destinations.dart';
-import '../platform/router.dart';
+import '../platform/routes.dart';
 import 'app_localizations.dart';
 
 /// What the sidebar calls [destination], in [l10n]'s language.

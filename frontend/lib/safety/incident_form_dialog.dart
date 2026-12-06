@@ -43,7 +43,7 @@ import '../maintenance/maintenance.dart';
 import '../people/people.dart';
 import '../people_api.dart';
 import '../platform/auth_gateway.dart';
-import '../platform/router.dart';
+import '../platform/routes.dart';
 import '../theme.dart';
 import '../widgets/app_date_time_field.dart';
 import '../widgets/app_dialog.dart';

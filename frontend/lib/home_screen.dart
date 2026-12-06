@@ -59,7 +59,7 @@ import 'home_bloc.dart';
 import 'l10n/app_localizations.dart';
 import 'people/assessment.dart';
 import 'people_api.dart';
-import 'platform/router.dart';
+import 'platform/routes.dart';
 import 'theme.dart';
 import 'widgets/app_page_frame.dart';
 import 'widgets/app_page_header.dart';
