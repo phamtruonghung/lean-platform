@@ -243,7 +243,16 @@ async function canSeeSite({ account, siteId }) {
 // strings, and a caller's membership test compares like with like. DISTINCT
 // because overlapping Grants — a line and a cell beneath it, both granted —
 // would otherwise reach the same unit twice.
+//
+// ADR-0074: the Grant alone is not enough. Injury data is health data, so the
+// reach is empty for an Account that does not hold `SAF_CLASSIFY` — the code
+// that names "record or read an injured person's diagnosis" and that an
+// administrator can take off a role. An administrator holds every code, so the
+// check does not change what ADR-0037 says about administrators.
 async function safetyAuthorityOrgUnitIds({ account, siteId }) {
+  const held = await roles.effectivePermissions(account);
+  if (!held.some((row) => row.code === 'SAF_CLASSIFY')) return [];
+
   const { rows } = await getPool().query(
     `SELECT DISTINCT reached.id::text AS id
        FROM app_user_org_units auo

@@ -97,6 +97,11 @@ is subject to the same restriction as the fields it describes —
 same reader the three fields are absent for — so recording the change does not
 itself become a second door onto it.
 
+## Amended by ADR-0074
+
+The read also requires the permission code `SAF_CLASSIFY`, beside the Grant.
+The injured person's own access is unchanged. See ADR-0074.
+
 ## Consequences
 
 A description or an immediate-action note that names the injured person, or
