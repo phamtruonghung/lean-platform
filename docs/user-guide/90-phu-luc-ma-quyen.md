@@ -8,6 +8,8 @@ Sinh ra từ cơ sở dữ liệu sau khi chạy đủ migration tới `18049000
 
 `Quản trị viên` không đọc bảng này để biết mình làm được gì: máy chủ cho vai trò `ROLE_ADMIN` đi qua mọi mã quyền, nên admin làm được tất cả 89.
 
+`ADM_ACCOUNTS_CHANGE` còn bao trùm hai việc về dữ liệu cá nhân: nhập **Thông báo dữ liệu cá nhân** (`/privacy-notice-settings`) và **Ẩn danh hoá** một Nhân viên đã rời — xem chương [11](11-du-lieu-ca-nhan.md).
+
 ## Nhân sự
 
 | Mã quyền | Việc được làm | Mọi | Operator | Supervisor | Engineer | Manager | Admin |
