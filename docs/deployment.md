@@ -224,12 +224,64 @@ leaf, not the key, and no re-onboarding when the leaf is renewed.
 The API is meant to connect as `platform_api`, which can read and write rows
 but owns nothing and cannot change the schema; migrations run as the owner
 (ADR-0072). Migration `1805700000000_api-login-role` creates the role with no
-password, so a deployment keeps running as before until it opts in:
+password, so a deployment keeps running as before until it opts in.
+
+Who creates the role depends on the migrating role. Where it may create roles (a
+superuser, or CREATEROLE with BYPASSRLS on PostgreSQL 16+: CI and the local
+compose stack), the migration does it. Where it may not (the production
+cluster), the migration raises `NOTICE: platform_api not created: ...`, grants
+nothing, and is recorded as applied. node-pg-migrate does not print server
+notices, so the deploy log shows only that `1805700000000_api-login-role` ran;
+the check query further down is what tells you the owner step is still pending
+(no row). Run this once, as a superuser on the database host,
+for example `pct exec <ctid> -- su postgres -c "psql -d <database>"` with the
+block on stdin. It is safe to run again.
+
+<!-- platform_api-owner-block:start -->
+```sql
+DO $$
+DECLARE
+  owner_role text;
+BEGIN
+  SELECT tableowner INTO owner_role
+  FROM pg_tables
+  WHERE schemaname = 'public' AND tablename = 'pgmigrations';
+  IF owner_role IS NULL THEN
+    RAISE EXCEPTION 'public.pgmigrations not found in %: connect to the Platform database', current_database();
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'platform_api') THEN
+    CREATE ROLE platform_api WITH LOGIN BYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE;
+  ELSE
+    ALTER ROLE platform_api WITH LOGIN BYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE;
+  END IF;
+
+  EXECUTE format('GRANT CONNECT ON DATABASE %I TO platform_api', current_database());
+  GRANT USAGE ON SCHEMA public TO platform_api;
+  GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO platform_api;
+  GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO platform_api;
+  GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO platform_api;
+  EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO platform_api', owner_role);
+  EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO platform_api', owner_role);
+  EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO platform_api', owner_role);
+END;
+$$;
+```
+<!-- platform_api-owner-block:end -->
+
+Then give the role a password, in the same session:
 
 ```sql
--- On the database host, as the owner (the role DATABASE_URL names today).
 ALTER ROLE platform_api WITH PASSWORD '<a new password>';
 ```
+
+To check it worked:
+
+```sql
+select rolname, rolbypassrls, rolsuper from pg_roles where rolname='platform_api';
+```
+
+The row should read `platform_api | t | f`.
 
 Then, in the repository's Actions secrets:
 

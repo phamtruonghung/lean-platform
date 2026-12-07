@@ -30,9 +30,14 @@
  * integration suite as `platform_api` (`.github/workflows/ci.yml`), so a table
  * the API cannot reach fails there first.
  *
- * Creating a role with BYPASSRLS needs a role that holds BYPASSRLS itself
- * (PostgreSQL 16+) or a superuser. The owner that runs migrations on every
- * deployment of this Platform does (see `src/platform/db.js`).
+ * **Who may create it.** Creating a role with BYPASSRLS needs a superuser, or
+ * (PostgreSQL 16+) a role with CREATEROLE that also holds BYPASSRLS. The
+ * migrating role in CI and local compose qualifies; on a production cluster it
+ * often does not. Then this migration raises `NOTICE: platform_api not created`,
+ * grants nothing and is recorded as applied, and an operator creates the role
+ * and its grants once, as a superuser (docs/deployment.md, "The API's database
+ * login"). The role and every grant sit in one DO block so the two outcomes
+ * cannot be mixed.
  */
 
 exports.shorthands = undefined;
@@ -43,29 +48,31 @@ exports.up = (pgm) => {
   pgm.sql(`
     DO $$
     BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_roles
+        WHERE rolname = current_user AND (rolsuper OR (rolcreaterole AND rolbypassrls))
+      ) THEN
+        RAISE NOTICE 'platform_api not created: % lacks CREATEROLE; see docs/deployment.md', current_user;
+        RETURN;
+      END IF;
+
       IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'platform_api') THEN
         CREATE ROLE platform_api WITH LOGIN BYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE;
       ELSE
         ALTER ROLE platform_api WITH LOGIN BYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE;
       END IF;
-    END;
-    $$;
-  `);
 
-  pgm.sql(`
-    DO $$
-    BEGIN
       EXECUTE format('GRANT CONNECT ON DATABASE %I TO platform_api', current_database());
+      GRANT USAGE ON SCHEMA public TO platform_api;
+      GRANT ${DML} ON ALL TABLES IN SCHEMA public TO platform_api;
+      GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO platform_api;
+      GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO platform_api;
+      ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ${DML} ON TABLES TO platform_api;
+      ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO platform_api;
+      ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO platform_api;
     END;
     $$;
   `);
-  pgm.sql('GRANT USAGE ON SCHEMA public TO platform_api');
-  pgm.sql(`GRANT ${DML} ON ALL TABLES IN SCHEMA public TO platform_api`);
-  pgm.sql('GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO platform_api');
-  pgm.sql('GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO platform_api');
-  pgm.sql(`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ${DML} ON TABLES TO platform_api`);
-  pgm.sql('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO platform_api');
-  pgm.sql('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO platform_api');
 };
 
 exports.down = (pgm) => {

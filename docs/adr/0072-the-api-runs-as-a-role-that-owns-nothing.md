@@ -43,3 +43,7 @@ one. What this one removes is ownership and superuser, which no request needs.
   the repository secret `MIGRATION_DATABASE_URL` to the current (owner)
   `DATABASE_URL`, then set `DATABASE_URL` to the `platform_api` login. Rolling
   back is setting `DATABASE_URL` back.
+- The migration creates `platform_api` only where the migrating role may create
+  roles (a superuser, or CREATEROLE with BYPASSRLS); elsewhere it logs a notice
+  and an operator creates the role with the block in `docs/deployment.md`
+  (2026-12-06).
