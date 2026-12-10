@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-10
+- **Issue:** #703
 
 ## Context
 
