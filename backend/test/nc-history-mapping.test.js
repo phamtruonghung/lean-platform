@@ -189,3 +189,78 @@ test('selectRows drops OK rows and orders by date then nc_id', () => {
   ]);
   assert.deepStrictEqual(picked.map((r) => r.nc_id), ['c', 'a', 'b']);
 });
+
+// ---------------------------------------------------------------------------
+// Incremental QLNC numbering
+// ---------------------------------------------------------------------------
+
+const incRows = () => [
+  row({ defect: 'Sensor phát hiện mở bao' }),
+  row({ defect: 'Không dọn quang' }),
+  row({ defect: 'Áp suất' }),
+  row({ defect: 'Appearance' })
+];
+
+test('resolveDefects: without opts the QLNC numbering is unchanged', () => {
+  const { byKey, qlnc } = m.resolveDefects(incRows(), CURATED);
+  assert.deepStrictEqual(qlnc.map((q) => q.code), ['QLNC-001', 'QLNC-002', 'QLNC-003', 'QLNC-004']);
+  assert.deepStrictEqual(qlnc.map((q) => q.key), ['ap suat', 'appearance', 'khong don quang', 'sensor phat hien mo bao']);
+  assert.strictEqual(byKey.get('appearance').kind, 'qlnc');
+  const partial = m.resolveDefects(incRows(), CURATED, {});
+  assert.deepStrictEqual(partial.qlnc.map((q) => q.code), qlnc.map((q) => q.code));
+});
+
+test('resolveDefects: a name already in the app reuses its code and is not created', () => {
+  const existing = new Map([['khong don quang', 'QLNC-005']]);
+  const { byKey, qlnc } = m.resolveDefects(incRows(), CURATED, { existing, nextQlnc: 72 });
+  assert.deepStrictEqual(byKey.get('khong don quang'), { kind: 'existing', code: 'QLNC-005' });
+  assert.ok(!qlnc.some((q) => q.key === 'khong don quang'));
+  assert.strictEqual(qlnc.length, 3);
+});
+
+test('resolveDefects: new names continue after the highest existing code', () => {
+  const rows = [row({ defect: 'Không dọn quang' }), row({ defect: 'Sensor phát hiện mở bao' })];
+  const { byKey, qlnc } = m.resolveDefects(rows, CURATED, { existing: new Map([['appearance', 'QLNC-071']]), nextQlnc: 72 });
+  assert.deepStrictEqual(qlnc.map((q) => q.code), ['QLNC-072', 'QLNC-073']);
+  assert.strictEqual(byKey.get('khong don quang').code, 'QLNC-072');
+  assert.strictEqual(byKey.get('sensor phat hien mo bao').code, 'QLNC-073');
+});
+
+test('resolveDefects: incremental allocation is deterministic and in sorted-key order', () => {
+  const opts = { existing: new Map([['appearance', 'QLNC-010']]), nextQlnc: 11 };
+  const a = m.resolveDefects(incRows(), CURATED, opts);
+  const b = m.resolveDefects(incRows(), CURATED, opts);
+  const c = m.resolveDefects([...incRows()].reverse(), CURATED, opts);
+  const codes = (r) => r.qlnc.map((q) => `${q.key}=${q.code}`);
+  assert.deepStrictEqual(codes(a), ['ap suat=QLNC-011', 'khong don quang=QLNC-012', 'sensor phat hien mo bao=QLNC-013']);
+  assert.deepStrictEqual(codes(b), codes(a));
+  assert.deepStrictEqual(codes(c), codes(a));
+});
+
+test('existingQlncIndex: max + 1, lowest code per name, diacritics-insensitive, junk suffix ignored', () => {
+  const idx = m.existingQlncIndex([
+    { code: 'QLNC-009', name: 'Áp suất' },
+    { code: 'QLNC-003', name: 'ap suat' },
+    { code: 'QLNC-071', name: 'Appearance' },
+    { code: 'QLNC-999X', name: 'Không dọn quang' },
+    { code: 'Q26001', name: 'Hole' }
+  ]);
+  assert.strictEqual(idx.nextQlnc, 72);
+  assert.strictEqual(idx.existing.get('ap suat'), 'QLNC-003');
+  assert.strictEqual(idx.existing.get('appearance'), 'QLNC-071');
+  assert.ok(!idx.existing.has('khong don quang'));
+  assert.strictEqual(idx.names.get('QLNC-009'), 'Áp suất');
+  assert.strictEqual(m.existingQlncIndex([]).nextQlnc, 1);
+  const rev = m.existingQlncIndex([{ code: 'QLNC-003', name: 'ap suat' }, { code: 'QLNC-009', name: 'Áp suất' }]);
+  assert.strictEqual(rev.existing.get('ap suat'), 'QLNC-003');
+});
+
+test('qlncCollisions: only a different name on a taken code collides', () => {
+  const db = [{ code: 'QLNC-001', name: 'Áp suất' }, { code: 'QLNC-002', name: 'Appearance' }];
+  const out = m.qlncCollisions([
+    { code: 'QLNC-001', name: 'AP SUAT' },
+    { code: 'QLNC-002', name: 'Không dọn quang' },
+    { code: 'QLNC-003', name: 'Sensor phát hiện mở bao' }
+  ], db);
+  assert.deepStrictEqual(out, [{ code: 'QLNC-002', name: 'Không dọn quang', dbName: 'Appearance' }]);
+});

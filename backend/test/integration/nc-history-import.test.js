@@ -200,3 +200,24 @@ test('the migration refuses to build its index over duplicate references', async
   await scratch.query(sqls[0]);
   await scratch.query(sqls[1]);
 });
+
+test('an incremental run reuses an existing QLNC code and numbers new strings after it', async () => {
+  await scratch.query(`INSERT INTO defect_codes (code, name, defect_category, default_severity) VALUES ('QLNC-007', 'Known odd defect', 'product', 'minor')`);
+  const { rows: before } = await scratch.query(`SELECT code, name FROM defect_codes ORDER BY code`);
+  const ncCsv = writeCsv('incr.csv', `${NC_HEADER}\n` + [
+    '2-A,f2.xlsx,2,L1,2025-11-03,BAG5,B-5,5,NG,known odd defect,x,Appearance,OB,,50,2,,,SC,OQC,pcs,',
+    '2-B,f2.xlsx,3,L2,2025-11-03,BAG6,B-6,5,NG,Brand new odd defect,y,Appearance,OB,,50,2,,,SC,OQC,pcs,'
+  ].join('\n') + '\n');
+  const lines = [];
+  await importer.runImport({ ...args(), ncCsv, log: (l) => lines.push(l), write: false });
+  assert.ok(lines.includes('QLNC codes reused from the app: 1'));
+  await importer.runImport({ ...args(), ncCsv, write: true });
+  const { rows } = await scratch.query(
+    `SELECT q.external_ref, d.code FROM quality_issues q JOIN defect_codes d ON d.id = q.defect_code_id WHERE q.external_ref IN ('2-A', '2-B') ORDER BY q.external_ref`
+  );
+  assert.deepStrictEqual(rows.map((r) => r.code), ['QLNC-007', 'QLNC-008']);
+  const { rows: after } = await scratch.query(`SELECT code, name FROM defect_codes ORDER BY code`);
+  const added = after.filter((a) => !before.some((b) => b.code === a.code));
+  assert.deepStrictEqual(added, [{ code: 'QLNC-008', name: 'Brand new odd defect' }]);
+  for (const b of before) assert.deepStrictEqual(after.find((a) => a.code === b.code), b);
+});

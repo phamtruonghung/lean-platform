@@ -45,7 +45,12 @@ Connected to the `mtu` database (`mtu.quality.nc_issue` and
 
 Free-text fields contain line breaks inside quoted values; the importer's
 parser handles that. Expect 441 `nc_issue` rows (426 NG, 15 OK, so 426 are
-imported) and 48 `nc_defect_code` rows.
+imported) and one `nc_defect_code` row per curated code (48 at the first load; the count comes from the defect CSV).
+
+QLNC numbering is incremental: a defect string already stored as a `QLNC-nnn`
+code in the app reuses that code, new strings are numbered after the app's
+highest QLNC number, and the run fails (before and inside the transaction) if a
+new code's number is already taken under a different name.
 
 ## 2. Migrate first
 

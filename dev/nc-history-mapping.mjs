@@ -149,11 +149,20 @@ export function aliasIndex(curatedCodes) {
 /*
  * Every distinct source defect string -> { kind, code }. kind is
  * 'curated' (equal to a curated defect_en/vi after normalisation), 'alias',
- * or 'qlnc' (own code, numbered by sorted normalised string, 3 digits).
+ * 'qlnc' (own code, numbered by sorted normalised string, 3 digits) or
+ * 'existing' (already a QLNC code in the app, see opts).
  * The variants of one normalised string share one code; the first spelling
  * (sorted) is its name.
+ *
+ * Incremental import: opts = { existing, nextQlnc }. existing is
+ * Map(normalised name -> code) of the QLNC codes already in defect_codes; such
+ * a string reuses its code (kind 'existing') and is not in the returned qlnc
+ * list (the codes to create). Other strings are numbered from nextQlnc
+ * (default 1) in sorted-key order. Without opts the numbering is QLNC-001...
  */
-export function resolveDefects(rows, curated) {
+export function resolveDefects(rows, curated, opts = {}) {
+  const existing = opts?.existing instanceof Map ? opts.existing : new Map();
+  let next = Number.isInteger(opts?.nextQlnc) && opts.nextQlnc >= 1 ? opts.nextQlnc : 1;
   const direct = buildCuratedIndex(curated);
   const aliases = aliasIndex(curated.map((c) => c.car));
   const byKey = new Map(); // normalised -> { kind, code, spellings:Set }
@@ -170,13 +179,49 @@ export function resolveDefects(rows, curated) {
     }
   }
   const qlnc = [];
-  [...pending.keys()].sort().forEach((key, i) => {
-    const code = `QLNC-${String(i + 1).padStart(3, '0')}`;
+  for (const key of [...pending.keys()].sort()) {
+    if (existing.has(key)) {
+      byKey.set(key, { kind: 'existing', code: existing.get(key) });
+      continue;
+    }
+    const code = `QLNC-${String(next++).padStart(3, '0')}`;
     const spellings = [...pending.get(key)].sort();
     byKey.set(key, { kind: 'qlnc', code });
     qlnc.push({ code, key, name: oneLine(spellings[0]), spellings });
-  });
+  }
   return { byKey, qlnc };
+}
+
+/*
+ * The QLNC codes already in defect_codes, as resolveDefects' opts need them.
+ * rows: [{ code, name }]. Two codes with one normalised name -> the lowest code
+ * wins, whatever the input order. nextQlnc = highest numeric suffix + 1 (codes
+ * whose suffix is not all digits are ignored). names: Map(code -> name).
+ */
+export function existingQlncIndex(rows) {
+  const existing = new Map();
+  const names = new Map();
+  let max = 0;
+  for (const r of rows) {
+    const code = String(r.code ?? '').trim();
+    const m = /^QLNC-(\d+)$/.exec(code);
+    if (!m) continue;
+    names.set(code, r.name);
+    max = Math.max(max, Number(m[1]));
+    const key = normalise(oneLine(r.name));
+    if (!key) continue;
+    const have = existing.get(key);
+    if (have === undefined || Number(m[1]) < Number(/\d+$/.exec(have)[0])) existing.set(key, code);
+  }
+  return { existing, nextQlnc: max + 1, names };
+}
+
+// New codes whose number is already taken in the database by a different name.
+export function qlncCollisions(newCodes, dbRows) {
+  const db = new Map(dbRows.map((r) => [r.code, r.name]));
+  return newCodes
+    .filter((c) => db.has(c.code) && normalise(oneLine(db.get(c.code))) !== normalise(oneLine(c.name)))
+    .map((c) => ({ ...c, dbName: db.get(c.code) }));
 }
 
 // ---------------------------------------------------------------------------
