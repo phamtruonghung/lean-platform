@@ -15718,6 +15718,36 @@ abstract class AppLocalizations {
   /// **'Already scanned'**
   String get cameraSessionAlreadyScanned;
 
+  /// Label of the choice between the phone's camera and a hardware scanner for the Output scan session.
+  ///
+  /// In en, this message translates to:
+  /// **'Reader'**
+  String get outputReaderLabel;
+
+  /// The reader choice that scans the tems with the phone's camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get outputReaderCamera;
+
+  /// The reader choice that scans the tems with a USB or Bluetooth barcode scanner (a keyboard wedge).
+  ///
+  /// In en, this message translates to:
+  /// **'Scanner'**
+  String get outputReaderScanner;
+
+  /// Scanner scan session: the label of the field the reader types into.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the tem with the reader — both codes, one after the other.'**
+  String get scannerSessionHint;
+
+  /// Scanner scan session: shown when the field the reader types into lost focus; tapping it gives focus back.
+  ///
+  /// In en, this message translates to:
+  /// **'The reader is not connected to this screen — tap here to scan again.'**
+  String get scannerSessionFocusLost;
+
   /// The action on a live carton card: opens the confirmation to cancel a carton scanned by mistake.
   ///
   /// In en, this message translates to:

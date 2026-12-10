@@ -78,9 +78,10 @@ import '../theme.dart';
 import 'app_dialog.dart';
 import 'app_scan_field.dart';
 import 'notice_text.dart';
+import 'scanner_tem_session.dart';
 import 'tem_session.dart';
 
-export 'tem_session.dart' show TemSessionStep, TemSessionSubmit;
+export 'tem_session.dart' show TemReader, TemSessionStep, TemSessionSubmit;
 
 /// Reads a code off a camera, or returns `null` when the person closed the
 /// dialog without one.
@@ -152,11 +153,14 @@ class AppCameraScan {
 
   /// Opens a full-screen scan session and completes when it closes — because the
   /// host said the carton is complete, or because the person pressed `Hủy quét`.
-  /// [submit] is awaited once per whole tem; see [TemSessionSubmit].
+  /// [submit] is awaited once per whole tem; see [TemSessionSubmit]. [reader]
+  /// picks the device: the phone's camera (the default) or a keyboard-wedge
+  /// scanner, whose dialog has no camera and needs no permission.
   static Future<void> readSession(
     BuildContext context, {
     required bool startsWithCarton,
     required TemSessionSubmit submit,
+    TemReader reader = TemReader.camera,
   }) {
     // Opened inside the tap, before the dialog: see [readPairWithCamera].
     final feedback = (feedbackFactory ?? openTemFeedback)();
@@ -165,12 +169,19 @@ class AppCameraScan {
       // Closing is the dialog's own `Hủy quét`: a tap outside, or a stray back
       // gesture mid-scan, must not be one more way to lose the camera.
       barrierDismissible: false,
-      builder: (_) => CameraTemSessionDialog(
-        frames: sessionFrames,
-        startsWithCarton: startsWithCarton,
-        submit: submit,
-        feedback: feedback,
-      ),
+      builder: (_) => switch (reader) {
+        TemReader.camera => CameraTemSessionDialog(
+            frames: sessionFrames,
+            startsWithCarton: startsWithCarton,
+            submit: submit,
+            feedback: feedback,
+          ),
+        TemReader.scanner => ScannerTemSessionDialog(
+            startsWithCarton: startsWithCarton,
+            submit: submit,
+            feedback: feedback,
+          ),
+      },
     );
   }
 }

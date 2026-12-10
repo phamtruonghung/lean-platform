@@ -64,6 +64,8 @@ class AppScanField extends StatelessWidget {
     this.onChanged,
     this.onScanned,
     this.advanceFocusOnScan = false,
+    this.showCameraButton = true,
+    this.focusNode,
   });
 
   /// Builds the field. [key] is the `TextField`'s own key — see this class's
@@ -79,6 +81,8 @@ class AppScanField extends StatelessWidget {
     ValueChanged<String>? onChanged,
     ValueChanged<String>? onScanned,
     bool advanceFocusOnScan = false,
+    bool showCameraButton = true,
+    FocusNode? focusNode,
   }) {
     return AppScanField._(
       fieldKey: key,
@@ -91,6 +95,8 @@ class AppScanField extends StatelessWidget {
       onChanged: onChanged,
       onScanned: onScanned,
       advanceFocusOnScan: advanceFocusOnScan,
+      showCameraButton: showCameraButton,
+      focusNode: focusNode,
     );
   }
 
@@ -120,6 +126,16 @@ class AppScanField extends StatelessWidget {
   final ValueChanged<String>? onScanned;
 
   final bool advanceFocusOnScan;
+
+  /// Whether the field offers the phone's camera beside the text. False for a
+  /// surface that is the hardware reader's own (the scanner scan session), where
+  /// a camera button would be a second reader on a reader's screen.
+  final bool showCameraButton;
+
+  /// The `TextField`'s focus node, for a caller that has to put focus back
+  /// itself. `null` leaves the field to manage its own, as every other caller
+  /// does.
+  final FocusNode? focusNode;
 
   /// What a reader adds around a code, removed before the code is used.
   ///
@@ -232,6 +248,7 @@ class AppScanField extends StatelessWidget {
         controller: controller,
         enabled: enabled,
         autofocus: autofocus,
+        focusNode: focusNode,
         onChanged: onChanged,
         onSubmitted: enabled ? (_) => _commit(context) : null,
         textInputAction: TextInputAction.done,
@@ -242,7 +259,7 @@ class AppScanField extends StatelessWidget {
           border: const OutlineInputBorder(),
           // The second reader, beside the first: a phone's camera. A field that
           // is not taking input has no business offering one.
-          suffixIcon: enabled ? AppCameraScanButton(name: _scanName, onScanned: _takeScanned) : null,
+          suffixIcon: enabled && showCameraButton ? AppCameraScanButton(name: _scanName, onScanned: _takeScanned) : null,
         ),
       ),
     );
