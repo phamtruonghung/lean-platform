@@ -169,6 +169,8 @@ giống nhau. Nếu cả hai mã cùng đọc được trong một lần thì nh
 **"Hết thời gian giữ mã bao — quét lại nhãn này từ đầu."** (nếu đang giữ mã nhỏ), và nhãn quay về Bước 1/2. Việc này để
 mã của bao này không bao giờ ghép nhầm với mã của bao khác. Cứ quét lại nhãn từ đầu.
 
+**Quét bằng máy quét thay vì camera.** Phía trên hai nút quét có ô **Đầu đọc** với hai lựa chọn: **Camera** (mặc định) và **Máy quét**. Chọn **Máy quét** nếu bạn có máy quét mã vạch cầm tay (USB hoặc Bluetooth): bấm quét như thường, màn hình hiện một ô nhập mã thay cho khung camera, và mỗi lần bóp cò máy đọc một mã — vẫn quét từng mã một, mã hàng rồi mã bao, trong 45 giây như trên; bộ đếm, thông báo từ chối và nút **Hủy quét** không đổi. Lựa chọn được **nhớ theo từng thiết bị**, lần sau không phải chọn lại. Việc ghép máy quét Bluetooth do điện thoại hay máy tính làm, trong phần cài đặt Bluetooth/USB của chính thiết bị — Nền tảng không ghép giúp. Điện thoại dùng máy quét Bluetooth cũng làm y như vậy. Máy quét phải ở chế độ **bàn phím (HID)**; máy chỉ có chế độ cổng COM thì đổi sang HID bằng mã cài đặt của máy. Nếu ô nhập mã mất con trỏ, màn hình báo rõ — chạm vào khung để quét tiếp. Dùng máy quét thì không cần camera hay quyền camera, và không có gợi ý hắt đèn.
+
 **Nhãn bóng bị hắt đèn.** Nhãn dán trên bao bóng dễ phản chiếu ánh đèn. Nếu khoảng 8 giây chưa đọc
 thêm được mã nào, màn hình gợi ý: **nghiêng máy 30–45° hoặc đổi hướng đèn**. Nếu điện thoại có đèn
 pin, nút **Bật đèn** ở góc dưới bên phải khung camera (bấm lại là **Tắt đèn**). Điện thoại không có đèn
