@@ -44,10 +44,16 @@
  * own, the `fill_shift_instance` trigger derives the shift instance.
  *
  * Product: one per family (FAM-SC, FAM-VSC, FAM-MONO, FAM-DURA), upserted.
- * Defect code: the 48 curated Q26xxx codes are upserted; a Q26xxx in the row's
+ * Defect code: the curated Q26xxx codes (as many as the defect CSV has) are
+ * upserted; a Q26xxx in the row's
  * `car` wins; otherwise the defect string is normalised and matched to a curated
- * code, then the static ALIASES table, then it becomes its own QLNC-nnn code
- * (numbered by sorted normalised string). A source string that is not the code's
+ * code, then the static ALIASES table, then a QLNC-nnn code already in the app
+ * with that normalised name (reused), else it becomes its own new QLNC-nnn code,
+ * numbered by sorted normalised string after the app's highest QLNC number (so
+ * an incremental run never reuses a taken number); a QLNC code is created only
+ * when some row points at it, so strings on rows whose `car` is curated create none. A new code whose number is
+ * already in defect_codes under a different name fails the run, before and again
+ * inside the transaction. A source string that is not the code's
  * own name is kept in the description ("lỗi gốc: ..."), so no defect text is lost.
  * Org unit: the machine's asset, else the area, else the family (all by code).
  * The description also carries bag code, machine (when not an asset), leader
@@ -69,7 +75,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import {
-  parseCsvObjects, selectRows, resolveDefects, buildCodeTexts, buildFamilyTags, ambiguities, curatedCodeRow, mapRow, normalise, oneLine,
+  parseCsvObjects, selectRows, resolveDefects, existingQlncIndex, qlncCollisions, buildCodeTexts, buildFamilyTags, ambiguities, curatedCodeRow, mapRow, normalise, oneLine,
   ALIASES, FAMILY_PRODUCT, FAMILY_NAME
 } from './nc-history-mapping.mjs';
 
@@ -158,8 +164,15 @@ export async function runImport({ ncCsv, defectCsv, accountId, write = false, ba
   const employeesByName = new Map();
   for (const e of empRows) employeesByName.set(e.display_name, [...(employeesByName.get(e.display_name) ?? []), e.id]);
 
-  const { byKey, qlnc } = resolveDefects(rows, curated);
-  const ctx = { defects: byKey, curatedCodes, codeTexts: buildCodeTexts(curated, qlnc), familyTags: buildFamilyTags(curated), assets, employeesByName };
+  // QLNC codes already in the app are reused by name; new ones are numbered after its highest.
+  const { rows: qlncRows } = await pool.query("SELECT code, name FROM defect_codes WHERE code LIKE 'QLNC-%'");
+  const { existing, nextQlnc, names: existingNames } = existingQlncIndex(qlncRows);
+  // Rows with a curated code in `car` never resolve by defect string (mapRow), so they must not create QLNC codes.
+  const byString = rows.filter((r) => !curatedCodes.has(String(r.car ?? '').trim()));
+  const { byKey, qlnc } = resolveDefects(byString, curated, { existing, nextQlnc });
+  const codeTexts = buildCodeTexts(curated, qlnc);
+  for (const [code, name] of existingNames) codeTexts.set(code, new Set([name]));
+  const ctx = { defects: byKey, curatedCodes, codeTexts, familyTags: buildFamilyTags(curated), assets, employeesByName };
 
   const mapped = rows.map((r) => ({ row: r, ...mapRow(r, ctx) }));
   const failures = mapped.filter((m) => !m.ok);
@@ -226,6 +239,17 @@ export async function runImport({ ncCsv, defectCsv, accountId, write = false, ba
   for (const [text, code, why] of ALIASES) log(`  "${text}" -> ${code}  (${why})`);
   log(`\nQLNC codes (${qlnc.length})`);
   for (const q of qlnc) log(`  ${q.code}  ${q.spellings.map((s) => JSON.stringify(s)).join(' | ')}`);
+  log(`QLNC codes reused from the app: ${new Set([...byKey.values()].filter((d) => d.kind === 'existing').map((d) => d.code)).size}`);
+
+  // Defence in depth: a code to create must not already name something else.
+  const collisionMessage = (hits) => `QLNC code(s) already taken in defect_codes under a different name; nothing written: ${hits.map((h) => `${h.code} is "${h.dbName}" in the database, intended "${h.name}"`).join('; ')}`;
+  const checkCollisions = async (queryable) => {
+    const { rows: dbRows } = await queryable.query('SELECT code, name FROM defect_codes WHERE code = ANY($1)', [qlnc.map((q) => q.code)]);
+    const hits = qlncCollisions(qlnc, dbRows);
+    if (hits.length > 0) fail(collisionMessage(hits));
+  };
+  await checkCollisions(pool);
+
   log(`\nOpen/contained before ${openBefore}`);
 
   if (failures.length > 0) fail(`${failures.length} row(s) cannot be mapped; nothing written.`);
@@ -245,6 +269,7 @@ export async function runImport({ ncCsv, defectCsv, accountId, write = false, ba
       );
       products += r.rowCount;
     }
+    await checkCollisions(client);
     let codes = 0;
     const catalogue = [...curated.map(curatedCodeRow), ...qlnc.map((q) => ({ code: q.code, name: q.name }))];
     for (const c of catalogue) {
@@ -256,7 +281,7 @@ export async function runImport({ ncCsv, defectCsv, accountId, write = false, ba
     }
     const { rows: pr } = await client.query('SELECT code, id::text AS id FROM products WHERE code = ANY($1)', [Object.values(FAMILY_PRODUCT)]);
     const productId = new Map(pr.map((r) => [r.code, r.id]));
-    const { rows: dr } = await client.query('SELECT code, id::text AS id, default_severity FROM defect_codes WHERE code = ANY($1)', [catalogue.map((c) => c.code)]);
+    const { rows: dr } = await client.query('SELECT code, id::text AS id, default_severity FROM defect_codes WHERE code = ANY($1)', [[...catalogue.map((c) => c.code), ...existingNames.keys()]]);
     const defectId = new Map(dr.map((r) => [r.code, r]));
     const { rows: ar } = await client.query('SELECT upper(btrim(code)) AS k, id::text AS id FROM assets');
     const assetId = new Map(ar.map((r) => [r.k, r.id]));
