@@ -9384,6 +9384,23 @@ class AppLocalizationsVi extends AppLocalizations {
   String get cameraSessionAlreadyScanned => 'Đã quét';
 
   @override
+  String get outputReaderLabel => 'Đầu đọc';
+
+  @override
+  String get outputReaderCamera => 'Camera';
+
+  @override
+  String get outputReaderScanner => 'Máy quét';
+
+  @override
+  String get scannerSessionHint =>
+      'Quét tem bằng máy quét — lần lượt cả hai mã.';
+
+  @override
+  String get scannerSessionFocusLost =>
+      'Máy quét chưa nối với màn hình — chạm vào đây để quét tiếp.';
+
+  @override
   String get outputCartonCancel => 'Hủy thùng';
 
   @override

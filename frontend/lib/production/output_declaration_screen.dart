@@ -62,6 +62,7 @@ import '../widgets/status_chip.dart';
 import 'handover_format.dart';
 import 'output_declaration.dart';
 import 'output_declaration_bloc.dart';
+import 'output_reader_cubit.dart';
 
 class OutputDeclarationScreen extends StatefulWidget {
   const OutputDeclarationScreen({super.key});
@@ -84,6 +85,9 @@ class OutputDeclarationScreen extends StatefulWidget {
   static const ValueKey<String> tabByPersonKey = ValueKey<String>('output-declaration-tab-by-person');
   static const ValueKey<String> shiftPickerKey = ValueKey<String>('output-declaration-shift-picker');
   static const ValueKey<String> bagTypeKey = ValueKey<String>('output-declaration-bag-type');
+
+  /// The reader selector above the scan doors: camera or hardware scanner.
+  static const ValueKey<String> readerSelectorKey = ValueKey<String>('output-reader-selector');
   static const ValueKey<String> changePersonKey = ValueKey<String>('output-declaration-change-person');
   static const ValueKey<String> viewSomeoneElseKey = ValueKey<String>('output-declaration-view-someone-else');
   static const ValueKey<String> showingDayOfKey = ValueKey<String>('output-declaration-showing-day-of');
@@ -586,7 +590,10 @@ class _ShiftLine extends StatelessWidget {
 /// oldest open carton of the tem's mã and lô. Full width, one under the other —
 /// never two equal buttons in a row for a thumb to choose between.
 ///
-/// Above them sits the bag type (issue #663): what the carton opened next is
+/// At the very top sits the reader (camera or hardware scanner), remembered per
+/// browser by [OutputReaderCubit]; both doors open the session on it.
+///
+/// Below it sits the bag type (issue #663): what the carton opened next is
 /// filled with. It is the operator's choice, never read off a tem, and it rides
 /// on the next carton the session opens.
 class _ScanButtons extends StatefulWidget {
@@ -602,6 +609,13 @@ class _ScanButtons extends StatefulWidget {
 
 class _ScanButtonsState extends State<_ScanButtons> {
   String _bagType = bagTypeStandard;
+  final OutputReaderCubit _reader = OutputReaderCubit();
+
+  @override
+  void dispose() {
+    _reader.close();
+    super.dispose();
+  }
 
   OutputDeclarationLoaded get state => widget.state;
 
@@ -614,6 +628,31 @@ class _ScanButtonsState extends State<_ScanButtons> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        BlocBuilder<OutputReaderCubit, TemReader>(
+          bloc: _reader,
+          builder: (context, reader) => KeyedSubtree(
+            // Rebuilt fresh when the remembered choice lands after the first frame.
+            key: ValueKey<TemReader>(reader),
+            child: DropdownButtonFormField<TemReader>(
+              key: OutputDeclarationScreen.readerSelectorKey,
+              initialValue: reader,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: l10n.outputReaderLabel,
+                border: const OutlineInputBorder(),
+                isDense: true,
+              ),
+              items: [
+                DropdownMenuItem<TemReader>(value: TemReader.camera, child: Text(l10n.outputReaderCamera)),
+                DropdownMenuItem<TemReader>(value: TemReader.scanner, child: Text(l10n.outputReaderScanner)),
+              ],
+              onChanged: (choice) {
+                if (choice != null) _reader.choose(choice);
+              },
+            ),
+          ),
+        ),
+        const SizedBox(height: Spacing.sm),
         DropdownButtonFormField<String>(
           key: OutputDeclarationScreen.bagTypeKey,
           initialValue: _bagType,
@@ -659,6 +698,7 @@ class _ScanButtonsState extends State<_ScanButtons> {
     return AppCameraScan.readSession(
       context,
       startsWithCarton: startsWithCarton,
+      reader: _reader.state,
       submit: (codes, {required carton, cartonId}) async {
         final quantity = _printedQuantity(codes);
         // The carton door's pre-check: a tem of a bag's size or less is a bag,

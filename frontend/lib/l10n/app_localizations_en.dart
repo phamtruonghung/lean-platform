@@ -9426,6 +9426,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cameraSessionAlreadyScanned => 'Already scanned';
 
   @override
+  String get outputReaderLabel => 'Reader';
+
+  @override
+  String get outputReaderCamera => 'Camera';
+
+  @override
+  String get outputReaderScanner => 'Scanner';
+
+  @override
+  String get scannerSessionHint =>
+      'Scan the tem with the reader — both codes, one after the other.';
+
+  @override
+  String get scannerSessionFocusLost =>
+      'The reader is not connected to this screen — tap here to scan again.';
+
+  @override
   String get outputCartonCancel => 'Cancel carton';
 
   @override
