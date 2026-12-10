@@ -206,7 +206,9 @@ test('an incremental run reuses an existing QLNC code and numbers new strings af
   const { rows: before } = await scratch.query(`SELECT code, name FROM defect_codes ORDER BY code`);
   const ncCsv = writeCsv('incr.csv', `${NC_HEADER}\n` + [
     '2-A,f2.xlsx,2,L1,2025-11-03,BAG5,B-5,5,NG,known odd defect,x,Appearance,OB,,50,2,,,SC,OQC,pcs,',
-    '2-B,f2.xlsx,3,L2,2025-11-03,BAG6,B-6,5,NG,Brand new odd defect,y,Appearance,OB,,50,2,,,SC,OQC,pcs,'
+    '2-B,f2.xlsx,3,L2,2025-11-03,BAG6,B-6,5,NG,Brand new odd defect,y,Appearance,OB,,50,2,,,SC,OQC,pcs,',
+    // curated car: its odd string sorts before the others but must not create or number a QLNC code
+    '2-C,f2.xlsx,4,L3,2025-11-03,BAG7,B-7,5,NG,Aaa only on curated rows,z,Appearance,Q26002,,50,2,,,SC,OQC,pcs,'
   ].join('\n') + '\n');
   const lines = [];
   await importer.runImport({ ...args(), ncCsv, log: (l) => lines.push(l), write: false });
@@ -219,5 +221,10 @@ test('an incremental run reuses an existing QLNC code and numbers new strings af
   const { rows: after } = await scratch.query(`SELECT code, name FROM defect_codes ORDER BY code`);
   const added = after.filter((a) => !before.some((b) => b.code === a.code));
   assert.deepStrictEqual(added, [{ code: 'QLNC-008', name: 'Brand new odd defect' }]);
+  assert.ok(!after.some((a) => a.name === 'Aaa only on curated rows'));
+  const { rows: [c] } = await scratch.query(
+    `SELECT d.code FROM quality_issues q JOIN defect_codes d ON d.id = q.defect_code_id WHERE q.external_ref = '2-C'`
+  );
+  assert.strictEqual(c.code, 'Q26002');
   for (const b of before) assert.deepStrictEqual(after.find((a) => a.code === b.code), b);
 });

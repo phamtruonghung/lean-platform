@@ -50,7 +50,9 @@ imported) and one `nc_defect_code` row per curated code (48 at the first load; t
 QLNC numbering is incremental: a defect string already stored as a `QLNC-nnn`
 code in the app reuses that code, new strings are numbered after the app's
 highest QLNC number, and the run fails (before and inside the transaction) if a
-new code's number is already taken under a different name.
+new code's number is already taken under a different name. A QLNC code is created
+only when some row points at it: defect strings on rows whose `car` is a curated
+code create none.
 
 ## 2. Migrate first
 

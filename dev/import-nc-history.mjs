@@ -50,7 +50,8 @@
  * code, then the static ALIASES table, then a QLNC-nnn code already in the app
  * with that normalised name (reused), else it becomes its own new QLNC-nnn code,
  * numbered by sorted normalised string after the app's highest QLNC number (so
- * an incremental run never reuses a taken number). A new code whose number is
+ * an incremental run never reuses a taken number); a QLNC code is created only
+ * when some row points at it, so strings on rows whose `car` is curated create none. A new code whose number is
  * already in defect_codes under a different name fails the run, before and again
  * inside the transaction. A source string that is not the code's
  * own name is kept in the description ("lỗi gốc: ..."), so no defect text is lost.
@@ -166,7 +167,9 @@ export async function runImport({ ncCsv, defectCsv, accountId, write = false, ba
   // QLNC codes already in the app are reused by name; new ones are numbered after its highest.
   const { rows: qlncRows } = await pool.query("SELECT code, name FROM defect_codes WHERE code LIKE 'QLNC-%'");
   const { existing, nextQlnc, names: existingNames } = existingQlncIndex(qlncRows);
-  const { byKey, qlnc } = resolveDefects(rows, curated, { existing, nextQlnc });
+  // Rows with a curated code in `car` never resolve by defect string (mapRow), so they must not create QLNC codes.
+  const byString = rows.filter((r) => !curatedCodes.has(String(r.car ?? '').trim()));
+  const { byKey, qlnc } = resolveDefects(byString, curated, { existing, nextQlnc });
   const codeTexts = buildCodeTexts(curated, qlnc);
   for (const [code, name] of existingNames) codeTexts.set(code, new Set([name]));
   const ctx = { defects: byKey, curatedCodes, codeTexts, familyTags: buildFamilyTags(curated), assets, employeesByName };
