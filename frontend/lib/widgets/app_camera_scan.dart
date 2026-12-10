@@ -78,6 +78,9 @@ import '../theme.dart';
 import 'app_dialog.dart';
 import 'app_scan_field.dart';
 import 'notice_text.dart';
+import 'tem_session.dart';
+
+export 'tem_session.dart' show TemSessionStep, TemSessionSubmit;
 
 /// Reads a code off a camera, or returns `null` when the person closed the
 /// dialog without one.
@@ -180,54 +183,6 @@ class AppCameraScan {
 AppLocalizations? _catalogue(BuildContext context) =>
     Localizations.of<AppLocalizations>(context, AppLocalizations);
 
-/// The cues of a dialog built without any: every call does nothing, so a call
-/// site never carries a null check.
-class _SilentFeedback implements TemFeedback {
-  const _SilentFeedback();
-
-  @override
-  Future<void> symbolHeld() async {}
-
-  @override
-  Future<void> labelDone() async {}
-
-  @override
-  Future<void> cartonDone() async {}
-
-  @override
-  Future<void> refused() async {}
-
-  @override
-  Future<void> close() async {}
-}
-
-/// The speaker button both dialogs carry: switches the scan sounds off for this
-/// dialog only (the choice is never stored).
-Widget _muteButton({
-  required Key buttonKey,
-  required bool muted,
-  required VoidCallback onPressed,
-  required AppLocalizations? l10n,
-}) {
-  final label = muted
-      ? (l10n?.cameraFeedbackUnmute ?? 'Turn scan sounds on')
-      : (l10n?.cameraFeedbackMute ?? 'Mute scan sounds');
-  return Semantics(
-    container: true,
-    label: label,
-    button: true,
-    excludeSemantics: true,
-    onTap: onPressed,
-    child: IconButton(
-      key: buttonKey,
-      tooltip: label,
-      icon: Icon(muted ? Icons.volume_off : Icons.volume_up),
-      style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-      onPressed: onPressed,
-    ),
-  );
-}
-
 /// The icon control a code field or a picker carries: opens the camera and
 /// reports the code it read.
 class AppCameraScanButton extends StatelessWidget {
@@ -262,193 +217,6 @@ class AppCameraScanButton extends StatelessWidget {
         if (code.isEmpty) return;
         onScanned(code);
       },
-    );
-  }
-}
-
-/// A [TemCapture] and the two timers its dialog owns: the hold's window and the
-/// glare hint's quiet period. Both dialogs drive one, so the step the person
-/// sees, the restart sentence and the hint are the same in the single-tem dialog
-/// and in the session.
-///
-/// The timers are the dialog's own `Timer`s (not the clock's age check alone) so
-/// a half that is never followed by another frame still expires on screen, and
-/// so a widget test can expire it by pumping time.
-class _CaptureDriver {
-  _CaptureDriver({required this.onChanged, this.onHoldExpired});
-
-  /// Called when something the dialog shows changed because a timer fired.
-  final VoidCallback onChanged;
-
-  /// Called when the hold's own timer ran a half out (the other expiry path is
-  /// the [TemCaptureResult.expired] a frame returns).
-  final VoidCallback? onHoldExpired;
-
-  final TemCapture capture = TemCapture();
-
-  /// The hold ran out and nothing has been read since: the restart sentence.
-  bool expired = false;
-
-  /// Which half ran out while [expired]: picks the restart sentence's words.
-  TemCaptureStep? expiredHalf;
-
-  /// No new half for [TemCapture.glareHintAfter]: the glare hint.
-  bool glare = false;
-
-  Timer? _holdTimer;
-  Timer? _hintTimer;
-
-  /// The dialog is on screen: the quiet period of the glare hint starts.
-  void start() => _armHint();
-
-  /// Reads one camera frame. The caller acts on [TemCaptureResult.completed]
-  /// (the whole tem is [TemCapture.tem]) and redraws on anything but `ignored`.
-  TemCaptureResult addFrame(Iterable<String> payloads) {
-    final result = capture.addFrame([
-      for (final raw in payloads) AppScanField.normalize(raw),
-    ]);
-    switch (result) {
-      case TemCaptureResult.ignored:
-        break;
-      case TemCaptureResult.held:
-        expired = false;
-        glare = false;
-        _holdTimer?.cancel();
-        _holdTimer = Timer(TemCapture.holdWindow, _onHoldExpired);
-        _armHint();
-      case TemCaptureResult.completed:
-        expired = false;
-        glare = false;
-        _holdTimer?.cancel();
-        _hintTimer?.cancel();
-      case TemCaptureResult.expired:
-        _onExpired();
-    }
-    return result;
-  }
-
-  /// A tem was handed on: the next bag is a new label, from step 1.
-  void reset() {
-    capture.reset();
-    expired = false;
-    glare = false;
-    _holdTimer?.cancel();
-    _armHint();
-  }
-
-  void _armHint() {
-    _hintTimer?.cancel();
-    _hintTimer = Timer(TemCapture.glareHintAfter, () {
-      glare = true;
-      onChanged();
-    });
-  }
-
-  void _onHoldExpired() {
-    if (!capture.expire()) return;
-    _onExpired();
-    onHoldExpired?.call();
-    onChanged();
-  }
-
-  void _onExpired() {
-    expiredHalf = capture.lastExpired;
-    capture.reset();
-    expired = true;
-    glare = false;
-    _holdTimer?.cancel();
-    _armHint();
-  }
-
-  void dispose() {
-    _holdTimer?.cancel();
-    _hintTimer?.cancel();
-  }
-}
-
-/// The two-step progress both dialogs show: which step the capture is on and what
-/// it wants next, the half already taken, the restart sentence when the hold ran
-/// out, and the glare hint after a quiet while. No literal string: every word is
-/// the catalogue's (the English fallbacks are for the bare `MaterialApp`s of the
-/// widget tests).
-class _CaptureProgress extends StatelessWidget {
-  const _CaptureProgress({
-    required this.driver,
-    required this.progressKey,
-    required this.heldKey,
-    required this.expiredKey,
-    required this.hintKey,
-  });
-
-  final _CaptureDriver driver;
-  final Key progressKey;
-  final Key heldKey;
-  final Key expiredKey;
-  final Key hintKey;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = _catalogue(context);
-    final theme = Theme.of(context);
-    final capture = driver.capture;
-    final prompt = switch (capture.step) {
-      TemCaptureStep.holdingFields =>
-        l10n?.cameraPairStepIdentity ??
-            'STEP 2/2 — move the phone to the bag symbol (small DataMatrix), 15–20 cm from the label',
-      TemCaptureStep.holdingIdentity =>
-        l10n?.cameraPairStepFieldsLast ?? 'STEP 2/2 — move the phone to the fields symbol (large DataMatrix)',
-      _ => l10n?.cameraPairStepFields ?? 'STEP 1/2 — scan the fields symbol',
-    };
-    final fields = capture.heldFields;
-    final identity = capture.heldIdentity;
-    final held = fields != null
-        ? (l10n?.cameraPairHeldFields(fields.productCode ?? '–', fields.batch ?? '–', fields.quantity ?? '–') ??
-            'Fields symbol read: ${fields.productCode ?? '–'} · lot ${fields.batch ?? '–'} · qty ${fields.quantity ?? '–'}')
-        : identity != null
-            ? (l10n?.cameraPairHeldIdentity(identity.id) ?? 'Bag symbol read: ${identity.id}')
-            : null;
-    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (driver.expired)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Spacing.xxs),
-            child: Semantics(
-              container: true,
-              liveRegion: true,
-              child: Text(
-                driver.expiredHalf == TemCaptureStep.holdingIdentity
-                    ? (l10n?.cameraPairHoldExpiredIdentity ??
-                        'Time ran out holding the bag symbol — scan this label again from the start.')
-                    : (l10n?.cameraPairHoldExpiredFields ??
-                        'Time ran out holding the fields symbol — scan this label again from the start.'),
-                key: expiredKey,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: AppColors.of(context).statusDanger,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-        Text(prompt, key: progressKey, style: theme.textTheme.bodyMedium),
-        if (held != null)
-          Padding(
-            padding: const EdgeInsets.only(top: Spacing.xxs),
-            child: Text(held, key: heldKey, style: muted),
-          ),
-        if (driver.glare)
-          Padding(
-            padding: const EdgeInsets.only(top: Spacing.xxs),
-            child: Text(
-              l10n?.cameraPairGlareHint ??
-                  'Glossy labels reflect the light — tilt the phone 30–45° or change the direction of the light.',
-              key: hintKey,
-              style: muted,
-            ),
-          ),
-      ],
     );
   }
 }
@@ -646,9 +414,9 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
   _CameraRefusal? _refusal;
 
   /// What has been read so far: the held half, its window and the hint.
-  late final _CaptureDriver _driver = _CaptureDriver(onChanged: _redraw, onHoldExpired: _onHoldExpired);
+  late final TemCaptureDriver _driver = TemCaptureDriver(onChanged: _redraw, onHoldExpired: _onHoldExpired);
 
-  late final TemFeedback _feedback = widget.feedback ?? const _SilentFeedback();
+  late final TemFeedback _feedback = widget.feedback ?? const SilentTemFeedback();
 
   /// The sounds are off for this dialog. Never stored: the next one starts on.
   bool _muted = false;
@@ -779,7 +547,7 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
                 ),
               ),
               const SizedBox(height: Spacing.sm),
-              _CaptureProgress(
+              TemCaptureProgress(
                 driver: _driver,
                 progressKey: CameraPairScanDialog.progressKey,
                 heldKey: CameraPairScanDialog.heldKey,
@@ -794,7 +562,7 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
       size: AppDialogSize.picker,
       trailing: refusal != null
           ? null
-          : _muteButton(
+          : temMuteButton(
               buttonKey: CameraPairScanDialog.muteKey,
               muted: _muted,
               onPressed: () => setState(() => _muted = !_muted),
@@ -893,53 +661,6 @@ class _CameraPairScanDialogState extends State<CameraPairScanDialog> {
   }
 }
 
-/// What a scan session's host answered for one tem: accepted, with the carton as
-/// the server now counts it, or refused, with the sentence to show.
-class TemSessionStep {
-  /// The tem was accepted. [scannedBags] and [expectedBags] are the server's
-  /// numbers for the carton — the session never counts for itself. [cartonId] is
-  /// the carton the tem went into, so a session that began without one can name it
-  /// from now on. [complete] ends the session.
-  const TemSessionStep.accepted({
-    this.scannedBags,
-    this.expectedBags,
-    this.complete = false,
-    this.cartonLabel,
-    this.cartonId,
-  }) : refusal = null;
-
-  /// The tem was refused; [refusal] is the sentence, already in the reader's
-  /// language. The session stays open.
-  const TemSessionStep.refused(String this.refusal)
-      : scannedBags = null,
-        expectedBags = null,
-        complete = false,
-        cartonLabel = null,
-        cartonId = null;
-
-  final int? scannedBags;
-  final int? expectedBags;
-  final bool complete;
-
-  /// What names the carton on the bar: product code and batch.
-  final String? cartonLabel;
-  final String? cartonId;
-  final String? refusal;
-
-  bool get isAccepted => refusal == null;
-}
-
-/// How a session hands one whole tem to its host: [codes] are exactly the tem's
-/// two halves. [carton] is true while the session is still waiting for the
-/// carton's own tem, and [cartonId] names the carton once the server has
-/// accepted one (or `null` for a session that began on bags and has not been
-/// told yet — the server then resolves the oldest open carton).
-typedef TemSessionSubmit = Future<TemSessionStep> Function(
-  List<String> codes, {
-  required bool carton,
-  String? cartonId,
-});
-
 /// The camera, filling the screen, reading tem after tem until the carton is full
 /// or the person presses `Hủy quét` (#648).
 ///
@@ -986,20 +707,20 @@ class CameraTemSessionDialog extends StatefulWidget {
 
   /// How long frames are ignored after an answer — long enough to move the phone
   /// to the next tem, short enough not to be felt as lag.
-  static const Duration pause = Duration(milliseconds: 800);
+  static const Duration pause = TemSession.pause;
 
-  static const ValueKey<String> barKey = ValueKey<String>('camera-tem-session-bar');
-  static const ValueKey<String> counterKey = ValueKey<String>('camera-tem-session-counter');
-  static const ValueKey<String> phaseKey = ValueKey<String>('camera-tem-session-phase');
-  static const ValueKey<String> cancelKey = ValueKey<String>('camera-tem-session-cancel');
+  static const ValueKey<String> barKey = TemSessionKeys.barKey;
+  static const ValueKey<String> counterKey = TemSessionKeys.counterKey;
+  static const ValueKey<String> phaseKey = TemSessionKeys.phaseKey;
+  static const ValueKey<String> cancelKey = TemSessionKeys.cancelKey;
   static const ValueKey<String> previewKey = ValueKey<String>('camera-tem-session-preview');
-  static const ValueKey<String> messageKey = ValueKey<String>('camera-tem-session-message');
-  static const ValueKey<String> progressKey = ValueKey<String>('camera-tem-session-progress');
-  static const ValueKey<String> heldKey = ValueKey<String>('camera-tem-session-held');
-  static const ValueKey<String> expiredKey = ValueKey<String>('camera-tem-session-expired');
-  static const ValueKey<String> hintKey = ValueKey<String>('camera-tem-session-hint');
+  static const ValueKey<String> messageKey = TemSessionKeys.messageKey;
+  static const ValueKey<String> progressKey = TemSessionKeys.progressKey;
+  static const ValueKey<String> heldKey = TemSessionKeys.heldKey;
+  static const ValueKey<String> expiredKey = TemSessionKeys.expiredKey;
+  static const ValueKey<String> hintKey = TemSessionKeys.hintKey;
   static const ValueKey<String> torchKey = ValueKey<String>('camera-tem-session-torch');
-  static const ValueKey<String> muteKey = ValueKey<String>('camera-tem-session-mute');
+  static const ValueKey<String> muteKey = TemSessionKeys.muteKey;
 
   @override
   State<CameraTemSessionDialog> createState() => _CameraTemSessionDialogState();
@@ -1011,51 +732,26 @@ class _CameraTemSessionDialogState extends State<CameraTemSessionDialog> {
   StreamSubscription<List<String>>? _frames;
   _CameraRefusal? _cameraRefusal;
 
-  /// The half held since the last answer, its window and the hint.
-  late final _CaptureDriver _driver = _CaptureDriver(onChanged: _redraw, onHoldExpired: _onHoldExpired);
+  /// The rules of the session: phase, counter, pause, dedupe, hold and
+  /// `complete`. This dialog only reads the camera and draws.
+  late final TemSession _session = TemSession(
+    submit: widget.submit,
+    startsWithCarton: widget.startsWithCarton,
+    feedback: widget.feedback,
+    alreadyScanned: () => _catalogue(context)?.cameraSessionAlreadyScanned ?? 'Already scanned',
+    onComplete: () => Navigator.of(context).pop(),
+    onCancel: () => Navigator.of(context).pop(),
+  );
 
-  late final TemFeedback _feedback = widget.feedback ?? const _SilentFeedback();
-
-  /// The sounds are off for this dialog. Never stored: the next one starts on.
-  bool _muted = false;
-
-  void _cue(Future<void> Function() cue) {
-    if (!_muted) unawaited(cue());
-  }
-
-  void _onHoldExpired() => _cue(_feedback.refused);
-
-  /// The identity serials accepted in this session.
-  final Set<String> _accepted = <String>{};
-
-  late bool _cartonPhase = widget.startsWithCarton;
-  String? _cartonId;
-  int? _scanned;
-  int? _expected;
-  String? _cartonLabel;
-
-  /// The last refusal, or the short "already scanned" note; null when there is
-  /// nothing to say.
-  String? _message;
-  bool _messageIsRefusal = false;
-
-  /// A tem is with the host: frames are ignored until it answers.
-  bool _busy = false;
-
-  /// An answer was just given: frames are ignored until [CameraTemSessionDialog.pause]
-  /// has passed.
-  bool _paused = false;
-  Timer? _pauseTimer;
-  bool _closed = false;
-
-  void _redraw() {
-    if (mounted && !_closed) setState(() {});
+  void _collect(List<String> payloads) {
+    if (!mounted) return;
+    _session.collect(payloads);
   }
 
   @override
   void initState() {
     super.initState();
-    _driver.start();
+    _session.start();
     final frames = widget.frames;
     if (frames != null) {
       _frames = frames.listen(_collect);
@@ -1082,7 +778,7 @@ class _CameraTemSessionDialogState extends State<CameraTemSessionDialog> {
     final camera = await (AppCameraScan.cameraFactory ?? openTemCamera)(
       onRead: _collect,
       onFailure: (code) {
-        if (mounted && !_closed) setState(() => _cameraRefusal = _CameraPairRefusal.from(code));
+        if (mounted && !_session.closed) setState(() => _cameraRefusal = _CameraPairRefusal.from(code));
       },
     );
     if (!mounted) {
@@ -1095,159 +791,20 @@ class _CameraTemSessionDialogState extends State<CameraTemSessionDialog> {
 
   @override
   void dispose() {
-    _closed = true;
-    _pauseTimer?.cancel();
-    _driver.dispose();
     _frames?.cancel();
     _camera?.close();
     _controller?.dispose();
-    unawaited(_feedback.close());
+    _session.dispose();
     super.dispose();
-  }
-
-  void _startPause() {
-    _paused = true;
-    _pauseTimer?.cancel();
-    _pauseTimer = Timer(CameraTemSessionDialog.pause, () => _paused = false);
-  }
-
-  void _collect(List<String> payloads) {
-    if (_closed || !mounted || _busy || _paused) return;
-    final result = _driver.addFrame(payloads);
-    switch (result) {
-      case TemCaptureResult.ignored:
-        return;
-      case TemCaptureResult.held:
-        _cue(_feedback.symbolHeld);
-        setState(() {});
-        return;
-      case TemCaptureResult.expired:
-        _cue(_feedback.refused);
-        setState(() {});
-        return;
-      case TemCaptureResult.completed:
-        // No cue yet: the host's answer decides which one (see [_submit]).
-        break;
-    }
-    final tem = _driver.capture.tem!;
-    final serial = _driver.capture.heldIdentity!.id;
-    // The next bag is a new label: the hold starts empty, whatever the answer.
-    _driver.reset();
-    final codes = tem;
-    if (_accepted.contains(serial)) {
-      // The same physical tem, still under the camera: never posted twice, and
-      // silent, since a tone at every pause would be noise.
-      setState(() {
-        _message = _catalogue(context)?.cameraSessionAlreadyScanned ?? 'Already scanned';
-        _messageIsRefusal = false;
-      });
-      _startPause();
-      return;
-    }
-    _submit(codes, serial);
-  }
-
-  Future<void> _submit(List<String> codes, String serial) async {
-    setState(() => _busy = true);
-    final TemSessionStep step;
-    try {
-      step = await widget.submit(codes, carton: _cartonPhase, cartonId: _cartonId);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      rethrow;
-    }
-    if (!mounted || _closed) return;
-    if (step.isAccepted) {
-      _accepted.add(serial);
-      _cartonPhase = false;
-      _cartonId = step.cartonId ?? _cartonId;
-      _scanned = step.scannedBags ?? _scanned;
-      _expected = step.expectedBags ?? _expected;
-      _cartonLabel = step.cartonLabel ?? _cartonLabel;
-      if (step.complete) {
-        _closed = true;
-        _cue(_feedback.cartonDone);
-        Navigator.of(context).pop();
-        return;
-      }
-      _cue(_feedback.labelDone);
-      setState(() {
-        _busy = false;
-        _message = null;
-      });
-    } else {
-      _cue(_feedback.refused);
-      setState(() {
-        _busy = false;
-        _message = step.refusal;
-        _messageIsRefusal = true;
-      });
-    }
-    _startPause();
-  }
-
-  void _cancel() {
-    _closed = true;
-    Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = _catalogue(context);
     final theme = Theme.of(context);
-    final palette = AppColors.of(context);
     final cameraRefusal = _cameraRefusal;
 
-    final counter = _scanned != null && _expected != null
-        ? (l10n?.cameraSessionCounter(_scanned!, _expected!) ?? '$_scanned / $_expected bags')
-        : null;
-    final phase = _cartonPhase
-        ? (l10n?.outputDeclarationScanCarton ?? 'Scan carton label')
-        : (l10n?.outputDeclarationScanBag ?? 'Scan bag label');
-
-    final bar = Material(
-      key: CameraTemSessionDialog.barKey,
-      color: theme.colorScheme.surface,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Spacing.lg, vertical: Spacing.sm),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (counter != null)
-                    Text(counter, key: CameraTemSessionDialog.counterKey, style: theme.textTheme.titleLarge)
-                  else
-                    Text(phase, key: CameraTemSessionDialog.phaseKey, style: theme.textTheme.titleLarge),
-                  if (counter != null)
-                    Text(
-                      [?_cartonLabel, phase].join(' · '),
-                      style: theme.textTheme.bodyMedium?.copyWith(color: palette.textMuted),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: Spacing.md),
-            _muteButton(
-              buttonKey: CameraTemSessionDialog.muteKey,
-              muted: _muted,
-              onPressed: () => setState(() => _muted = !_muted),
-              l10n: l10n,
-            ),
-            const SizedBox(width: Spacing.sm),
-            OutlinedButton(
-              key: CameraTemSessionDialog.cancelKey,
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 56)),
-              onPressed: _cancel,
-              child: Text(l10n?.cameraSessionCancel ?? 'Cancel scan'),
-            ),
-          ],
-        ),
-      ),
-    );
+    final bar = TemSessionBar(session: _session);
 
     final Widget middle;
     if (cameraRefusal != null) {
@@ -1268,32 +825,7 @@ class _CameraTemSessionDialogState extends State<CameraTemSessionDialog> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(Spacing.lg, Spacing.sm, Spacing.lg, Spacing.sm),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_message != null)
-                  Semantics(
-                    container: true,
-                    liveRegion: true,
-                    child: NoticeText(
-                      _message!,
-                      key: CameraTemSessionDialog.messageKey,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: _messageIsRefusal ? palette.statusDanger : palette.textMuted,
-                        fontWeight: _messageIsRefusal ? FontWeight.w600 : null,
-                      ),
-                    ),
-                  ),
-                _CaptureProgress(
-                  driver: _driver,
-                  progressKey: CameraTemSessionDialog.progressKey,
-                  heldKey: CameraTemSessionDialog.heldKey,
-                  expiredKey: CameraTemSessionDialog.expiredKey,
-                  hintKey: CameraTemSessionDialog.hintKey,
-                ),
-              ],
-            ),
+            child: TemSessionStatus(session: _session),
           ),
         ],
       );
