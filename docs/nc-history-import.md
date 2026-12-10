@@ -1,27 +1,48 @@
 # Importing the historic non-conformance log
 
-## Retired: one-off only
+## Daily catch-up (scheduled)
 
-**This importer ran once, on 2026-11-30, and must not be run again.** That load
-(426 Non-conformances, PR #632) was a single migration of the plant's historic
-Excel log into `quality_issues`; it was not the start of a pipeline.
+The app stays the source of truth. Hermes cron `nc-catchup-daily` runs the
+importer at 17:00 Asia/Ho_Chi_Minh (after QC's last 16:00 sync), script-only,
+no agent. `scripts/nc-catchup-daily.sh` takes the importer from `origin/main`
+(not the checked-out tree), exports the two CSVs read-only from CT100, stages
+them into the backend container, previews, writes only if the preview is clean,
+verifies counts, and cleans up.
 
-Since 2026-11-30 a Non-conformance is entered by a person in the app
-(`/non-conformances`), and the app is the source of truth for them. The
-`mtu.quality` schema — filled from the QC laptop by `sync_nc.py` — is only a
-**reporting feed** for Power BI from now on, never the source the app reads. No
-cron job, systemd timer or other automation pulls it back into the app.
+What it does and does not import:
 
-Do not run `dev/import-nc-history.mjs --write` again. It de-duplicates only on
-`(source='import', external_ref)`, and a Non-conformance entered by hand in the
-app carries `source='manual'` with `external_ref = NULL`. The importer cannot
-see those rows, so a re-run inserts a **duplicate** for every Non-conformance
-that has been entered by hand since the import.
+- It inserts only NCs whose `nc_id` is absent as `external_ref`
+  (`source='import'`). `nc_id` -> `external_ref` is the only key.
+- `judge='OK'` rows are never imported.
+- A new defect string reuses an existing QLNC code by name, or gets
+  `QLNC-<max+1>`. Nothing is renumbered. A QLNC code is created only when a row
+  points at it.
+- Curated rows with a blank name are skipped (logged as `skipped-blank-source`).
+- Curated codes are upserted on every writing run, so the curated count moves
+  (that is how Q26049-Q26052 arrived on 2026-12-10).
+- The audit actor is account 2 (`withActor`).
 
-There is exactly one exception: a single catch-up run for Non-conformances
-raised before the switch to hand entry, and only for those nobody has entered
-yet — check `external_ref` against the app first and leave anything already
-entered by hand untouched.
+**Known limit.** An NC typed by hand in the app (`source='manual'`, no
+`external_ref`) that QC also logs in Excel will be imported a second time. Hand
+entry and the QC log must not both record the same NC.
+
+Run by hand: `scripts/nc-catchup-daily.sh --dry-run`. Flags: `--account-id N`,
+`--nc-csv FILE`, `--defect-csv FILE`. Env: `NC_CATCHUP_HOSTS`, `NC_CATCHUP_REF`,
+`NC_CATCHUP_NO_FETCH`. The Hermes wrapper `~/.hermes/scripts/nc-catchup-daily.sh`
+runs the copy at `origin/main`. Log: `/root/.hermes/state/nc-catchup.log`, one
+line per run. Disable with `hermes cron pause <id>` (`hermes cron list` shows
+the id).
+
+Failure modes:
+
+- CT100 unreachable: `UNVERIFIED`, exit 1, a card.
+- Mapping failure: nothing written, exit 1, a card naming the rows.
+- Count or open/contained mismatch after write: exit 1, a card (the importer's
+  own check rolls back inside the transaction).
+- Dirty teardown: `NOT CLEAN`, exit 1.
+
+A report card is filed only when something was inserted or the run failed
+(idempotency key `nc-catchup-YYYYMMDD`).
 
 ## The original run (kept for the record)
 
@@ -44,8 +65,10 @@ Connected to the `mtu` database (`mtu.quality.nc_issue` and
 ```
 
 Free-text fields contain line breaks inside quoted values; the importer's
-parser handles that. Expect 441 `nc_issue` rows (426 NG, 15 OK, so 426 are
-imported) and one `nc_defect_code` row per curated code (48 at the first load; the count comes from the defect CSV).
+parser handles that. Measured 2026-12-10: 456 `nc_issue` rows (441 NG, so 441
+are imported) and 52 `nc_defect_code` rows, one per curated code. On 2026-11-30
+it was 441/426 and 48. These counts grow; the defect count comes from the
+defect CSV.
 
 QLNC numbering is incremental: a defect string already stored as a `QLNC-nnn`
 code in the app reuses that code, new strings are numbered after the app's
@@ -87,5 +110,5 @@ the preview first: mapping failures must be 0 and the open/contained count must
 be the same before and after. A second `--write` inserts 0 issues, 0 products
 and 0 codes **for the rows it imported itself** — it is idempotent against rows
 with `source='import'` and a matching `external_ref` only, so it cannot see, and
-would duplicate, a Non-conformance entered by hand (see "Retired: one-off only"
-at the top).
+would duplicate, a Non-conformance entered by hand (see "Daily catch-up
+(scheduled)" at the top).
