@@ -23,6 +23,11 @@ MODE="${MODE:-release}"
 CHECKS="${CHECKS:-1}"
 OUT="$repo/dev/scan-bench/tmp/burst-web"
 
+# What is being built: HEAD, plus -dirty when frontend/ (the part that is copied) has local changes.
+# Taken before the build so the stamp describes the tree that was copied.
+sha="$(git rev-parse HEAD)"
+if [ -n "$(git status --porcelain -- frontend)" ]; then sha="$sha-dirty"; fi
+
 work="$(mktemp -d "${TMPDIR:-/tmp}/burst-build.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 app="$work/app"
@@ -63,4 +68,5 @@ fi
 rm -rf "$OUT"
 mkdir -p "$OUT"
 cp -r "$app/build/web/." "$OUT/"
-echo "== built: $OUT"
+printf '%s\n' "$sha" > "$OUT/build-sha.txt"
+echo "== built: $OUT ($sha)"

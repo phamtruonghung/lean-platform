@@ -220,8 +220,11 @@ async function runBurst() {
         rows.push({ intervalMs: gap, runs });
       } finally { await page.close(); }
     }
+    // The sha build-burst.sh stamped next to the page (the tree that was built, not the HEAD of now).
+    const shaFile = path.join(root, 'build-sha.txt');
+    const sha = existsSync(shaFile) ? readFileSync(shaFile, 'utf8').trim() || null : null;
     const b = (results.sections.burst ||= {});
-    b[LABEL] = { date: stamp(), chrome: chrome.version, cpu: cpuLine, runs: RUNS, warmups: WARMUPS, payloadLength: BURST.HALF_LEN,
+    b[LABEL] = { date: stamp(), sha, chrome: chrome.version, cpu: cpuLine, runs: RUNS, warmups: WARMUPS, payloadLength: BURST.HALF_LEN,
       longHalfShape: BURST.LONG_HALF.replace(/[A-Z0-9]/g, 'X'), rows };
     b.date = b[LABEL].date; b.runs = RUNS;
   } finally { await chrome.close(); await srv.close(); }

@@ -188,6 +188,12 @@ changing, matched by prefix. "Long frames" are the page's `long-animation-frame`
 first key and the commit, observed passively by the harness. Painting is **not** measured: a character can be
 seen by the app a whole frame before it is on the screen.
 
+**Run metadata.** Each stored run (`results.sections.burst.before` / `.after`) carries `date`, `sha`, `chrome`, `cpu`,
+`runs`, `warmups`. `sha` is `git rev-parse HEAD` of the tree `build-burst.sh` built, with a `-dirty` suffix when
+`git status --porcelain -- frontend` was non-empty at build time. The script writes it to `tmp/burst-web/build-sha.txt`
+beside the page and `run.mjs` reads it back, so it is the built tree, not the HEAD at run time; `null` if the stamp is
+missing (a build from before this field). RESULTS.md prints it in the run's header line.
+
 Chrome here is headless with `--disable-gpu`, so Flutter's CanvasKit draws with software GL: frame costs are not a
 tablet's. `--label after` stores the run beside `before` with the same shape; RESULTS.md then shows both side by side,
 and a before -> after summary. To compare a change, build, run `--label before`, change `lib/`, rebuild, run
@@ -197,7 +203,7 @@ and a before -> after summary. To compare a change, build, run `--label before`,
 first key and the commit of the 60-character half (`writes`; for the stored `before` run, which predates the field, it is
 the run's 71 `textEvents` minus the short half's 9 and the 2 clears). "DOM input events in burst" counts the hidden DOM input's
 `input` events in the same span. With `AppScanField(burst: true)` (ADR-0075) the characters are taken as raw keys
-before the text input, so that count is 0 and "DOM input exact" is 0/10 by construction, not a loss: byte-exactness is
+before the text input, so that count is 0 and "DOM input exact" is 0/n by construction, not a loss: byte-exactness is
 judged on the controller. The keydown-to-input columns are then empty.
 
 ## Fixture design (`make-fixture.sh`)

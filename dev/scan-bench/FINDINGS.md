@@ -86,38 +86,53 @@ interval, before any fix. Every number is headless Chrome 159 on this Xeon with 
 
 ## Burst after: the reader's keys taken raw, one controller write per frame (ADR-0075)
 
-Same bench, same 10 runs per interval, rebuilt from the commit that sets `AppScanField(burst: true)` on the scanner
-scan session (release build, headless Chrome 159, software GL, host load average about 2.6 at the start, the
-repo's containers up and idle). Before: `results.sections.burst.before`; after: `.after`.
+Same bench, rebuilt from the commit that sets `AppScanField(burst: true)` on the scanner scan session (release
+build, headless Chrome 159, software GL, the repo's containers up and idle). **After is 30 runs per interval, built
+from `894b6fc`** (`results.sections.burst.after`, field `sha`). **Before stays the earlier 10-run set** (`.before`,
+no `sha`): it was not re-run, because the README gives no recipe for building the base `bdf85d7` lib, so before
+stays at n=10 and the two sides are not the same size.
+
+**What is reproducible, and what is not.** The reproducible result is the mechanism: controller writes per
+60-character burst fall from 60 to 1-2 / 3 / 10 at 0 / 2 / 10 ms, and DOM `input` events in the burst fall from 60 to
+0. The 0 ms commit time on this host is bimodal on frame alignment: about 14-21 ms when no frame lands inside the
+burst (one controller write), about 68-76 ms when one does (two writes). So the 0 ms p50 (20.8 ms) sits at the edge
+of the split and is not a stable figure, whereas before was a stable 40-53 ms (p50 45 ms, n=10). Read the 0 ms
+row as min / p50 / max, not as one number.
 
 - **What changed.** Printable `KeyDown` / `KeyRepeat` events are taken into a buffer by the field's `Focus.onKeyEvent`
   and reported handled, so the engine prevents the default and the character never reaches the hidden DOM input.
   The controller is written at most once per frame (base text plus buffer) and committed once on Enter.
-- **Chars no longer enter the hidden input.** DOM `input` events between the first key and the commit: none, at all
-  three intervals (0 in every run; "DOM input exact" is 0/10 for that reason, it is not a loss). Before, every one of
-  the 60 characters went DOM `keydown` -> DOM `input` -> controller. Still 60/60 byte-exact in the controller in
-  30 of 30 runs, no lost, duplicated or reordered character.
-- **Controller writes per burst fall from 60 to the number of frames.** Median per 60-character half: 60 -> 1 (0 ms),
-  60 -> 3 (2 ms), 60 -> 10 (10 ms). (Before is the 71 `textEvents` of a run minus the 9 writes of the short half and
-  the 2 clears.) This is the work removed: each write is a controller notification, an `EditableText` update and a
-  rebuild request.
-- **Not changed: the frame.** Long frames before the commit are the same: 1.0 -> 1.3 per run (101 -> 73 ms p50) at
-  0 ms, 3.0 -> 3.0 (69 -> 65 ms) at 2 ms, 10.5 -> 10.2 (66 -> 66 ms) at 10 ms. On this host a frame costs about the
-  same with one write in it as with six, so the render floor named above is still there. The gain is that the app
-  does not add its own work per character on top of it.
-- **Timing, p50 ms from the first keydown.**
+- **Chars no longer enter the hidden input.** DOM `input` events between the first key and the commit: 0 in all 90
+  runs (30 per interval; "DOM input exact" is 0/30 for that reason, it is not a loss). Before, every one of the 60
+  characters went DOM `keydown` -> DOM `input` -> controller. Still 60/60 byte-exact in the controller in 30 of 30
+  runs at each interval, 0 lost, 0 duplicated, 0 reordered.
+- **Controller writes per burst fall from 60 to the number of frames.** Per 60-character half: 60 -> 1 or 2 (0 ms:
+  1 in 16 runs, 2 in 14), 60 -> 3 (2 ms, all 30 runs), 60 -> 10 (10 ms, all 30 runs). (Before is the 71 `textEvents`
+  of a run minus the 9 writes of the short half and the 2 clears; it has no `writes` field.) This is the work removed:
+  each write is a controller notification, an `EditableText` update and a rebuild request.
+- **0 ms split, 30 runs.** 16 runs with 1 write: commit 14.3-20.8 ms. 14 runs with 2 writes: commit 67.8-75.8 ms.
+  Overall commit min 14.3 / p50 20.8 / max 75.8 ms. The second write is the burst straddling a frame, which then
+  pays that frame's render cost (about 65 ms here) before the commit.
+- **Not changed: the frame.** Long frames before the commit: 1.0 -> 1.5 per run (101 -> 68 ms p50) at 0 ms, 3.0 ->
+  3.0 (69 -> 63 ms) at 2 ms, 10.5 -> 10.7 (66 -> 66 ms) at 10 ms. On this host a frame costs about the same with one
+  write in it as with six, so the render floor named above is still there. The gain is that the app does not add its
+  own work per character on top of it.
+- **Timing, ms from the first keydown, before (n=10) -> after (n=30). p50, with min-max for commit.**
 
-  | interval | last char seen | commit | scheduled span (59 x interval) |
+  | interval | last char seen p50 | commit p50 (min-max) | scheduled span (59 x interval) |
   |---|---|---|---|
-  | 0 ms | 44 -> 23 (p95 51 -> 93) | 45 -> 23 | 0 |
-  | 2 ms | 163 -> 137 | 164 -> 137 | 118 |
-  | 10 ms | 595 -> 600 | 633 -> 600 | 590 |
+  | 0 ms | 44 -> 21 (p95 51 -> 75) | 45 (40-53) -> 21 (14-76) | 0 |
+  | 2 ms | 163 -> 134 | 164 (157-174) -> 134 (128-146) | 118 |
+  | 10 ms | 595 -> 599 | 633 (600-673) -> 654 (600-677) | 590 |
 
-  At 0 ms and 2 ms the burst ends sooner (-21 and -26 ms); at 2 ms the page also receives the keys sooner (mean gap
-  2.8 -> 2.3 ms against 2.0 scheduled), because it is no longer busy with a write per character. The 0 ms p95 got
-  worse, 51 -> 93 ms (3 runs in 10 ended at 82-99 ms instead of 14-26: the single write waited for a frame). At 10 ms the burst is bounded by the reader's
-  own spacing (590 ms): 600 against 595 is inside the run-to-run spread (595 before, 598-607 after), not a regression and not a
-  gain. The commit at 10 ms no longer trails the last character by 38 ms (633 -> 600).
+  At 2 ms the burst ends about 30 ms sooner (commit 164 -> 134), and the page also receives the keys sooner (mean gap
+  2.8 -> 2.2 ms against 2.0 scheduled), because it is no longer busy with a write per character. At 0 ms the
+  burst ends sooner in the median (45 -> 21 ms) but see the bimodal split above: the range, not the p50, is the
+  result. At 10 ms the burst is bounded by the reader's own spacing (590 ms): the last character is seen at 599 ms
+  p50 (597-641) after against 595 (590-619) before, no gain and no meaningful change. The commit at 10 ms still
+  trails the last character, and by more than before: 654 against 599 (a 55 ms p50 gap, up to 80 ms) after, 633
+  against 595 (31 ms p50, up to 80) before. The commit at 10 ms is therefore not faster; it was not made to follow the
+  last character within a frame, and this run does not explain why.
 - **The one number to read on the tablet:** keydown to last-character-seen for one 60-character half, against
   59 x the reader's own spacing. Before the fix the tablet showed 1-2 s; if the difference to the reader's spacing
   is now under about one frame, the app is not the floor. The tablet itself is not measured here.
