@@ -61,6 +61,7 @@ CHAPTERS = [
     ("ch-08", "Phân tích", "08-phan-tich.md"),
     ("ch-09", "Quản trị", "09-quan-tri.md"),
     ("ch-10", "Xưởng — thiết bị dùng chung trên sàn", "10-xuong-may-thiet-bi.md"),
+    ("ch-11", "Đầu đọc mã vạch QD2500", "11-dau-doc-qd2500.md"),
     ("ch-90", "Phụ lục — 89 mã quyền × 8 vai trò", "90-phu-luc-ma-quyen.md"),
 ]
 

@@ -22,5 +22,8 @@ class RecordingFeedback implements TemFeedback {
   Future<void> refused() async => cues.add('refused');
 
   @override
+  Future<void> strayCode() async => cues.add('strayCode');
+
+  @override
   Future<void> close() async => closed++;
 }

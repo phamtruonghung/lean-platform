@@ -27,6 +27,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../platform/tem_capture.dart';
 import '../platform/tem_feedback.dart';
 import '../theme.dart';
 import 'app_scan_field.dart';
@@ -82,6 +83,9 @@ class _ScannerTemSessionDialogState extends State<ScannerTemSessionDialog> {
     submit: widget.submit,
     startsWithCarton: widget.startsWithCarton,
     feedback: widget.feedback,
+    nameStrayCodes: true,
+    strayCodeSentence: ({required bool repeat, required bool carton, required TemCaptureStep step}) =>
+        temReaderStrayText(_catalogue(context), repeat: repeat, carton: carton, step: step),
     alreadyScanned: () => _catalogue(context)?.cameraSessionAlreadyScanned ?? 'Already scanned',
     onComplete: () => Navigator.of(context).pop(),
     onCancel: () => Navigator.of(context).pop(),
@@ -184,7 +188,7 @@ class _ScannerTemSessionDialogState extends State<ScannerTemSessionDialog> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(Spacing.lg, Spacing.sm, Spacing.lg, Spacing.sm),
-              child: TemSessionStatus(session: _session, showGlareHint: false),
+              child: TemSessionStatus(session: _session, showGlareHint: false, readerWording: true),
             ),
           ],
         ),

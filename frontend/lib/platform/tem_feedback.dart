@@ -28,6 +28,10 @@ abstract interface class TemFeedback {
   /// A read was refused, or a held half ran out of time.
   Future<void> refused();
 
+  /// The reader scanned a code the tem does not take (a decoy, or the half it
+  /// already holds read again): a cue distinct from a hold and from a refusal.
+  Future<void> strayCode();
+
   /// Releases whatever the cues hold. A cue still sounding is allowed to finish.
   /// Safe to call more than once.
   Future<void> close();

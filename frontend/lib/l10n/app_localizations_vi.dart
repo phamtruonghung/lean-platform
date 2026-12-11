@@ -9212,6 +9212,29 @@ class AppLocalizationsVi extends AppLocalizations {
       'Nhãn bóng dễ hắt đèn — nghiêng máy 30–45° hoặc đổi hướng đèn.';
 
   @override
+  String temReaderNeeds(String phase, String half) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'carton': 'Tem thùng',
+      'other': 'Tem bao',
+    });
+    String _temp1 = intl.Intl.selectLogic(half, {
+      'fields': 'mã hàng (DataMatrix lớn)',
+      'identity': 'mã bao (DataMatrix nhỏ)',
+      'other': 'mã hàng (DataMatrix lớn) và mã bao (DataMatrix nhỏ)',
+    });
+    return '$_temp0: còn thiếu $_temp1.';
+  }
+
+  @override
+  String temReaderStray(String kind, String needs) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'repeat': 'Mã này đã đọc rồi',
+      'other': 'Mã này không thuộc tem',
+    });
+    return '$_temp0 — $needs';
+  }
+
+  @override
   String get cameraPairTorchOn => 'Bật đèn';
 
   @override

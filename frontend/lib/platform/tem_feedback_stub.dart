@@ -38,5 +38,8 @@ class _NativeTemFeedback implements TemFeedback {
   Future<void> refused() => _safely(HapticFeedback.vibrate);
 
   @override
+  Future<void> strayCode() => _safely(HapticFeedback.selectionClick);
+
+  @override
   Future<void> close() async {}
 }

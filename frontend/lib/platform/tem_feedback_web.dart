@@ -59,6 +59,7 @@ const List<_Tone> _heldTones = [(hz: 880, ms: 70)];
 const List<_Tone> _labelTones = [(hz: 1046, ms: 70), (hz: 1318, ms: 70)];
 const List<_Tone> _cartonTones = [(hz: 784, ms: 80), (hz: 988, ms: 80), (hz: 1318, ms: 80)];
 const List<_Tone> _refusedTones = [(hz: 220, ms: 180)];
+const List<_Tone> _strayTones = [(hz: 523, ms: 50), (hz: 523, ms: 50)];
 
 bool get temFeedbackSupported => globalContext.has('AudioContext');
 
@@ -107,6 +108,12 @@ class _WebTemFeedback implements TemFeedback {
   Future<void> refused() async {
     _play(_refusedTones, gapMs: 0);
     _vibrate(120.toJS);
+  }
+
+  @override
+  Future<void> strayCode() async {
+    _play(_strayTones, gapMs: 70);
+    _vibrate(_pattern(const [30, 50, 30]));
   }
 
   @override

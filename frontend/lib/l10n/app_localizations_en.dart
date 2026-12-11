@@ -9254,6 +9254,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'Glossy labels reflect the light — tilt the phone 30–45° or change the direction of the light.';
 
   @override
+  String temReaderNeeds(String phase, String half) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'carton': 'Carton tem',
+      'other': 'Bag tem',
+    });
+    String _temp1 = intl.Intl.selectLogic(half, {
+      'fields': 'the fields symbol (large DataMatrix) is',
+      'identity': 'the bag symbol (small DataMatrix) is',
+      'other':
+          'the fields symbol (large DataMatrix) and the bag symbol (small DataMatrix) are',
+    });
+    return '$_temp0: $_temp1 still needed.';
+  }
+
+  @override
+  String temReaderStray(String kind, String needs) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'repeat': 'This code was already read',
+      'other': 'This code is not part of the tem',
+    });
+    return '$_temp0 — $needs';
+  }
+
+  @override
   String get cameraPairTorchOn => 'Turn the light on';
 
   @override

@@ -4648,6 +4648,8 @@
   "cameraPairHoldExpiredFields": "Hết thời gian giữ mã hàng — quét lại nhãn này từ đầu.",
   "cameraPairHoldExpiredIdentity": "Hết thời gian giữ mã bao — quét lại nhãn này từ đầu.",
   "cameraPairGlareHint": "Nhãn bóng dễ hắt đèn — nghiêng máy 30–45° hoặc đổi hướng đèn.",
+  "temReaderNeeds": "{phase, select, carton{Tem thùng} other{Tem bao}}: còn thiếu {half, select, fields{mã hàng (DataMatrix lớn)} identity{mã bao (DataMatrix nhỏ)} other{mã hàng (DataMatrix lớn) và mã bao (DataMatrix nhỏ)}}.",
+  "temReaderStray": "{kind, select, repeat{Mã này đã đọc rồi} other{Mã này không thuộc tem}} — {needs}",
   "cameraPairTorchOn": "Bật đèn",
   "cameraPairTorchOff": "Tắt đèn",
   "cameraFeedbackMute": "Tắt âm báo quét",
