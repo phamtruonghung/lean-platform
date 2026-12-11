@@ -358,6 +358,7 @@ row as min / p50 / max, not as one number.
   trails the last character, and by more than before: 654 against 599 (a 55 ms p50 gap, up to 80 ms) after, 633
   against 595 (31 ms p50, up to 80) before. The commit at 10 ms is therefore not faster; it was not made to follow the
   last character within a frame, and this run does not explain why.
+- **Two bursts back to back.** Stand Mode with Multiple Labels per Frame sends the tem's two halves as two bursts, and the field commits each on its own Enter (pinned in `frontend/test/scanner_burst_test.dart`: 50 ms apart, zero gap, and one half held until the other arrives).
 - **The one number to read on the tablet:** keydown to last-character-seen for one 60-character half, against
   59 x the reader's own spacing. Before the fix the tablet showed 1-2 s; if the difference to the reader's spacing
   is now under about one frame, the app is not the floor. The tablet itself is not measured here.

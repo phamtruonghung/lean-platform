@@ -48,6 +48,7 @@ unmeasured.
   at 10 ms it is 595 -> 600 ms, bounded by the reader's own 590 ms spacing, so no
   gain shows there. The frames are as long as before (about 66 ms), so the render
   floor is untouched; what went is the per-character work on top of it.
+- Stand Mode with Multiple Labels per Frame sends two bursts back to back, and the field commits each on its own Enter; `frontend/test/scanner_burst_test.dart` pins it in "Stand Mode: two halves 50 ms apart both reach the session as one pair", "Stand Mode: the second burst typed right after the first Enter, with no frame between, is not lost", "a half read alone is held, and the other half read later completes the pair" and "the identity half first, then the fields half 1 s later, is the same pair".
 - The number to read on the tablet is keydown to last-character-seen for one
   60-character half against 59 times the reader's own spacing. A difference of
   hundreds of ms would mean the tablet's frames are the floor, not the reader or

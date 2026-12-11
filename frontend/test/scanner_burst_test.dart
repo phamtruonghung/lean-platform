@@ -250,6 +250,78 @@ void main() {
     await tester.pump(TemSession.pause);
   });
 
+  // Stand Mode with Multiple Labels per Frame: one presentation delivers the
+  // tem's two halves as two bursts back to back, each closed by its own Enter.
+  testWidgets('Stand Mode: two halves 50 ms apart both reach the session as one pair', (tester) async {
+    final host = _Host();
+    await _open(tester, host);
+
+    await _burst(tester, _fieldsHalf());
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(host.calls, isEmpty);
+    await _burst(tester, _identity);
+
+    expect(host.calls, hasLength(1));
+    expect(host.calls.single, [_fieldsHalf(), _identity]);
+    expect(_fieldText(tester), isEmpty);
+    await tester.pump(TemSession.pause);
+    expect(host.calls, hasLength(1));
+  });
+
+  testWidgets('Stand Mode: the second burst typed right after the first Enter, with no frame between, is not lost',
+      (tester) async {
+    final host = _Host();
+    await _open(tester, host);
+
+    for (final char in _fieldsHalf().split('')) {
+      await _key(tester, char);
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    for (final char in _identity.split('')) {
+      await _key(tester, char);
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(host.calls, hasLength(1));
+    expect(host.calls.single, [_fieldsHalf(), _identity]);
+    expect(_fieldText(tester), isEmpty);
+    await tester.pump(TemSession.pause);
+    expect(host.calls, hasLength(1));
+  });
+
+  testWidgets('a half read alone is held, and the other half read later completes the pair', (tester) async {
+    final host = _Host();
+    await _open(tester, host);
+
+    await _burst(tester, _fieldsHalf());
+    // Well inside TemCapture.holdWindow (45 s): a curved bag gave one half this pass.
+    await tester.pump(const Duration(seconds: 1));
+    expect(host.calls, isEmpty);
+    await _burst(tester, _identity);
+
+    expect(host.calls, hasLength(1));
+    expect(host.calls.single, [_fieldsHalf(), _identity]);
+    expect(_fieldText(tester), isEmpty);
+    await tester.pump(TemSession.pause);
+  });
+
+  testWidgets('the identity half first, then the fields half 1 s later, is the same pair', (tester) async {
+    final host = _Host();
+    await _open(tester, host);
+
+    await _burst(tester, _identity);
+    // Inside TemCapture.holdWindow (45 s); TemCapture holds either half first.
+    await tester.pump(const Duration(seconds: 1));
+    expect(host.calls, isEmpty);
+    await _burst(tester, _fieldsHalf());
+
+    expect(host.calls, hasLength(1));
+    expect(host.calls.single, unorderedEquals([_fieldsHalf(), _identity]));
+    expect(_fieldText(tester), isEmpty);
+    await tester.pump(TemSession.pause);
+  });
+
   group('an AppScanField', () {
     Future<List<String?>> pumpField(WidgetTester tester, {required bool burst}) async {
       final seen = <String?>[];
