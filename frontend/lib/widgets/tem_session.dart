@@ -498,7 +498,10 @@ class TemSession extends ChangeNotifier {
     if (!muted) unawaited(cue());
   }
 
-  void _onHoldExpired() => _cue(_feedback.refused);
+  void _onHoldExpired() {
+    _clearStray();
+    _cue(_feedback.refused);
+  }
 
   void _redraw() {
     if (!_disposed && !closed) notifyListeners();
@@ -545,6 +548,7 @@ class TemSession extends ChangeNotifier {
         _changed();
         return;
       case TemCaptureResult.expired:
+        _clearStray();
         _cue(_feedback.refused);
         _changed();
         return;

@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:lean_platform/l10n/app_localizations.dart';
+import 'package:lean_platform/platform/tem_capture.dart';
 import 'package:lean_platform/theme.dart';
 import 'package:lean_platform/widgets/app_camera_scan.dart';
 import 'package:lean_platform/widgets/notice_text.dart';
@@ -30,6 +31,7 @@ const _notPart = 'This code is not part of the tem — ';
 const _already = 'This code was already read — ';
 const _needsIdentityCarton =
     'Carton tem: the bag symbol (small DataMatrix) is still needed.';
+const _needsIdentityBag = 'Bag tem: the bag symbol (small DataMatrix) is still needed.';
 const _needsFieldsBag = 'Bag tem: the fields symbol (large DataMatrix) is still needed.';
 const _needsBothCarton =
     'Carton tem: the fields symbol (large DataMatrix) and the bag symbol (small DataMatrix) are still needed.';
@@ -275,6 +277,29 @@ void main() {
       expect(session.message, isNull);
       expect(session.messageIsStray, isFalse);
     });
+
+    testWidgets('a hold that expires clears the stray sentence and keeps the restart one', (tester) async {
+      final clock = _Clock();
+      final session = _session(RecordingFeedback(), nameStray: true, clock: clock);
+      await _pumpStatus(tester, session);
+
+      session.collect([_fields]);
+      session.collect(['Q1800']);
+      await tester.pump();
+      expect(session.messageIsStray, isTrue);
+      expect(find.byKey(TemSessionKeys.stray), findsOneWidget);
+
+      clock.now = clock.now.add(TemCapture.holdWindow + const Duration(seconds: 1));
+      await tester.pump(TemCapture.holdWindow + const Duration(seconds: 1));
+
+      expect(session.message, isNull);
+      expect(find.byKey(TemSessionKeys.stray), findsNothing);
+      expect(
+        find.text('Time ran out holding the fields symbol — scan this label again from the start.'),
+        findsOneWidget,
+      );
+      await _end(tester, session);
+    });
   });
 
   group('the sentence names the half still missing', () {
@@ -286,6 +311,18 @@ void main() {
 
       final progress = _textUnder(tester, TemSessionKeys.progressKey);
       expect(progress, contains(_needsIdentityCarton));
+      expect(progress, isNot(contains('phone')));
+      await _end(tester, session);
+    });
+
+    testWidgets('bag phase, fields held: the bag tem needs the bag symbol', (tester) async {
+      final session = _session(RecordingFeedback(), nameStray: true, carton: false, clock: _Clock());
+      await _pumpStatus(tester, session);
+      session.collect([_fields]);
+      await tester.pump();
+
+      final progress = _textUnder(tester, TemSessionKeys.progressKey);
+      expect(progress, contains(_needsIdentityBag));
       expect(progress, isNot(contains('phone')));
       await _end(tester, session);
     });

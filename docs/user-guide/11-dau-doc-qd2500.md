@@ -103,7 +103,7 @@ mã nằm dưới chữ thập ngắm**. Hợp với bàn làm việc đông mã
 | --- | --- | --- | --- |
 | **1.** Bóp cò vào tem, đọc dòng **còn thiếu …** | [Hỏng] Dòng đó luôn nói **nửa nào còn thiếu**; làm theo nó, đừng đoán | Đọc lặp lại nửa đã có không làm tem xong | — |
 | **2.** Nghe tiếng báo khi mã **không thuộc tem** | [Dễ] Tiếng này là **một tiếng ngắn riêng**, khác tiếng "đã giữ một nửa" và khác tiếng thấp trầm "bị từ chối" | Nghe là biết mà không phải nhìn màn hình | — |
-| **3.** Gặp cùng một mã không thuộc tem liên tiếp | [Dễ] Lặp lại trong vòng **2 giây** thì **im lặng** (dòng chữ vẫn hiện) | Bóp cò giữ lâu trên mã lạ không làm điện thoại kêu liên tục | — |
+| **3.** Gặp cùng một mã không thuộc tem liên tiếp | [Dễ] Lặp lại trong vòng **2 giây** thì **im lặng** (dòng chữ vẫn hiện cho đến khi đọc được một nửa tem hoặc mã khác) | Bóp cò giữ lâu trên mã lạ không làm điện thoại kêu liên tục | — |
 | **4.** Tem bao cong (bao bóng, bao mềm): có thể chỉ đọc được **một** DataMatrix mỗi lượt | [Dễ] Ứng dụng **giữ nửa đó**; lượt bóp cò kế tiếp đọc nửa kia và tem xong | Không cần đọc cả hai trong cùng một lần | — |
 | **5.** Chờ dấu tích / cập nhật bộ đếm rồi mới sang tem kế | [Hỏng] Cũng áp dụng 45 giây giữ mã như chương 07 | Mã giữ quá lâu sẽ bị bỏ để không ghép nhầm hai bao | — |
 
