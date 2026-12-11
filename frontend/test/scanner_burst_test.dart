@@ -91,6 +91,13 @@ String _fieldText(WidgetTester tester) => tester
     .controller
     .text;
 
+TextEditingController _controller(WidgetTester tester) => tester
+    .widget<EditableText>(find.descendant(
+      of: find.byKey(ScannerTemSessionDialog.fieldKey),
+      matching: find.byType(EditableText),
+    ))
+    .controller;
+
 void main() {
   test('the half the burst types is 60 characters', () {
     expect(_fieldsHalf(), hasLength(60));
@@ -163,6 +170,70 @@ void main() {
 
     expect(host.calls, hasLength(2));
     expect(host.calls.last, [_fieldsHalf('PLAS8NN012'), 'S10000002']);
+    await tester.pump(TemSession.pause);
+  });
+
+  testWidgets('a burst typed during the pause after an answer is dropped, and the next one commits whole',
+      (tester) async {
+    final host = _Host();
+    await _open(tester, host);
+
+    await _burst(tester, _fieldsHalf());
+    await _burst(tester, _identity);
+    expect(host.calls, hasLength(1));
+
+    // Paused: the answer was just given, so this whole tem is dropped.
+    await _burst(tester, _fieldsHalf('PLAS8NN011'));
+    await _burst(tester, 'S10000001');
+    expect(host.calls, hasLength(1));
+    expect(_fieldText(tester), isEmpty);
+
+    await tester.pump(TemSession.pause);
+
+    await _burst(tester, _fieldsHalf('PLAS8NN012'));
+    await _burst(tester, 'S10000002');
+
+    expect(host.calls, hasLength(2));
+    expect(host.calls.last, [_fieldsHalf('PLAS8NN012'), 'S10000002']);
+    await tester.pump(TemSession.pause);
+  });
+
+  testWidgets('an edit before the first flush wins over the keys taken before it', (tester) async {
+    final host = _Host();
+    await _open(tester, host);
+
+    await _key(tester, 'A');
+    await _key(tester, 'B');
+    _controller(tester).text = _fieldsHalf().substring(0, 59);
+    await _key(tester, _fieldsHalf()[59]);
+    await tester.pump();
+    expect(_fieldText(tester), _fieldsHalf());
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(_fieldText(tester), isEmpty);
+
+    await _burst(tester, _identity);
+    expect(host.calls.single, [_fieldsHalf(), _identity]);
+    await tester.pump(TemSession.pause);
+  });
+
+  testWidgets('an edit after the first flush wins over the keys taken before it', (tester) async {
+    final host = _Host();
+    await _open(tester, host);
+
+    await _key(tester, 'A');
+    await _key(tester, 'B');
+    await tester.pump();
+    expect(_fieldText(tester), 'AB');
+    _controller(tester).text = _fieldsHalf().substring(0, 59);
+    await _key(tester, _fieldsHalf()[59]);
+    await tester.pump();
+    expect(_fieldText(tester), _fieldsHalf());
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    await _burst(tester, _identity);
+    expect(host.calls.single, [_fieldsHalf(), _identity]);
     await tester.pump(TemSession.pause);
   });
 

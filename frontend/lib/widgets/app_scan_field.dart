@@ -202,8 +202,9 @@ class _AppScanFieldState extends State<AppScanField> {
   String _base = '';
 
   /// What the last per-frame write put in the controller, `null` before the
-  /// first of a burst. A controller that differs was edited by someone else
-  /// (the soft keyboard, a test), and that edit wins.
+  /// first of a burst, when the field still shows [_base]. A controller that
+  /// differs from what the field last showed was edited by someone else (the
+  /// soft keyboard, a paste, a test), and that edit wins.
   String? _written;
 
   /// The pending per-frame write, `null` when none is scheduled.
@@ -239,7 +240,7 @@ class _AppScanFieldState extends State<AppScanField> {
 
   void _take(String character) {
     final controller = widget.controller;
-    if (_buffer.isEmpty || (_written != null && controller.text != _written)) {
+    if (_buffer.isEmpty || (_written ?? _base) != controller.text) {
       _buffer.clear();
       _base = controller.text;
       _written = null;
