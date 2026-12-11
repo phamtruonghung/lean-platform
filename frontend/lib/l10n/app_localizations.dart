@@ -15430,6 +15430,18 @@ abstract class AppLocalizations {
   /// **'Glossy labels reflect the light — tilt the phone 30–45° or change the direction of the light.'**
   String get cameraPairGlareHint;
 
+  /// Reader scan session: what is still missing from the tem being read. phase is carton or bag; half is fields, identity or both (the symbol still needed).
+  ///
+  /// In en, this message translates to:
+  /// **'{phase, select, carton{Carton tem} other{Bag tem}}: {half, select, fields{the fields symbol (large DataMatrix) is} identity{the bag symbol (small DataMatrix) is} other{the fields symbol (large DataMatrix) and the bag symbol (small DataMatrix) are}} still needed.'**
+  String temReaderNeeds(String phase, String half);
+
+  /// Reader scan session: a code was read that the tem does not take. kind is repeat (the half already held, read again) or stray (not a tem code); needs is the temReaderNeeds sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, repeat{This code was already read} other{This code is not part of the tem}} — {needs}'**
+  String temReaderStray(String kind, String needs);
+
   /// Tooltip and screen-reader label of the torch button on the camera preview, while the light is off.
   ///
   /// In en, this message translates to:

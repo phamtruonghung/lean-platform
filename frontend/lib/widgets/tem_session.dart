@@ -19,6 +19,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../platform/label_scan.dart';
 import '../platform/tem_capture.dart';
 import '../platform/tem_feedback.dart';
 import '../theme.dart';
@@ -94,6 +95,43 @@ abstract final class TemSessionKeys {
   static const ValueKey<String> expiredKey = ValueKey<String>('camera-tem-session-expired');
   static const ValueKey<String> hintKey = ValueKey<String>('camera-tem-session-hint');
   static const ValueKey<String> muteKey = ValueKey<String>('camera-tem-session-mute');
+
+  /// The reader session's stray-code sentence: a code that is not part of the tem,
+  /// or the half already held read again. Distinct from [messageKey], which is a
+  /// refusal or the "already scanned" note.
+  static const ValueKey<String> stray = ValueKey<String>('tem-session-stray');
+}
+
+/// The reader session's "what is still missing" sentence, from the phase and the
+/// half held ([TemCaptureStep.holdingFields] needs the identity, and so on).
+String temReaderNeedsText(AppLocalizations? l10n, {required bool carton, required TemCaptureStep step}) {
+  final phase = carton ? 'carton' : 'bag';
+  final half = switch (step) {
+    TemCaptureStep.holdingFields => 'identity',
+    TemCaptureStep.holdingIdentity => 'fields',
+    _ => 'both',
+  };
+  if (l10n != null) return l10n.temReaderNeeds(phase, half);
+  final who = carton ? 'Carton tem' : 'Bag tem';
+  final what = switch (half) {
+    'fields' => 'the fields symbol (large DataMatrix) is',
+    'identity' => 'the bag symbol (small DataMatrix) is',
+    _ => 'the fields symbol (large DataMatrix) and the bag symbol (small DataMatrix) are',
+  };
+  return '$who: $what still needed.';
+}
+
+/// The reader session's stray-code sentence: [repeat] is the half already held
+/// read again, otherwise the code is not part of the tem at all.
+String temReaderStrayText(
+  AppLocalizations? l10n, {
+  required bool repeat,
+  required bool carton,
+  required TemCaptureStep step,
+}) {
+  final needs = temReaderNeedsText(l10n, carton: carton, step: step);
+  if (l10n != null) return l10n.temReaderStray(repeat ? 'repeat' : 'stray', needs);
+  return '${repeat ? 'This code was already read' : 'This code is not part of the tem'} — $needs';
 }
 
 /// The cues of a surface built without any: every call does nothing, so a call
@@ -112,6 +150,9 @@ class SilentTemFeedback implements TemFeedback {
 
   @override
   Future<void> refused() async {}
+
+  @override
+  Future<void> strayCode() async {}
 
   @override
   Future<void> close() async {}
@@ -234,6 +275,8 @@ class TemCaptureProgress extends StatelessWidget {
     required this.expiredKey,
     required this.hintKey,
     this.showGlareHint = true,
+    this.readerWording = false,
+    this.cartonPhase = false,
   });
 
   final TemCaptureDriver driver;
@@ -243,19 +286,28 @@ class TemCaptureProgress extends StatelessWidget {
   final Key hintKey;
   final bool showGlareHint;
 
+  /// The reader session's words: the step prompt names the symbol still missing
+  /// instead of telling a person to move a phone. Off for the camera surfaces.
+  final bool readerWording;
+
+  /// Whether the tem being read is a carton's (the reader wording names it).
+  final bool cartonPhase;
+
   @override
   Widget build(BuildContext context) {
     final l10n = _catalogue(context);
     final theme = Theme.of(context);
     final capture = driver.capture;
-    final prompt = switch (capture.step) {
-      TemCaptureStep.holdingFields =>
-        l10n?.cameraPairStepIdentity ??
-            'STEP 2/2 — move the phone to the bag symbol (small DataMatrix), 15–20 cm from the label',
-      TemCaptureStep.holdingIdentity =>
-        l10n?.cameraPairStepFieldsLast ?? 'STEP 2/2 — move the phone to the fields symbol (large DataMatrix)',
-      _ => l10n?.cameraPairStepFields ?? 'STEP 1/2 — scan the fields symbol',
-    };
+    final prompt = readerWording
+        ? temReaderNeedsText(l10n, carton: cartonPhase, step: capture.step)
+        : switch (capture.step) {
+          TemCaptureStep.holdingFields =>
+            l10n?.cameraPairStepIdentity ??
+                'STEP 2/2 — move the phone to the bag symbol (small DataMatrix), 15–20 cm from the label',
+          TemCaptureStep.holdingIdentity =>
+            l10n?.cameraPairStepFieldsLast ?? 'STEP 2/2 — move the phone to the fields symbol (large DataMatrix)',
+          _ => l10n?.cameraPairStepFields ?? 'STEP 1/2 — scan the fields symbol',
+          };
     final fields = capture.heldFields;
     final identity = capture.heldIdentity;
     final held = fields != null
@@ -354,7 +406,11 @@ class TemSession extends ChangeNotifier {
     required this.onComplete,
     required this.onCancel,
     TemFeedback? feedback,
+    this.nameStrayCodes = false,
+    this.strayCodeSentence,
+    DateTime Function()? now,
   })  : _feedback = feedback ?? const SilentTemFeedback(),
+        _now = now ?? DateTime.now,
         cartonPhase = startsWithCarton {
     driver = TemCaptureDriver(onChanged: _redraw, onHoldExpired: _onHoldExpired);
   }
@@ -384,6 +440,26 @@ class TemSession extends ChangeNotifier {
 
   final TemFeedback _feedback;
 
+  /// The clock the stray-code window is read from; a test injects its own.
+  final DateTime Function() _now;
+
+  /// The reader session names a code the tem does not take (a decoy, or the half
+  /// already held read again) with a word and a cue, instead of ignoring it. Off
+  /// for the camera, which keeps seeing the same symbols many times a second.
+  final bool nameStrayCodes;
+
+  /// The stray sentence, in the reader's language ([repeat]: the half held was
+  /// read again; [carton]: the carton's tem is being read; [step]: what is held).
+  /// A callback because the controller has no `BuildContext`; without one the
+  /// English fallback is used.
+  final String Function({required bool repeat, required bool carton, required TemCaptureStep step})?
+      strayCodeSentence;
+
+  /// A stray code inside this window after the last one is silent.
+  static const Duration strayWindow = Duration(seconds: 2);
+
+  DateTime? _lastStrayAt;
+
   /// The half held since the last answer, its window and the hint.
   late final TemCaptureDriver driver;
 
@@ -400,6 +476,9 @@ class TemSession extends ChangeNotifier {
   /// nothing to say.
   String? message;
   bool messageIsRefusal = false;
+
+  /// [message] is a stray-code sentence (a warning, not a refusal).
+  bool messageIsStray = false;
 
   /// A tem is with the host: payloads are ignored until it answers.
   bool busy = false;
@@ -419,7 +498,10 @@ class TemSession extends ChangeNotifier {
     if (!muted) unawaited(cue());
   }
 
-  void _onHoldExpired() => _cue(_feedback.refused);
+  void _onHoldExpired() {
+    _clearStray();
+    _cue(_feedback.refused);
+  }
 
   void _redraw() {
     if (!_disposed && !closed) notifyListeners();
@@ -458,12 +540,15 @@ class TemSession extends ChangeNotifier {
     final result = driver.addFrame(payloads);
     switch (result) {
       case TemCaptureResult.ignored:
+        if (nameStrayCodes) _nameStray(payloads);
         return;
       case TemCaptureResult.held:
+        _clearStray();
         _cue(_feedback.symbolHeld);
         _changed();
         return;
       case TemCaptureResult.expired:
+        _clearStray();
         _cue(_feedback.refused);
         _changed();
         return;
@@ -471,6 +556,7 @@ class TemSession extends ChangeNotifier {
         // No cue yet: the host's answer decides which one (see [_submit]).
         break;
     }
+    _clearStray();
     final tem = driver.capture.tem!;
     final serial = driver.capture.heldIdentity!.id;
     // The next bag is a new label: the hold starts empty, whatever the answer.
@@ -481,11 +567,46 @@ class TemSession extends ChangeNotifier {
       // silent, since a tone at every pause would be noise.
       message = alreadyScanned();
       messageIsRefusal = false;
+      messageIsStray = false;
       _changed();
       _startPause();
       return;
     }
     _submit(codes, serial);
+  }
+
+  void _clearStray() {
+    if (!messageIsStray) return;
+    message = null;
+    messageIsStray = false;
+  }
+
+  /// A payload the capture did not keep: say so, once per [strayWindow]. It is
+  /// the half already held when it parses as that half, otherwise not a tem code.
+  void _nameStray(List<String> payloads) {
+    final at = _now();
+    final last = _lastStrayAt;
+    if (last != null && at.difference(last) < strayWindow) return;
+    final capture = driver.capture;
+    var repeat = false;
+    for (final raw in payloads) {
+      final probe = LabelPair.read(<String>[AppScanField.normalize(raw)]);
+      final fields = probe.fields;
+      final identity = probe.identity;
+      if ((fields != null && capture.heldFields?.raw == fields.raw) ||
+          (identity != null && capture.heldIdentity?.raw == identity.raw)) {
+        repeat = true;
+      }
+    }
+    _lastStrayAt = at;
+    final sentence = strayCodeSentence;
+    message = sentence != null
+        ? sentence(repeat: repeat, carton: cartonPhase, step: capture.step)
+        : temReaderStrayText(null, repeat: repeat, carton: cartonPhase, step: capture.step);
+    messageIsRefusal = false;
+    messageIsStray = true;
+    _cue(_feedback.strayCode);
+    _changed();
   }
 
   Future<void> _submit(List<String> codes, String serial) async {
@@ -517,12 +638,15 @@ class TemSession extends ChangeNotifier {
       _cue(_feedback.labelDone);
       busy = false;
       message = null;
+      messageIsRefusal = false;
+      messageIsStray = false;
       _changed();
     } else {
       _cue(_feedback.refused);
       busy = false;
       message = step.refusal;
       messageIsRefusal = true;
+      messageIsStray = false;
       _changed();
     }
     _startPause();
@@ -632,6 +756,8 @@ class TemSessionStatus extends StatelessWidget {
     super.key,
     required this.session,
     this.showGlareHint = true,
+    this.readerWording = false,
+    this.strayKey = TemSessionKeys.stray,
     this.messageKey = TemSessionKeys.messageKey,
     this.progressKey = TemSessionKeys.progressKey,
     this.heldKey = TemSessionKeys.heldKey,
@@ -641,6 +767,10 @@ class TemSessionStatus extends StatelessWidget {
 
   final TemSession session;
   final bool showGlareHint;
+
+  /// The reader session's words (see [TemCaptureProgress.readerWording]).
+  final bool readerWording;
+  final Key strayKey;
   final Key messageKey;
   final Key progressKey;
   final Key heldKey;
@@ -656,6 +786,7 @@ class TemSessionStatus extends StatelessWidget {
       builder: (context, _) {
         final message = session.message;
         final isRefusal = session.messageIsRefusal;
+        final isStray = session.messageIsStray;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -666,10 +797,14 @@ class TemSessionStatus extends StatelessWidget {
                 liveRegion: true,
                 child: NoticeText(
                   message,
-                  key: messageKey,
+                  key: isStray ? strayKey : messageKey,
                   style: theme.textTheme.bodyLarge?.copyWith(
-                    color: isRefusal ? palette.statusDanger : palette.textMuted,
-                    fontWeight: isRefusal ? FontWeight.w600 : null,
+                    color: isRefusal
+                        ? palette.statusDanger
+                        : isStray
+                            ? palette.statusWarning
+                            : palette.textMuted,
+                    fontWeight: isRefusal || isStray ? FontWeight.w600 : null,
                   ),
                 ),
               ),
@@ -680,6 +815,8 @@ class TemSessionStatus extends StatelessWidget {
               expiredKey: expiredKey,
               hintKey: hintKey,
               showGlareHint: showGlareHint,
+              readerWording: readerWording,
+              cartonPhase: session.cartonPhase,
             ),
           ],
         );

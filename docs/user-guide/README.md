@@ -200,6 +200,14 @@ từng phiếu.
 | **10.5** | [Báo sự cố an toàn](10-xuong-may-thiet-bi.md#báo-sự-cố-an-toàn) | 4 | — |
 | **10.6** | [Ghi nhận quan sát an toàn](10-xuong-may-thiet-bi.md#ghi-nhận-quan-sát-an-toàn) | 5 | — |
 
+**11 · Đầu đọc QD2500**
+
+| Phiếu | Việc | Bước chính | Ảnh |
+| --- | --- | ---: | ---: |
+| **11.1** | [Cài đặt đầu đọc](11-dau-doc-qd2500.md#cài-đặt-đầu-đọc) | 4 | — |
+| **11.2** | [Đọc màn hình và âm báo trong phiên quét](11-dau-doc-qd2500.md#đọc-màn-hình-và-âm-báo-trong-phiên-quét) | 5 | — |
+| **11.3** | [Chậm: do đầu đọc hay do ứng dụng](11-dau-doc-qd2500.md#chậm-do-đầu-đọc-hay-do-ứng-dụng--phép-thử-hai-dòng) | 4 | — |
+
 **Mọi chương đã chuyển xong.** `00-tong-quan.md` và `90-phu-luc-ma-quyen.md` không phải
 chương thao tác nên không có phiếu: chương 00 vẽ bản đồ các Phân hệ nối với nhau ra sao,
 và phụ lục 90 là bảng tra 89 mã quyền. Chỉ còn ba phiếu KPI (08.2–08.4) và sáu phiếu
