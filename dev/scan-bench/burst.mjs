@@ -115,6 +115,10 @@ export function analyse(snap, pair, gapMs) {
   const commitT = commitIdx >= 0 ? te[commitIdx].t : Infinity;
   const domBefore = di.filter((e) => e.t <= commitT);
   run.domExact = domBefore.length > 0 && domBefore[domBefore.length - 1].value === payload;
+  // Render work per burst: controller writes of the long half (non-empty values before its commit) and the
+  // DOM input events of the hidden field in the same span (0 = the characters never entered it).
+  run.writes = te.filter((e) => e.text !== '' && e.t <= commitT).length;
+  run.domInputsInBurst = domBefore.length;
   // Per-char stages, matched by prefix: prefix k = the first k chars of the payload.
   for (let k = 1; k <= n; k++) {
     const prefix = payload.slice(0, k);

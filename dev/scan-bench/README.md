@@ -20,8 +20,9 @@ $NODE dev/scan-bench/run.mjs                           # everything (about 3-4 m
 $NODE dev/scan-bench/run.mjs --only decode             # one section; --only camera,e2e also works
 $NODE dev/scan-bench/run.mjs --only decode --n 30 --images "fixture base" --widths 640,1280 --configs base
 $NODE dev/scan-bench/run.mjs --only e2e --runs 10 --rows a,b
-dev/scan-bench/build-burst.sh                          # once: builds the burst page (about 90 s, Docker, pinned Flutter image)
-$NODE dev/scan-bench/run.mjs --only burst --intervals 0,2,10 --runs 10 --label before   # the 60-character reader burst
+dev/scan-bench/build-burst.sh                          # rebuild whenever lib/ changes: the burst page (about 1-2 min, Docker, pinned Flutter image)
+MODE=profile CHECKS=0 dev/scan-bench/build-burst.sh    # overrides: MODE (release default | profile | debug), CHECKS=0 skips analyze + module seams
+$NODE dev/scan-bench/run.mjs --only burst --intervals 0,2,10 --runs 10 --label before   # the 60-character reader burst; --label after beside it
 $NODE dev/scan-bench/run.mjs --report                  # only regenerate RESULTS.md (e.g. after editing FINDINGS.md)
 ```
 
@@ -188,7 +189,16 @@ first key and the commit, observed passively by the harness. Painting is **not**
 seen by the app a whole frame before it is on the screen.
 
 Chrome here is headless with `--disable-gpu`, so Flutter's CanvasKit draws with software GL: frame costs are not a
-tablet's. `--label after` stores the run beside `before` with the same shape; RESULTS.md then shows both side by side.
+tablet's. `--label after` stores the run beside `before` with the same shape; RESULTS.md then shows both side by side,
+and a before -> after summary. To compare a change, build, run `--label before`, change `lib/`, rebuild, run
+`--label after`; the host should be otherwise idle (note `uptime`).
+
+**Render work per burst.** "controller writes per burst" is the number of non-empty controller values between the
+first key and the commit of the 60-character half (`writes`; for the stored `before` run, which predates the field, it is
+the run's 71 `textEvents` minus the short half's 9 and the 2 clears). "DOM input events in burst" counts the hidden DOM input's
+`input` events in the same span. With `AppScanField(burst: true)` (ADR-0075) the characters are taken as raw keys
+before the text input, so that count is 0 and "DOM input exact" is 0/10 by construction, not a loss: byte-exactness is
+judged on the controller. The keydown-to-input columns are then empty.
 
 ## Fixture design (`make-fixture.sh`)
 

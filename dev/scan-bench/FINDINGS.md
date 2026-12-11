@@ -74,13 +74,50 @@ interval, before any fix. Every number is headless Chrome 159 on this Xeon with 
   a frame, software GL) that every key waits behind and that the app runs once per batch of keys, not Flutter web's
   keydown-to-controller path, which costs about 0.3 ms a character and loses nothing.
 - **This host does not reproduce the tablet's 1-2 s crawl.** The slowest case here, a 10 ms-per-character reader, is
-  done in 0.6 s, and that is the reader's own cadence (61 keys x 10 ms): the app adds about 0 ms to it. A reader that
-  types a character every 20-30 ms takes 1.2-1.8 s on its own, which is the owner's 1-2 s. The number to read on the
-  tablet is **keydown to last-character-seen** for one 60-character half, compared with 61 x the reader's own
-  spacing: here that difference is about 0 (-5 ms at 10 ms, 163 against 61 x 2.8 = 171 at 2 ms); a difference of
-  hundreds of ms there would mean the tablet's frames, not the reader, are the floor. (The harness cannot be run
-  on the tablet; this is the number a debug build with the same listener would give.)
+  done in 0.6 s, and that is the reader's own cadence: the last character is seen at 595 ms against 59 x 10 = 590 ms
+  scheduled (+5 ms), and at 2 ms at 163 ms against 118 ms (+45 ms, about one frame). A reader that types a character
+  every 20-30 ms takes 1.2-1.8 s on its own, which is the owner's 1-2 s. The number to read on the tablet is
+  **keydown to last-character-seen** for one 60-character half, compared with 59 x the reader's own spacing: a
+  difference of hundreds of ms would mean the tablet's frames, not the reader, are the floor. The harness cannot be
+  run on the tablet.
 - **Segment 4 (POST answer time, submit to server answer): not measured here and not documented anywhere.** `grep -rniE
   "segment"` over `docs/` and `dev/` finds nothing, and no document in them gives a submit-to-answer time. The fake submit
   answers at once (`submitDelayMs` 0), so every "submit" above is the moment the app hands the pair on, not an answer.
 
+## Burst after: the reader's keys taken raw, one controller write per frame (ADR-0075)
+
+Same bench, same 10 runs per interval, rebuilt from the commit that sets `AppScanField(burst: true)` on the scanner
+scan session (release build, headless Chrome 159, software GL, host load average about 2.6 at the start, the
+repo's containers up and idle). Before: `results.sections.burst.before`; after: `.after`.
+
+- **What changed.** Printable `KeyDown` / `KeyRepeat` events are taken into a buffer by the field's `Focus.onKeyEvent`
+  and reported handled, so the engine prevents the default and the character never reaches the hidden DOM input.
+  The controller is written at most once per frame (base text plus buffer) and committed once on Enter.
+- **Chars no longer enter the hidden input.** DOM `input` events between the first key and the commit: none, at all
+  three intervals (0 in every run; "DOM input exact" is 0/10 for that reason, it is not a loss). Before, every one of
+  the 60 characters went DOM `keydown` -> DOM `input` -> controller. Still 60/60 byte-exact in the controller in
+  30 of 30 runs, no lost, duplicated or reordered character.
+- **Controller writes per burst fall from 60 to the number of frames.** Median per 60-character half: 60 -> 1 (0 ms),
+  60 -> 3 (2 ms), 60 -> 10 (10 ms). (Before is the 71 `textEvents` of a run minus the 9 writes of the short half and
+  the 2 clears.) This is the work removed: each write is a controller notification, an `EditableText` update and a
+  rebuild request.
+- **Not changed: the frame.** Long frames before the commit are the same: 1.0 -> 1.3 per run (101 -> 73 ms p50) at
+  0 ms, 3.0 -> 3.0 (69 -> 65 ms) at 2 ms, 10.5 -> 10.2 (66 -> 66 ms) at 10 ms. On this host a frame costs about the
+  same with one write in it as with six, so the render floor named above is still there. The gain is that the app
+  does not add its own work per character on top of it.
+- **Timing, p50 ms from the first keydown.**
+
+  | interval | last char seen | commit | scheduled span (59 x interval) |
+  |---|---|---|---|
+  | 0 ms | 44 -> 23 (p95 51 -> 93) | 45 -> 23 | 0 |
+  | 2 ms | 163 -> 137 | 164 -> 137 | 118 |
+  | 10 ms | 595 -> 600 | 633 -> 600 | 590 |
+
+  At 0 ms and 2 ms the burst ends sooner (-21 and -26 ms); at 2 ms the page also receives the keys sooner (mean gap
+  2.8 -> 2.3 ms against 2.0 scheduled), because it is no longer busy with a write per character. The 0 ms p95 got
+  worse, 51 -> 93 ms (3 runs in 10 ended at 82-99 ms instead of 14-26: the single write waited for a frame). At 10 ms the burst is bounded by the reader's
+  own spacing (590 ms): 600 against 595 is inside the run-to-run spread (595 before, 598-607 after), not a regression and not a
+  gain. The commit at 10 ms no longer trails the last character by 38 ms (633 -> 600).
+- **The one number to read on the tablet:** keydown to last-character-seen for one 60-character half, against
+  59 x the reader's own spacing. Before the fix the tablet showed 1-2 s; if the difference to the reader's spacing
+  is now under about one frame, the app is not the floor. The tablet itself is not measured here.

@@ -28,6 +28,8 @@ function burstStats(row) {
     first: `${f1(pct(col('firstMs'), 0.5))} / ${f1(pct(col('firstMs'), 0.95))}`, last: pair('lastMs'), commit: pair('commitMs'), submit: pair('submitMs'),
     submitHalf2: pair('submitAfterHalf2Ms'), gapMean: f1(pct(col('gapMeanMs'), 0.5)),
     k2i: pair2(runs.flatMap((r) => r.kdToInput)), i2t: pair2(runs.flatMap((r) => r.inputToText)),
+    writes: f0(pct(runs.map((r) => (r.writes !== undefined ? r.writes : r.textEvents - 11)), 0.5)),
+    domIn: runs.every((r) => r.domInputsInBurst === undefined) ? '-' : f0(pct(col('domInputsInBurst'), 0.5)),
     frames: lf.length ? `${(lf.length / N).toFixed(1)} per run, ${f0(pct(lf, 0.5))} ms p50` : '0',
     last50: pct(col('lastMs'), 0.5), commit50: pct(col('commitMs'), 0.5), submit50: pct(col('submitMs'), 0.5),
   };
@@ -53,15 +55,15 @@ function renderBurst(b, depth) {
       table(['interval ms', 'mean gap ms', 'gap p50 / p95 ms', 'n/60', 'byte-exact', 'DOM input exact', 'lost', 'reordered runs', 'dup', 'first p50 / p95', 'last p50 / p95', 'commit p50 / p95', 'submit p50 / p95', '2nd half start to submit p50 / p95'],
         b[l].rows.map((r) => { const s = stats[l][r.intervalMs]; return [r.intervalMs, s.gapMean, `${s.gap} / ${s.gapP95}`, s.delivered, s.exact, s.domExact, s.lost, s.reordered, s.dup, s.first, s.last, s.commit, s.submit, s.submitHalf2]; })), '',
       `Attribution per char (p50 / p95, ms; pooled over runs): \`keydown\` to DOM \`input\`, and DOM \`input\` to the controller changing.`, '',
-      table(['interval ms', 'keydown to input', 'input to controller', 'long frames (>= 50 ms) before the commit'],
-        b[l].rows.map((r) => { const s = stats[l][r.intervalMs]; return [r.intervalMs, s.k2i, s.i2t, s.frames]; })), '');
+      table(['interval ms', 'keydown to input', 'input to controller', 'long frames (>= 50 ms) before the commit', 'controller writes per burst p50', 'DOM input events in burst p50'],
+        b[l].rows.map((r) => { const s = stats[l][r.intervalMs]; return [r.intervalMs, s.k2i, s.i2t, s.frames, s.writes, s.domIn]; })), '');
   }
   if (labels.length === 2) {
     const cell = (k, i, g) => `${f0(stats.before[i]?.[k])} → ${f0(stats.after[i]?.[k])}`;
     out.push(`${H}4. burst — before → after (p50 ms)`, '',
-      table(['interval ms', 'byte-exact', 'last char seen', 'commit', 'submit'],
+      table(['interval ms', 'byte-exact', 'last char seen', 'commit', 'submit', 'controller writes per burst'],
         b.before.rows.filter((r) => stats.after[r.intervalMs]).map((r) => { const i = r.intervalMs;
-          return [i, `${stats.before[i].exact} → ${stats.after[i].exact}`, cell('last50', i), cell('commit50', i), cell('submit50', i)]; })), '');
+          return [i, `${stats.before[i].exact} → ${stats.after[i].exact}`, cell('last50', i), cell('commit50', i), cell('submit50', i), `${stats.before[i].writes} → ${stats.after[i].writes}`]; })), '');
   }
   return out;
 }
