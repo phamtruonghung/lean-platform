@@ -20,14 +20,18 @@ $NODE dev/scan-bench/run.mjs                           # everything (about 3-4 m
 $NODE dev/scan-bench/run.mjs --only decode             # one section; --only camera,e2e also works
 $NODE dev/scan-bench/run.mjs --only decode --n 30 --images "fixture base" --widths 640,1280 --configs base
 $NODE dev/scan-bench/run.mjs --only e2e --runs 10 --rows a,b
+dev/scan-bench/build-burst.sh                          # once: builds the burst page (about 90 s, Docker, pinned Flutter image)
+$NODE dev/scan-bench/run.mjs --only burst --intervals 0,2,10 --runs 10 --label before   # the 60-character reader burst
 $NODE dev/scan-bench/run.mjs --report                  # only regenerate RESULTS.md (e.g. after editing FINDINGS.md)
 ```
 
 | flag | meaning | default |
 |---|---|---|
-| `--only` | `decode`, `camera`, `e2e` (repeatable or comma list) | all three |
+| `--only` | `decode`, `camera`, `e2e`, `burst` (repeatable or comma list) | the first three (`burst` needs `build-burst.sh` first, so it is opt-in) |
 | `--n` | timed `readBarcodes` calls per decode cell (after 3 warm-ups) | 30 |
-| `--runs` | e2e runs per row | 10 |
+| `--runs` | e2e runs per row; burst runs per interval | 10 |
+| `--intervals` | burst: the Node-side schedule between keys, ms (0 = write every command without waiting) | `0,2,10` |
+| `--label` | burst: store the run under `results.sections.burst.before` or `.after` | `before` |
 | `--images` | decode: substring filter on image ids (`fixture base`, `fixture rot5`, `fixture blur2`, `owner carton`, `owner bag`) | all |
 | `--widths` | decode: canvas widths | `640,1024,1280,1920` |
 | `--configs` | decode: `base`, `tryHarder:false`, `tryRotate:false`, `maxNumberOfSymbols:3`, `binarizer:LocalAverage` | all |
@@ -35,7 +39,7 @@ $NODE dev/scan-bench/run.mjs --report                  # only regenerate RESULTS
 
 | env | meaning | default |
 |---|---|---|
-| `CHROME` | headless Chrome binary | the Playwright `chrome-headless-shell` under `/root/.cache/ms-playwright/` |
+| `CHROME` | headless Chrome binary | the newest Playwright `chrome-headless-shell` installed under `/root/.cache/ms-playwright/` |
 | `OWNER_PHOTOS` | directory holding `IMG_7391.JPG` (carton, 2560x1441) and `IMG_7392.JPG` (bag, 1441x2560) | `/root/Downloads` |
 
 Every run writes `results.json` (raw numbers, keyed by section; decode cells are keyed by
@@ -61,6 +65,8 @@ skipped.
 | `run.mjs` | CLI: drift check, sections, merge into `results.json`, writes `RESULTS.md` |
 | `lib.mjs` | static server (correct MIME incl. `application/wasm`), Chrome launcher, tiny CDP client |
 | `page.mjs` | code that runs in the page: decode cells, camera probe, the e2e driver loop and the harness-side observation hooks |
+| `burst.mjs` | the burst section: the 60-character payload, the CDP key events, the per-run analysis |
+| `build-burst.sh` | builds `frontend/tool/scan_bench/burst_main.dart` (bench-only web entry that mounts the real `ScannerTemSessionDialog` with a fake submit) into `tmp/burst-web/` |
 | `halves.mjs` | one JS port of the Dart tem rules, used by Node (self-check) and the page |
 | `report.mjs` | `RESULTS.md` renderer |
 | `make-fixture.sh`, `dmtx.mjs`, `code128.mjs` | fixture generator and its two barcode encoders |
@@ -143,6 +149,46 @@ The y4m files are generated into `tmp/` at run time with `ffmpeg` from `fixtures
 10 fps, 3 s (looped by Chrome), yuv420p; the frame is padded with the background grey and
 cropped with an oscillating offset (x +-12 px, y +-6 px, whole periods, so the loop is
 seamless), then scaled (`flags=area`) to the row's size. They are not committed.
+
+### 4. burst — a reader's 60-character burst through the real scan field
+
+What the plant tablet shows: a ~60-character DataMatrix payload typed by a USB/BT keyboard-wedge reader into
+`ScannerTemSessionDialog` (`AppScanField` -> `TemSession.collect`) arrives visibly character by character
+and takes 1-2 s to commit. This section types such a burst into the **real dialog** (built from `lib/` by
+`build-burst.sh`, no app code changed) and times each stage.
+
+**The payload.** A tem has two halves, the fields half and the identity half. `LabelScan.parse` reads the first
+three `*`-separated fields of the fields half (product, lot, quantity) and ignores any further fields, so that
+half can legitimately be padded to exactly **60 characters** and still parse:
+`*PLAS8NN010*0949-62995*100*PC*09*` plus a 27-character filler field (`burst.mjs`, `LONG_HALF`). The identity
+half is the printed serial `S<8 digits>` (9 characters, as short as the real one), fresh for every run. The
+identity DataMatrix `*description*serial*` could carry length too, but the fields half is the one that is long on
+a real label. `selfCheckBurst()` asserts length 60 and that `halves.mjs` reads the pair as complete.
+The 60-character half goes first. Once the field has committed it (and 200 ms later, the operator moving the
+reader) the short half is typed, so the fake submit fires once with the pair.
+
+**The keys.** Per character `Input.dispatchKeyEvent` `keyDown` (`text`, `unmodifiedText`, `key`, `code`,
+`windowsVirtualKeyCode`, modifiers 8 = Shift for upper case and `*`) then `keyUp`; the terminator is Enter
+(`text` `\r`, vk 13). For interval 0 all commands are written without waiting for an answer (CDP runs a
+session's commands in order; awaiting each costs ~20 ms a key), for 2 and 10 ms each key is written on an absolute
+Node-side schedule. The page does not see that schedule exactly: Chrome hands keys to the page in frame-sized
+batches, so the table reports the achieved spacing (mean and p50 / p95 of consecutive `keydown`s).
+
+**Definitions.** All times are `performance.now()` of the page, ms from the first `keydown` of the 60-character half.
+"Seen by the app" means the `TextEditingController` of the `EditableText` under `ScannerTemSessionDialog.fieldKey`
+changed (a listener in `burst_main.dart`, the bench-only entry; nothing in `lib/`). `first` = the first controller
+change; `last` = the first controller value equal to the whole payload; `commit` = the controller's `clear()` that the
+half's Enter causes (`_commit`); `submit` = the fake submit called with the pair, measured from the same origin and so
+including the 200 ms pause and the short half; "2nd half start to submit" isolates the short half. `n/60` is the
+length of the controller text just before the commit; lost / duplicated characters are a per-character multiset
+difference against the payload, "reordered" is the same characters in another order; "DOM input exact" repeats the
+check on the hidden DOM input's value. Per character: `keydown` to DOM `input`, and DOM `input` to the controller
+changing, matched by prefix. "Long frames" are the page's `long-animation-frame` entries (>= 50 ms) between the
+first key and the commit, observed passively by the harness. Painting is **not** measured: a character can be
+seen by the app a whole frame before it is on the screen.
+
+Chrome here is headless with `--disable-gpu`, so Flutter's CanvasKit draws with software GL: frame costs are not a
+tablet's. `--label after` stores the run beside `before` with the same shape; RESULTS.md then shows both side by side.
 
 ## Fixture design (`make-fixture.sh`)
 
