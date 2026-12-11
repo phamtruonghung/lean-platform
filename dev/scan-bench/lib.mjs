@@ -1,7 +1,7 @@
 // Static server + headless Chrome launcher + a tiny CDP client. No dependencies.
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { readFileSync, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, rmSync, statSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,8 +9,14 @@ import { fileURLToPath } from 'node:url';
 export const here = path.dirname(fileURLToPath(import.meta.url));
 export const repo = path.resolve(here, '../..');
 export const webRoot = path.join(repo, 'frontend/web');
-export const CHROME = process.env.CHROME ||
-  '/root/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell';
+// The Playwright headless shell that is installed (newest build), unless CHROME says otherwise.
+const PLAYWRIGHT = '/root/.cache/ms-playwright';
+const installedChrome = () => {
+  const dirs = existsSync(PLAYWRIGHT) ? readdirSync(PLAYWRIGHT).filter((d) => d.startsWith('chromium_headless_shell-')).sort().reverse() : [];
+  const bins = dirs.map((d) => path.join(PLAYWRIGHT, d, 'chrome-headless-shell-linux64/chrome-headless-shell')).filter(existsSync);
+  return bins[0] || path.join(PLAYWRIGHT, 'chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell');
+};
+export const CHROME = process.env.CHROME || installedChrome();
 export const OWNER_PHOTOS = process.env.OWNER_PHOTOS || '/root/Downloads';
 export const OWNER_FILES = ['IMG_7391.JPG', 'IMG_7392.JPG'];
 
@@ -56,6 +62,20 @@ export function startServer() {
     }
     const file = path.normalize(path.join(webRoot, p === '/' ? 'index.html' : p));
     if (!file.startsWith(webRoot + path.sep)) return send(res, 403, 'text/plain', 'forbidden');
+    serveFile(res, file);
+  });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => {
+    resolve({ server, port: server.address().port, origin: `http://127.0.0.1:${server.address().port}`,
+      close: () => new Promise((r) => server.close(r)) });
+  }));
+}
+
+// A plain static server for one directory (the burst section's Flutter web build).
+export function startStaticServer(root) {
+  const server = http.createServer((req, res) => {
+    const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const file = path.normalize(path.join(root, p === '/' ? 'index.html' : p));
+    if (!file.startsWith(root + path.sep)) return send(res, 403, 'text/plain', 'forbidden');
     serveFile(res, file);
   });
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => {
@@ -111,6 +131,7 @@ export async function launchChrome(extraArgs = []) {
       const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
       const page = {
         targetId,
+        send: (method, params = {}) => cdp.send(method, params, sessionId),
         async eval(expression, timeoutMs = 240000) {
           const call = cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
           let timer;

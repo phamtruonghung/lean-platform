@@ -2,12 +2,15 @@
 // Re-runnable benchmark of the web tem-scan pipeline. See README.md.
 //   node dev/scan-bench/run.mjs [--only decode,camera,e2e] [--n 30] [--runs 10]
 //        [--images id,..] [--widths 640,..] [--configs id,..] [--rows id,..]
+//   node dev/scan-bench/run.mjs --only burst [--intervals 0,2,10] [--runs 10] [--label before|after]
+//        (needs dev/scan-bench/build-burst.sh first; not part of the default sections)
 //   node dev/scan-bench/run.mjs --report     (only regenerate RESULTS.md from results.json + FINDINGS.md)
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { here, repo, webRoot, CHROME, OWNER_PHOTOS, OWNER_FILES, startServer, launchChrome } from './lib.mjs';
+import { here, repo, webRoot, CHROME, OWNER_PHOTOS, OWNER_FILES, startServer, startStaticServer, launchChrome } from './lib.mjs';
+import * as BURST from './burst.mjs';
 import * as H from './halves.mjs';
 import { renderResults } from './report.mjs';
 
@@ -20,7 +23,11 @@ const N = Number(opt('n', ['30'])[0]);
 const RUNS = Number(opt('runs', ['10'])[0]);
 const WARMUPS = 3;
 const E2E_TIMEOUT_MS = 20000;
-for (const s of only) if (!['decode', 'camera', 'e2e'].includes(s)) { console.error('unknown --only ' + s); process.exit(2); }
+const INTERVALS = opt('intervals', ['0', '2', '10']).map(Number);
+const LABEL = opt('label', ['before'])[0];
+if (!['before', 'after'].includes(LABEL)) { console.error('--label must be before or after'); process.exit(2); }
+if (INTERVALS.some((x) => !Number.isFinite(x) || x < 0)) { console.error('bad --intervals'); process.exit(2); }
+for (const s of only) if (!['decode', 'camera', 'e2e', 'burst'].includes(s)) { console.error('unknown --only ' + s); process.exit(2); }
 
 // --- the options under test, checked against the shipped file --------------------
 const OPTIONS = { formats: ['DataMatrix', 'Code128'], tryHarder: true, tryRotate: true, binarizer: 'GlobalHistogram', maxNumberOfSymbols: 8 };
@@ -192,10 +199,42 @@ async function runE2e(srv) {
   rmSync(path.join(tmp, 'unused'), { force: true });
 }
 
+// --- burst ---------------------------------------------------------------------------------
+async function runBurst() {
+  const root = path.join(here, 'tmp/burst-web');
+  if (!existsSync(path.join(root, 'index.html'))) { console.error('burst build missing: run dev/scan-bench/build-burst.sh'); process.exit(4); }
+  const srv = await startStaticServer(root);
+  const chrome = await launchChrome();
+  try {
+    const rows = [];
+    for (const gap of INTERVALS) {
+      const page = await chrome.newPage(srv.origin + '/');
+      try {
+        let ready = false;
+        for (let i = 0; i < 300 && !ready; i++) {
+          ready = await page.eval('window.__burst ? __burst.ready() : false').catch(() => false);
+          if (!ready) await new Promise((r) => setTimeout(r, 100));
+        }
+        if (!ready) throw new Error('burst page never became ready');
+        const runs = await BURST.runInterval(page, gap, RUNS, WARMUPS, log);
+        rows.push({ intervalMs: gap, runs });
+      } finally { await page.close(); }
+    }
+    // The sha build-burst.sh stamped next to the page (the tree that was built, not the HEAD of now).
+    const shaFile = path.join(root, 'build-sha.txt');
+    const sha = existsSync(shaFile) ? readFileSync(shaFile, 'utf8').trim() || null : null;
+    const b = (results.sections.burst ||= {});
+    b[LABEL] = { date: stamp(), sha, chrome: chrome.version, cpu: cpuLine, runs: RUNS, warmups: WARMUPS, payloadLength: BURST.HALF_LEN,
+      longHalfShape: BURST.LONG_HALF.replace(/[A-Z0-9]/g, 'X'), rows };
+    b.date = b[LABEL].date; b.runs = RUNS;
+  } finally { await chrome.close(); await srv.close(); }
+}
+
 // --- main --------------------------------------------------------------------------------
 if (reportOnly) { save(); console.log('RESULTS.md regenerated'); process.exit(0); }
 checkDrift();
 H.selfCheck();
+BURST.selfCheckBurst();
 if (!existsSync(path.join(here, 'fixtures/frame-base.png'))) { console.error('fixtures missing: run dev/scan-bench/make-fixture.sh'); process.exit(4); }
 const srv = await startServer();
 try {
@@ -205,6 +244,7 @@ try {
   if (only.includes('camera')) { await runCamera(srv); save(); }
   if (only.includes('decode')) { await runDecode(srv); save(); }
   if (only.includes('e2e')) { await runE2e(srv); save(); }
+  if (only.includes('burst')) { await runBurst(); save(); }
   save();
   log('wrote RESULTS.md and results.json');
 } finally { await srv.close(); }

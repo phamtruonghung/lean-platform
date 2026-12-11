@@ -31,9 +31,9 @@
 /// by hand and finished with `Enter` is committed the same way, which is what a
 /// person standing at the machine with a broken reader needs.
 ///
-/// **The caller's `Key` lands on the `TextField`.** This widget is a
-/// `StatelessWidget` with a private field-key parameter and a factory
-/// constructor that takes `key` and hands it to the field it builds. That is
+/// **The caller's `Key` lands on the `TextField`.** This widget has a private
+/// field-key parameter and a factory constructor that takes `key` and hands it
+/// to the field it builds. That is
 /// deliberate: every existing test finds a code field by the key its dialog
 /// declares (`AssetFormDialog.codeKey`, and `tester.widget<TextField>(…)` over
 /// it), and a wrapper holding that key would either break those finders or make
@@ -45,14 +45,34 @@
 /// Employee number should leave the pointer nowhere near the badge field, and
 /// `FocusScope.nextFocus()` moves to the PIN in traversal order — the same order
 /// `Tab` uses, so no second notion of "the next field" is introduced.
+///
+/// **[burst]: a reader's symbol taken as raw keys, not as typing.** A symbol of
+/// sixty characters typed through `EditableText` costs, per character, a trip
+/// through the text-input path (on a tablet, the IME) plus a rebuild, layout and
+/// paint of the field — and measured on the scanner scan session
+/// (`dev/scan-bench/FINDINGS.md`, burst) that showed the code character by
+/// character and took one to two seconds to commit. With `burst: true` the same
+/// `Focus` ancestor that already sees the reader's `Enter` also takes each
+/// printable key (no ctrl, alt or meta held) into an in-memory buffer and says
+/// *handled*, so on the web the engine stops the key before it reaches the
+/// hidden input. The buffer is shown with at most one controller write per frame
+/// — the controller text when the burst began, plus the buffer — so a person
+/// still watches the code arrive and a listener on the controller still sees it.
+/// `Enter` writes what is still unshown, commits once, and drops the buffer and
+/// the pending write, so a late frame cannot put a committed symbol back.
+/// Nothing else changes: the soft keyboard and `enterText` still go through
+/// `EditableText`, and `Enter` commits the controller's text plus the buffer.
+/// It is opt-in because a field a person types a name into should keep the
+/// platform's own text input (composition, autocorrect, selection).
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import 'app_camera_scan.dart';
 
-class AppScanField extends StatelessWidget {
+class AppScanField extends StatefulWidget {
   const AppScanField._({
     required this.fieldKey,
     required this.controller,
@@ -66,6 +86,7 @@ class AppScanField extends StatelessWidget {
     this.advanceFocusOnScan = false,
     this.showCameraButton = true,
     this.focusNode,
+    this.burst = false,
   });
 
   /// Builds the field. [key] is the `TextField`'s own key — see this class's
@@ -83,6 +104,7 @@ class AppScanField extends StatelessWidget {
     bool advanceFocusOnScan = false,
     bool showCameraButton = true,
     FocusNode? focusNode,
+    bool burst = false,
   }) {
     return AppScanField._(
       fieldKey: key,
@@ -97,6 +119,7 @@ class AppScanField extends StatelessWidget {
       advanceFocusOnScan: advanceFocusOnScan,
       showCameraButton: showCameraButton,
       focusNode: focusNode,
+      burst: burst,
     );
   }
 
@@ -137,6 +160,12 @@ class AppScanField extends StatelessWidget {
   /// does.
   final FocusNode? focusNode;
 
+  /// Whether a reader's printable keys are taken as raw keys into a buffer,
+  /// shown once per frame, instead of typed through `EditableText` — see this
+  /// library's doc. False (every field but the scanner scan session's) leaves
+  /// the field exactly as it was.
+  final bool burst;
+
   /// What a reader adds around a code, removed before the code is used.
   ///
   /// Every rune below `0x20` and `0x7F` is a control character — a reader's
@@ -160,11 +189,97 @@ class AppScanField extends StatelessWidget {
     return kept.toString().trim();
   }
 
+  @override
+  State<AppScanField> createState() => _AppScanFieldState();
+}
+
+class _AppScanFieldState extends State<AppScanField> {
+  /// The printable keys taken since the burst began, not yet committed.
+  final StringBuffer _buffer = StringBuffer();
+
+  /// The controller's text when the burst began; the shown text is this plus
+  /// the buffer.
+  String _base = '';
+
+  /// What the last per-frame write put in the controller, `null` before the
+  /// first of a burst, when the field still shows [_base]. A controller that
+  /// differs from what the field last showed was edited by someone else (the
+  /// soft keyboard, a paste, a test), and that edit wins.
+  String? _written;
+
+  /// The pending per-frame write, `null` when none is scheduled.
+  int? _flushId;
+
+  @override
+  void dispose() {
+    _cancelFlush();
+    super.dispose();
+  }
+
+  void _cancelFlush() {
+    final id = _flushId;
+    if (id == null) return;
+    SchedulerBinding.instance.cancelFrameCallbackWithId(id);
+    _flushId = null;
+  }
+
+  void _resetBurst() {
+    _buffer.clear();
+    _written = null;
+    _cancelFlush();
+  }
+
+  /// Whether [character] is something a reader typed rather than a control key.
+  static bool _printable(String? character) {
+    if (character == null || character.isEmpty) return false;
+    for (final rune in character.runes) {
+      if (rune < 0x20 || rune == 0x7F) return false;
+    }
+    return true;
+  }
+
+  void _take(String character) {
+    final controller = widget.controller;
+    if (_buffer.isEmpty || (_written ?? _base) != controller.text) {
+      _buffer.clear();
+      _base = controller.text;
+      _written = null;
+    }
+    _buffer.write(character);
+    _flushId ??= SchedulerBinding.instance.scheduleFrameCallback((_) {
+      _flushId = null;
+      _flush();
+    });
+  }
+
+  /// Writes the base plus the buffer into the controller, once, cursor at the
+  /// end. Nothing when the buffer is empty — after a commit there is nothing to
+  /// put back.
+  void _flush() {
+    if (_buffer.isEmpty) return;
+    final text = _base + _buffer.toString();
+    if (text == _written) return;
+    _written = text;
+    widget.controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    widget.onChanged?.call(text);
+  }
+
+  /// A closing `Enter` or the soft keyboard's done: shows what the buffer still
+  /// holds, drops the buffer and the pending write, then commits the controller.
+  void _submit(BuildContext context) {
+    _flush();
+    _resetBurst();
+    _commit(context);
+  }
+
   void _commit(BuildContext context) {
-    final code = AppScanField.normalize(controller.text);
+    final code = AppScanField.normalize(widget.controller.text);
     if (code.isEmpty) return;
-    if (code != controller.text) {
-      controller.value = TextEditingValue(
+    if (code != widget.controller.text) {
+      widget.controller.value = TextEditingValue(
         text: code,
         selection: TextSelection.collapsed(offset: code.length),
       );
@@ -172,10 +287,10 @@ class AppScanField extends StatelessWidget {
       // never sees it. A caller whose submit gate watches the text
       // (`onChanged: (_) => setState(() {})`) has to be told, or it would keep
       // a stale gate shut over a value the form would now post.
-      onChanged?.call(code);
+      widget.onChanged?.call(code);
     }
-    onScanned?.call(code);
-    if (advanceFocusOnScan) _advanceToNextTextField(context);
+    widget.onScanned?.call(code);
+    if (widget.advanceFocusOnScan) _advanceToNextTextField(context);
   }
 
   /// Moves focus to the next control that takes text — the badge-then-PIN shape
@@ -210,19 +325,19 @@ class AppScanField extends StatelessWidget {
   /// applied by the button, same [onChanged] so a caller's submit gate sees it,
   /// same [onScanned].
   void _takeScanned(String code) {
-    if (!enabled || code.isEmpty) return;
-    controller.value = TextEditingValue(
+    if (!widget.enabled || code.isEmpty) return;
+    widget.controller.value = TextEditingValue(
       text: code,
       selection: TextSelection.collapsed(offset: code.length),
     );
-    onChanged?.call(code);
-    onScanned?.call(code);
+    widget.onChanged?.call(code);
+    widget.onScanned?.call(code);
   }
 
   /// Names the camera button in this field's own `Key` when it carries one, so
   /// two code fields in one dialog do not share a key.
   String get _scanName {
-    final key = fieldKey;
+    final key = widget.fieldKey;
     return key is ValueKey<String> ? key.value : 'code';
   }
 
@@ -232,34 +347,43 @@ class AppScanField extends StatelessWidget {
       canRequestFocus: false,
       skipTraversal: true,
       onKeyEvent: (node, event) {
+        if (!widget.enabled) return KeyEventResult.ignored;
+        if (widget.burst && (event is KeyDownEvent || event is KeyRepeatEvent) && _printable(event.character)) {
+          final keyboard = HardwareKeyboard.instance;
+          if (!keyboard.isControlPressed && !keyboard.isAltPressed && !keyboard.isMetaPressed) {
+            _take(event.character!);
+            // Handled so the engine stops the key before the hidden input: the
+            // character is the buffer's now, not the text field's.
+            return KeyEventResult.handled;
+          }
+        }
         if (event is! KeyDownEvent) return KeyEventResult.ignored;
         final key = event.logicalKey;
         if (key != LogicalKeyboardKey.enter && key != LogicalKeyboardKey.numpadEnter) {
           return KeyEventResult.ignored;
         }
-        if (!enabled) return KeyEventResult.ignored;
-        _commit(context);
+        _submit(context);
         // Handled so the reader's `Enter` stops here: it is the field's
         // terminator, not an activation of whatever control comes next.
         return KeyEventResult.handled;
       },
       child: TextField(
-        key: fieldKey,
-        controller: controller,
-        enabled: enabled,
-        autofocus: autofocus,
-        focusNode: focusNode,
-        onChanged: onChanged,
-        onSubmitted: enabled ? (_) => _commit(context) : null,
+        key: widget.fieldKey,
+        controller: widget.controller,
+        enabled: widget.enabled,
+        autofocus: widget.autofocus,
+        focusNode: widget.focusNode,
+        onChanged: widget.onChanged,
+        onSubmitted: widget.enabled ? (_) => _submit(context) : null,
         textInputAction: TextInputAction.done,
-        textCapitalization: textCapitalization,
+        textCapitalization: widget.textCapitalization,
         decoration: InputDecoration(
-          labelText: label,
-          helperText: helperText,
+          labelText: widget.label,
+          helperText: widget.helperText,
           border: const OutlineInputBorder(),
           // The second reader, beside the first: a phone's camera. A field that
           // is not taking input has no business offering one.
-          suffixIcon: enabled && showCameraButton ? AppCameraScanButton(name: _scanName, onScanned: _takeScanned) : null,
+          suffixIcon: widget.enabled && widget.showCameraButton ? AppCameraScanButton(name: _scanName, onScanned: _takeScanned) : null,
         ),
       ),
     );

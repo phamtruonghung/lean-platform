@@ -14,6 +14,71 @@ const s1 = (x) => (x === null || x === undefined ? '-' : (x / 1000).toFixed(2));
 const pc = (k, n) => (n ? ((100 * k) / n).toFixed(0) + '%' : '-');
 const table = (head, rows) => [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
 
+// One interval's row of the burst table, from its raw runs.
+function burstStats(row) {
+  const runs = row.runs, N = runs.length;
+  const col = (k) => runs.map((r) => r[k]);
+  const gaps = runs.flatMap((r) => r.gapsMs);
+  const pair = (k) => `${f0(pct(col(k), 0.5))} / ${f0(pct(col(k), 0.95))}`;
+  const lf = runs.flatMap((r) => r.longFrameMs || []);
+  return {
+    gap: f1(pct(gaps, 0.5)), gapP95: f1(pct(gaps, 0.95)), delivered: `${f0(pct(col('delivered'), 0.5))}/60 (min ${Math.min(...col('delivered'))})`,
+    exact: `${runs.filter((r) => r.exact).length}/${N}`, domExact: `${runs.filter((r) => r.domExact).length}/${N}`,
+    lost: runs.reduce((a, r) => a + r.lost, 0), reordered: runs.filter((r) => r.reordered).length, dup: runs.reduce((a, r) => a + r.dup, 0),
+    first: `${f1(pct(col('firstMs'), 0.5))} / ${f1(pct(col('firstMs'), 0.95))}`, last: pair('lastMs'), commit: pair('commitMs'), submit: pair('submitMs'),
+    submitHalf2: pair('submitAfterHalf2Ms'), gapMean: f1(pct(col('gapMeanMs'), 0.5)),
+    k2i: pair2(runs.flatMap((r) => r.kdToInput)), i2t: pair2(runs.flatMap((r) => r.inputToText)),
+    writes: f0(pct(runs.map((r) => (r.writes !== undefined ? r.writes : r.textEvents - 11)), 0.5)),
+    domIn: runs.every((r) => r.domInputsInBurst === undefined) ? '-' : f0(pct(col('domInputsInBurst'), 0.5)),
+    frames: lf.length ? `${(lf.length / N).toFixed(1)} per run, ${f0(pct(lf, 0.5))} ms p50` : '0',
+    commitRange: `${f1(Math.min(...col('commitMs')))} / ${f1(pct(col('commitMs'), 0.5))} / ${f1(Math.max(...col('commitMs')))}`,
+    commitSpan: `${f0(pct(col('commitMs'), 0.5))} (${f0(Math.min(...col('commitMs')))}–${f0(Math.max(...col('commitMs')))})`,
+    writesRange: rangeOf(runs.map((r) => (r.writes !== undefined ? r.writes : null))),
+    domRange: rangeOf(col('domInputsInBurst')),
+    last50: pct(col('lastMs'), 0.5), commit50: pct(col('commitMs'), 0.5), submit50: pct(col('submitMs'), 0.5),
+  };
+}
+// p50 with (min–max) when the runs differ; '-' when the field is missing.
+function rangeOf(a) {
+  const v = a.filter((x) => x !== null && x !== undefined);
+  if (!v.length) return '-';
+  const lo = Math.min(...v), hi = Math.max(...v);
+  return lo === hi ? f0(lo) : `${f0(pct(v, 0.5))} (${f0(lo)}–${f0(hi)})`;
+}
+const pair2 = (a) => `${f1(pct(a, 0.5))} / ${f1(pct(a, 0.95))}`;
+
+function renderBurst(b, depth) {
+  const H = '#'.repeat(depth) + ' ';
+  const out = [];
+  const labels = ['before', 'after'].filter((l) => b[l]);
+  const stats = {};
+  for (const l of labels) stats[l] = Object.fromEntries(b[l].rows.map((r) => [r.intervalMs, burstStats(r)]));
+  for (const l of labels) {
+    const d = b[l];
+    out.push(`${H}4. burst (${l}) — a 60-character reader burst through the real scan field`, '',
+      `${d.date}, built from ${d.sha ? '`' + d.sha + '`' : 'an unknown commit'}, ${d.chrome}, ${d.cpu}. ${d.runs} timed runs per interval after ${d.warmups} warm-ups, one fresh scan session per run. ` +
+      'Payload: a 60-character fields half (`' + d.longHalfShape + '`, shape only) then the printed `S<serial>` (9 characters), typed with CDP `Input.dispatchKeyEvent` ' +
+      '(keyDown with text, then keyUp; Shift on upper case and `*`; Enter = `\\r`), 200 ms after the field committed the first half. ' +
+      '"interval" is the schedule on the Node side (0 = every command written without waiting); "mean gap" is what the page really saw: (last `keydown` - first) / 60 over the 60-character half; "gap p50 / p95" are the spacing of consecutive `keydown`s (the page receives keys in batches, one per frame, so the median can be far below the mean). ' +
+      'Times are ms from the first `keydown` of the burst. "seen by the app" = the `TextEditingController` of the `EditableText` under `ScannerTemSessionDialog.fieldKey` changed. ' +
+      '`first` = first char seen, `last` = first controller value equal to the whole payload, `commit` = the controller\'s `clear()` that follows (Enter of the 60-character half), `submit` = the fake submit called with the pair (after the second half\'s Enter). ' +
+      'p50 / p95. `n/60` = length of the controller text just before the commit.', '',
+      table(['interval ms', 'mean gap ms', 'gap p50 / p95 ms', 'n/60', 'byte-exact', 'DOM input exact', 'lost', 'reordered runs', 'dup', 'first p50 / p95', 'last p50 / p95', 'commit p50 / p95', 'commit min / p50 / max', 'submit p50 / p95', '2nd half start to submit p50 / p95'],
+        b[l].rows.map((r) => { const s = stats[l][r.intervalMs]; return [r.intervalMs, s.gapMean, `${s.gap} / ${s.gapP95}`, s.delivered, s.exact, s.domExact, s.lost, s.reordered, s.dup, s.first, s.last, s.commit, s.commitRange, s.submit, s.submitHalf2]; })), '',
+      `Attribution per char (p50 / p95, ms; pooled over runs): \`keydown\` to DOM \`input\`, and DOM \`input\` to the controller changing.`, '',
+      table(['interval ms', 'keydown to input', 'input to controller', 'long frames (>= 50 ms) before the commit', 'controller writes per burst p50 (min–max)', 'DOM input events in burst p50 (min–max)'],
+        b[l].rows.map((r) => { const s = stats[l][r.intervalMs]; return [r.intervalMs, s.k2i, s.i2t, s.frames, s.writesRange === '-' ? s.writes : s.writesRange, s.domRange]; })), '');
+  }
+  if (labels.length === 2) {
+    const cell = (k, i, g) => `${f0(stats.before[i]?.[k])} → ${f0(stats.after[i]?.[k])}`;
+    out.push(`${H}4. burst — before → after (p50 ms)`, '',
+      table(['interval ms', 'byte-exact', 'last char seen', 'commit p50 (min–max)', 'submit', 'controller writes per burst'],
+        b.before.rows.filter((r) => stats.after[r.intervalMs]).map((r) => { const i = r.intervalMs;
+          return [i, `${stats.before[i].exact} → ${stats.after[i].exact}`, cell('last50', i), `${f0(stats.before[i]?.commit50)} (${stats.before[i].commitSpan.split(' (')[1]} → ${stats.after[i].commitSpan}`, cell('submit50', i), `${stats.before[i].writes} → ${stats.after[i].writesRange === '-' ? stats.after[i].writes : stats.after[i].writesRange}`]; })), '');
+  }
+  return out;
+}
+
 export function renderTables(results, depth) {
   const H = '#'.repeat(depth) + ' ', H2 = '#'.repeat(depth + 1) + ' ';
   const out = [];
@@ -72,6 +137,9 @@ export function renderTables(results, depth) {
           f0(allG('attempts')), f0(allG('skippedBusy')), f0(allG('empty')), f0(allG('readCount')), f1(pct(r.runs.map((x) => x.readMsMean), 0.5))];
       })), '');
   }
+
+  const burst = results.sections?.burst;
+  if (burst && (burst.before || burst.after)) out.push(...renderBurst(burst, depth));
 
   return out;
 }

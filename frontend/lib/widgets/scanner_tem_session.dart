@@ -8,6 +8,10 @@
 /// [TemSession.collect] as a one-element list, and the controller's `TemCapture`
 /// joins the two halves exactly as it joins two camera frames.
 ///
+/// The field is built with `burst: true`, so a symbol of sixty characters is
+/// taken as raw keys and shown once per frame, not typed through the text input
+/// one character at a time (see `app_scan_field.dart`).
+///
 /// **A reader types where focus is, so focus is the thing to keep.** The field is
 /// emptied and focused again after every commit and after every change of the
 /// session (an answer, a refusal, the "already scanned" note), and a tap anywhere
@@ -149,6 +153,7 @@ class _ScannerTemSessionDialogState extends State<ScannerTemSessionDialog> {
                             focusNode: _focusNode,
                             autofocus: true,
                             showCameraButton: false,
+                            burst: true,
                             label: l10n?.scannerSessionHint ??
                                 'Scan the tem with the reader — both codes, one after the other.',
                             onScanned: _commit,
