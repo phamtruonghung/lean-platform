@@ -2617,6 +2617,14 @@ class AppLocalizationsVi extends AppLocalizations {
       'Không hiển thị được chữ ký này.';
 
   @override
+  String get commonYourSignature => 'Chữ ký của bạn';
+
+  @override
+  String commonSignatureOf(Object name) {
+    return 'Chữ ký của $name';
+  }
+
+  @override
   String employeeSignatureSetForBy(Object displayName, Object who) {
     return 'Đặt cho $displayName bởi $who';
   }
@@ -5206,7 +5214,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get commonThePictureCouldNotBeLoaded => 'Không tải được ảnh';
 
   @override
-  String get issueImagesAPictureOfTheIssue => 'Ảnh của vấn đề';
+  String issueImagesQualityIssuePicture(Object number) {
+    return 'Ảnh vấn đề chất lượng $number';
+  }
+
+  @override
+  String get issueImagesThePictureYouAreAdding => 'Ảnh bạn sắp thêm';
 
   @override
   String get issueImagesRemoveThisPicture2 => 'Bỏ ảnh này';
@@ -9803,4 +9816,235 @@ class AppLocalizationsVi extends AppLocalizations {
   String cartonQcMeasurementListExported(String filename) {
     return 'Đã lưu $filename';
   }
+
+  @override
+  String get privacyNoticeLinkLabel => 'Thông báo về dữ liệu cá nhân';
+
+  @override
+  String get privacyNoticeTitle => 'Thông báo về dữ liệu cá nhân';
+
+  @override
+  String get privacyNoticeIntro =>
+      'Nền tảng lưu giữ những dữ liệu cá nhân nào của bạn, ai chịu trách nhiệm về chúng, được lưu trong bao lâu và cách yêu cầu chỉnh sửa hoặc xóa.';
+
+  @override
+  String get privacyNoticeBack => 'Quay lại';
+
+  @override
+  String get privacyNoticeCouldNotLoad => 'Không tải được thông báo';
+
+  @override
+  String get privacyNoticeNotConfigured =>
+      'Chưa cấu hình — quản trị viên cần nhập';
+
+  @override
+  String privacyNoticeVersion(int version) {
+    return 'Phiên bản thông báo $version';
+  }
+
+  @override
+  String get privacyNoticeControllerHeading =>
+      'Ai chịu trách nhiệm về dữ liệu của bạn';
+
+  @override
+  String get privacyNoticeCompanyName => 'Tên pháp lý của công ty';
+
+  @override
+  String get privacyNoticeCompanyAddress => 'Địa chỉ công ty';
+
+  @override
+  String get privacyNoticeContactHeading => 'Đầu mối bảo vệ dữ liệu cá nhân';
+
+  @override
+  String get privacyNoticeContactName => 'Họ tên';
+
+  @override
+  String get privacyNoticeContactEmail => 'Email';
+
+  @override
+  String get privacyNoticeContactPhone => 'Điện thoại';
+
+  @override
+  String get privacyNoticeDataHeading => 'Dữ liệu được lưu và ai xem được';
+
+  @override
+  String get privacyNoticeGroup1Title => 'Hồ sơ nhân viên';
+
+  @override
+  String get privacyNoticeGroup1Text =>
+      'Mã nhân viên, họ tên, email công việc, ngày vào và ngày nghỉ việc, loại hợp đồng, đơn vị tổ chức, tổ và trung tâm chi phí. Mọi tài khoản đã được duyệt đều xem được trong Danh bạ (PPL_DIRECTORY_DISPLAY); chỉ quản trị viên được sửa (PPL_DIRECTORY_CHANGE).';
+
+  @override
+  String get privacyNoticeGroup2Title => 'Tài khoản và đăng nhập';
+
+  @override
+  String get privacyNoticeGroup2Text =>
+      'Email, tên hiển thị, nhân viên được liên kết, lần đăng nhập gần nhất, mã băm mật khẩu và các phiên đăng nhập, được lưu để đăng nhập cho bạn. Chỉ quản trị viên xem được tài khoản (ADM_ACCOUNTS_DISPLAY).';
+
+  @override
+  String get privacyNoticeGroup3Title =>
+      'Mã PIN và đăng nhập trên thiết bị xưởng';
+
+  @override
+  String get privacyNoticeGroup3Text =>
+      'Mã băm của mã PIN xưởng, mã nhận diện có thời hạn ngắn và số lần nhập sai PIN, được lưu để bạn đăng nhập trên thiết bị xưởng dùng chung. Bản thân mã PIN không bao giờ được lưu.';
+
+  @override
+  String get privacyNoticeGroup4Title => 'Chấm công và nghỉ phép';
+
+  @override
+  String get privacyNoticeGroup4Text =>
+      'Bản ghi chấm công kèm lý do vắng mặt và ghi chú, và đơn nghỉ phép kèm ghi chú, có thể chứa thông tin sức khỏe. Bảng chấm công hiển thị cho người xem được Nhà máy (PPL_ATTENDANCE_DISPLAY); đơn nghỉ phép chỉ người yêu cầu, chính nhân viên đó, người có quyền sửa đơn vị tổ chức của đơn và quản trị viên xem được.';
+
+  @override
+  String get privacyNoticeGroup5Title => 'Đào tạo, bài đánh giá và chữ ký';
+
+  @override
+  String get privacyNoticeGroup5Text =>
+      'Hồ sơ và câu trả lời đào tạo, các lượt làm bài đánh giá và điểm, và ảnh chữ ký bạn lưu. Hồ sơ đào tạo hiển thị cho người có PPL_TRAINING_DISPLAY; điểm chỉ bạn, quản trị viên và người chấm bài (PPL_ASSESSMENT_MARK, PPL_ASSESSMENT_CHANGE) xem được; bạn tự quản lý chữ ký của mình bằng PPL_SIGNATURE_OWN.';
+
+  @override
+  String get privacyNoticeGroup6Title => 'Kỹ năng và phân công';
+
+  @override
+  String get privacyNoticeGroup6Text =>
+      'Các kỹ năng được ghi nhận cho bạn, kèm người đánh giá và ghi chú nếu có, cùng việc phân công bạn vào đơn vị tổ chức và tổ.';
+
+  @override
+  String get privacyNoticeGroup7Title =>
+      'Sự cố an toàn và dữ liệu về thương tích';
+
+  @override
+  String get privacyNoticeGroup7Text =>
+      'Ai bị thương, loại thương tích và bộ phận cơ thể, cùng mô tả sự cố và quan sát an toàn. Người bị thương và chi tiết thương tích chỉ hiển thị cho người có SAF_CLASSIFY cùng quyền an toàn (Safety Grant), và cho chính người đó. Văn bản tự do có thể nêu tên người.';
+
+  @override
+  String get privacyNoticeGroup8Title => 'Ảnh chất lượng';
+
+  @override
+  String get privacyNoticeGroup8Text =>
+      'Ảnh đính kèm các vấn đề chất lượng. Ảnh chụp lỗi nhưng có thể vô tình có người. Ai xem được Nhà máy của bản ghi và có mã QLT_*_DISPLAY tương ứng đều xem được.';
+
+  @override
+  String get privacyNoticeGroup9Title =>
+      'Lệnh công việc, bảo trì, hành động và CAPA';
+
+  @override
+  String get privacyNoticeGroup9Text =>
+      'Tên bạn với vai trò người được giao, người yêu cầu, người báo cáo, người phụ trách hoặc thành viên nhóm trong lệnh công việc, yêu cầu bảo trì, số đọc đồng hồ, CAPA và đầu việc hành động. Ai xem được phụ thuộc vào Nhà máy và quyền xem của từng phân hệ.';
+
+  @override
+  String get privacyNoticeGroup10Title => 'Bàn giao ca và khai báo sản lượng';
+
+  @override
+  String get privacyNoticeGroup10Text =>
+      'Ai viết hoặc phụ trách mục bàn giao ca, và sản lượng thùng hoặc bao được ghi cho nhân viên nào. Ai xem được phụ thuộc vào Nhà máy và quyền xem của từng phân hệ.';
+
+  @override
+  String get privacyNoticeGroup11Title => 'Nhật ký thay đổi';
+
+  @override
+  String get privacyNoticeGroup11Text =>
+      'Nhật ký thay đổi ghi lại tài khoản nào thực hiện từng thay đổi cùng giá trị trước và sau. Khi một nhân viên cũ được ẩn danh, họ tên, email và ghi chú trong nhật ký của các bảng nhân sự chính được che đi.';
+
+  @override
+  String get privacyNoticeGroup12Title => 'Xác nhận đã đọc thông báo';
+
+  @override
+  String get privacyNoticeGroup12Text =>
+      'Mỗi tài khoản đã xác nhận phiên bản thông báo nào và vào lúc nào. Bản ghi này được giữ lại, gắn với tài khoản đã ẩn danh, sau khi ẩn danh.';
+
+  @override
+  String get privacyNoticeRetentionHeading => 'Dữ liệu được lưu trong bao lâu';
+
+  @override
+  String privacyNoticeRetentionRow(String category, String period) {
+    return '$category: $period';
+  }
+
+  @override
+  String get privacyNoticeRightsHeading => 'Chỉnh sửa và xóa dữ liệu';
+
+  @override
+  String privacyNoticeRightsText(String contact) {
+    return 'Để yêu cầu chỉnh sửa hoặc xóa dữ liệu của bạn, hãy liên hệ đầu mối bảo vệ dữ liệu cá nhân: $contact. Quản trị viên có thể sửa hồ sơ nhân viên và ẩn danh một nhân viên đã nghỉ việc.';
+  }
+
+  @override
+  String get privacyAckTitle => 'Vui lòng đọc thông báo về dữ liệu cá nhân';
+
+  @override
+  String get privacyAckIntro =>
+      'Trước khi tiếp tục, hãy đọc thông báo dưới đây và xác nhận rằng bạn đã đọc.';
+
+  @override
+  String get privacyAckCheckbox =>
+      'Tôi đã đọc và hiểu thông báo về dữ liệu cá nhân';
+
+  @override
+  String get privacyAckContinue => 'Tiếp tục';
+
+  @override
+  String get privacyAckChanged =>
+      'Thông báo đã thay đổi kể từ khi bạn mở. Vui lòng đọc lại và xác nhận.';
+
+  @override
+  String get privacyAckCouldNotLoad => 'Không tải được thông báo';
+
+  @override
+  String get navPrivacyNoticeSettings => 'Thông báo dữ liệu cá nhân';
+
+  @override
+  String get privacyNoticeSettingsDescription =>
+      'Thông tin công ty, đầu mối bảo vệ dữ liệu và thời hạn lưu trữ hiển thị trong thông báo dữ liệu cá nhân.';
+
+  @override
+  String get privacyNoticeSettingsCouldNotLoad =>
+      'Không tải được cài đặt thông báo';
+
+  @override
+  String get privacyNoticeSettingsRetentionHeading => 'Thời hạn lưu trữ';
+
+  @override
+  String get privacyNoticeSettingsCategory => 'Nhóm dữ liệu';
+
+  @override
+  String get privacyNoticeSettingsPeriod => 'Thời hạn lưu';
+
+  @override
+  String get privacyNoticeSettingsAddRow => 'Thêm dòng thời hạn lưu';
+
+  @override
+  String get privacyNoticeSettingsRemoveRow => 'Xóa dòng này';
+
+  @override
+  String privacyNoticeSettingsCurrentVersion(int version) {
+    return 'Phiên bản hiện tại: $version';
+  }
+
+  @override
+  String get privacyNoticeSettingsRaiseVersion =>
+      'Nâng phiên bản (mọi người phải xác nhận lại)';
+
+  @override
+  String get privacyNoticeSettingsSave => 'Lưu';
+
+  @override
+  String get privacyNoticeSettingsSaved => 'Đã lưu thông báo.';
+
+  @override
+  String get employeeAnonymiseAction => 'Ẩn danh hoá';
+
+  @override
+  String get employeeAnonymiseTitle => 'Ẩn danh hoá nhân viên đã rời này?';
+
+  @override
+  String get employeeAnonymiseBody =>
+      'Không thể hoàn tác. Họ tên, mã nhân viên, email công việc, email đăng nhập của Tài khoản, thông tin xác thực, hình chữ ký và ghi chú sẽ bị xoá. Các ngày và lịch sử công việc được giữ lại.';
+
+  @override
+  String get employeeAnonymiseConfirm => 'Ẩn danh hoá';
+
+  @override
+  String get employeeAnonymising => 'Đang ẩn danh hoá…';
 }

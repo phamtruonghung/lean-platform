@@ -750,6 +750,16 @@ const List<Destination> platformDestinations = [
     roles: {Roles.admin},
     group: DestinationGroupNames.administration,
   ),
+  // The company identity, data-protection contact and retention periods the
+  // personal data notice shows (Law 91/2025), and the version bump that makes
+  // everyone acknowledge it again. Gated by the code that changes Accounts.
+  Destination(
+    label: 'Personal data notice',
+    icon: Icons.privacy_tip_outlined,
+    path: Routes.privacyNoticeSettings,
+    roles: {Roles.admin},
+    group: DestinationGroupNames.administration,
+  ),
 ];
 
 /// The permission code each Destination's door is guarded by (issue #492,
@@ -813,6 +823,7 @@ const Map<String, String> destinationPermissions = {
   Routes.approvals: 'ADM_APPROVALS_DISPLAY',
   Routes.accounts: 'ADM_ACCOUNTS_DISPLAY',
   Routes.roles: rolesPermission,
+  Routes.privacyNoticeSettings: privacyNoticeChangePermission,
 };
 
 /// The code that lets a person confirm a carton Đạt or Không đạt and cancel a
@@ -829,6 +840,15 @@ const String cartonQcRecordPermission = 'PRD_CARTON_QC_RECORD';
 /// each is one typo away from a door that is shut in the sidebar and open by
 /// URL.
 const String rolesPermission = 'ADM_ROLES_DISPLAY';
+
+/// The code that lets a person edit the personal data notice's facts (Law
+/// 91/2025); the backend's `PUT /api/people/privacy-notice` asks for the same
+/// string. Asked by the Destination table and by the router's Screen check.
+const String privacyNoticeChangePermission = 'ADM_ACCOUNTS_CHANGE';
+
+/// The code that lets a person anonymise a former Employee (ADR-0075); the
+/// backend's `POST /api/people/employees/:id/anonymise` asks for the same string.
+const String anonymiseEmployeePermission = 'ADM_ACCOUNTS_CHANGE';
 
 /// The code that lets a person change the assessment Question bank (issue
 /// #588): the Add and Paste buttons exist only for a holder. Named for the same

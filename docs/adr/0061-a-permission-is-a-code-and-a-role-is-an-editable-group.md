@@ -234,6 +234,7 @@ does not list them.
 | --- | --- |
 | `GET /api/people/me` | The caller's own identity and effective codes; `authenticate` alone is the whole question. |
 | `GET /api/auth/mode` | Which sign-in doors this deployment offers, asked before a session exists. |
+| `GET /api/auth/privacy-notice`, `GET /api/people/privacy-notice`, `GET /api/people/privacy-notice/acknowledgement` | The privacy notice is shown to every Account, and before sign-in to anyone, because acknowledging it is the condition of using the Platform; the acknowledgement read is the caller's own state. Both stay open to a temporary password. |
 | `GET /api/maintenance/floor/training/to-confirm`, `/floor/signature`, `/floor/assessments/mine`, `/floor/assessments/:attemptId`, `/floor/assessments/:attemptId/result`, `/floor/work-orders`, `GET /api/quality/floor/products`, `/floor/defect-codes` | The shared floor device's door is `requireFloorDevice` plus a technician identification (ADR-0016): a device holds no Account, so no code can name it. |
 
 ## Consequences

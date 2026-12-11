@@ -39,6 +39,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../app_version.dart';
 import '../l10n/app_localizations.dart';
@@ -51,6 +52,7 @@ import '../widgets/palette_toggle.dart';
 import 'change_password_dialog.dart';
 import 'destinations.dart';
 import 'modal_layer.dart';
+import 'routes.dart';
 
 class PlatformShell extends StatefulWidget {
   const PlatformShell({
@@ -115,6 +117,9 @@ class PlatformShell extends StatefulWidget {
 
   /// The build's version in the account footer (issue #297). Drawn only on the
   /// expanded sidebar; the 64px rail has no room for it.
+  /// The account-menu entry that opens the personal data notice.
+  static const ValueKey<String> privacyNoticeKey =
+      ValueKey<String>('platform-shell-privacy-notice');
   static const ValueKey<String> appVersionKey = ValueKey<String>('platform-shell-app-version');
   static const ValueKey<String> changePasswordKey =
       ValueKey<String>('platform-shell-change-password');
@@ -781,6 +786,7 @@ class _AccountFooter extends StatelessWidget {
   final VoidCallback onToggleDarkPalette;
 
   static const String _changePasswordValue = 'change-password';
+  static const String _privacyNoticeValue = 'privacy-notice';
   static const String _themeToggleValue = 'theme-toggle';
 
   @override
@@ -810,6 +816,8 @@ class _AccountFooter extends StatelessWidget {
             switch (value) {
               case _changePasswordValue:
                 ChangePasswordDialog.open(context);
+              case _privacyNoticeValue:
+                context.push(Routes.privacyNotice);
               case _themeToggleValue:
                 onToggleDarkPalette();
             }
@@ -819,6 +827,11 @@ class _AccountFooter extends StatelessWidget {
               key: PlatformShell.changePasswordKey,
               value: _changePasswordValue,
               child: Text(l10n.shellChangePassword),
+            ),
+            PopupMenuItem<String>(
+              key: PlatformShell.privacyNoticeKey,
+              value: _privacyNoticeValue,
+              child: Text(l10n.privacyNoticeLinkLabel),
             ),
             // One item that switches between the two palettes (issue #366),
             // checked while the dark one is on screen.

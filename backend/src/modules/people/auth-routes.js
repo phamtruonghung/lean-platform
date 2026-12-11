@@ -10,11 +10,14 @@
  *   - POST /logout — ends the caller's own session. Idempotent.
  *   - GET  /mode   — {"password":"local"}, unauthenticated, so a client knows
  *     which sign-in form to show before it has any token.
+ *   - GET  /privacy-notice — the privacy notice's facts, unauthenticated, so
+ *     the sign-in screen can show them (nulls where unset).
  */
 
 const express = require('express');
 const { handleError } = require('./errors');
 const { signIn, revokeSessionByToken } = require('./sign-in');
+const privacyNotice = require('./privacy-notice');
 const loginThrottle = require('./login-throttle');
 const { clientAddress } = require('../../platform/client-address');
 
@@ -22,6 +25,14 @@ const router = express.Router();
 
 router.get('/mode', (_req, res) => {
   res.json({ password: 'local' });
+});
+
+router.get('/privacy-notice', async (_req, res, next) => {
+  try {
+    return res.json({ notice: await privacyNotice.getNotice() });
+  } catch (error) {
+    return handleError(error, res, next);
+  }
 });
 
 router.post('/login', async (req, res, next) => {

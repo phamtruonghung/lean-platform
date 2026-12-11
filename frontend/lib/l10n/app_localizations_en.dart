@@ -2641,6 +2641,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This Signature could not be shown.';
 
   @override
+  String get commonYourSignature => 'Your signature';
+
+  @override
+  String commonSignatureOf(Object name) {
+    return '$name\'s signature';
+  }
+
+  @override
   String employeeSignatureSetForBy(Object displayName, Object who) {
     return 'Set for $displayName by $who';
   }
@@ -5222,7 +5230,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'The picture could not be loaded';
 
   @override
-  String get issueImagesAPictureOfTheIssue => 'A picture of the issue';
+  String issueImagesQualityIssuePicture(Object number) {
+    return 'Quality issue picture $number';
+  }
+
+  @override
+  String get issueImagesThePictureYouAreAdding => 'The picture you are adding';
 
   @override
   String get issueImagesRemoveThisPicture2 => 'Remove this picture';
@@ -9848,4 +9861,234 @@ class AppLocalizationsEn extends AppLocalizations {
   String cartonQcMeasurementListExported(String filename) {
     return 'Saved $filename';
   }
+
+  @override
+  String get privacyNoticeLinkLabel => 'Personal data notice';
+
+  @override
+  String get privacyNoticeTitle => 'Personal data notice';
+
+  @override
+  String get privacyNoticeIntro =>
+      'What personal data this Platform keeps about you, who is responsible for it, how long it is kept and how to ask for a correction or deletion.';
+
+  @override
+  String get privacyNoticeBack => 'Back';
+
+  @override
+  String get privacyNoticeCouldNotLoad => 'The notice could not be loaded';
+
+  @override
+  String get privacyNoticeNotConfigured =>
+      'Not configured — an administrator needs to enter this';
+
+  @override
+  String privacyNoticeVersion(int version) {
+    return 'Notice version $version';
+  }
+
+  @override
+  String get privacyNoticeControllerHeading =>
+      'Who is responsible for your data';
+
+  @override
+  String get privacyNoticeCompanyName => 'Company legal name';
+
+  @override
+  String get privacyNoticeCompanyAddress => 'Company address';
+
+  @override
+  String get privacyNoticeContactHeading => 'Data-protection contact';
+
+  @override
+  String get privacyNoticeContactName => 'Name';
+
+  @override
+  String get privacyNoticeContactEmail => 'Email';
+
+  @override
+  String get privacyNoticeContactPhone => 'Phone';
+
+  @override
+  String get privacyNoticeDataHeading => 'What is kept, and who can see it';
+
+  @override
+  String get privacyNoticeGroup1Title => 'Employee record';
+
+  @override
+  String get privacyNoticeGroup1Text =>
+      'Employee number, name, work email, hire and departure dates, employment type, Org Unit, crew and cost centre. Every approved Account can read it in the Directory (PPL_DIRECTORY_DISPLAY); only an administrator can change it (PPL_DIRECTORY_CHANGE).';
+
+  @override
+  String get privacyNoticeGroup2Title => 'Account and sign-in';
+
+  @override
+  String get privacyNoticeGroup2Text =>
+      'Your email, display name, linked Employee, last sign-in time, a hash of your password and your session records, kept to sign you in. Only administrators can see Accounts (ADM_ACCOUNTS_DISPLAY).';
+
+  @override
+  String get privacyNoticeGroup3Title => 'Floor PIN and device sign-in';
+
+  @override
+  String get privacyNoticeGroup3Text =>
+      'A hash of your floor PIN, short-lived identification tokens and counts of failed PIN attempts, kept so you can sign in on a shared floor device. The PIN itself is never stored.';
+
+  @override
+  String get privacyNoticeGroup4Title => 'Attendance and leave';
+
+  @override
+  String get privacyNoticeGroup4Text =>
+      'Attendance records with absence reasons and notes, and leave requests with their notes, which may carry health details. Attendance sheets are visible to people who can see the Site (PPL_ATTENDANCE_DISPLAY); a leave request only to the requester, the Employee, an editor of its Org Unit and administrators.';
+
+  @override
+  String get privacyNoticeGroup5Title => 'Training, assessments and signatures';
+
+  @override
+  String get privacyNoticeGroup5Text =>
+      'Training records and answers, assessment attempts and scores, and the signature image you keep. Training records are visible to holders of PPL_TRAINING_DISPLAY; scores only to you, administrators and markers (PPL_ASSESSMENT_MARK, PPL_ASSESSMENT_CHANGE); you manage your own signature with PPL_SIGNATURE_OWN.';
+
+  @override
+  String get privacyNoticeGroup6Title => 'Skills and assignments';
+
+  @override
+  String get privacyNoticeGroup6Text =>
+      'The skills recorded for you, with who assessed them and any note, and your assignments to Org Units and crews.';
+
+  @override
+  String get privacyNoticeGroup7Title => 'Safety incidents and injury data';
+
+  @override
+  String get privacyNoticeGroup7Text =>
+      'Who was hurt, the injury type and body part, and the descriptions of incidents and observations. The injured person and the injury details are shown only to holders of SAF_CLASSIFY with a Safety Grant, and to the person themself. Free text can name people.';
+
+  @override
+  String get privacyNoticeGroup8Title => 'Quality pictures';
+
+  @override
+  String get privacyNoticeGroup8Text =>
+      'Photos attached to quality issues. They show defects but may incidentally show people. They can be seen by anyone who can see the record\'s Site with the matching QLT_*_DISPLAY code.';
+
+  @override
+  String get privacyNoticeGroup9Title =>
+      'Work orders, maintenance, actions and CAPA';
+
+  @override
+  String get privacyNoticeGroup9Text =>
+      'Your name as assignee, requester, reporter, owner or team member on work orders, maintenance requests, meter readings, CAPAs and action items. Who can see them follows the Site and each Module\'s display permission.';
+
+  @override
+  String get privacyNoticeGroup10Title =>
+      'Shift handovers and output declarations';
+
+  @override
+  String get privacyNoticeGroup10Text =>
+      'Who wrote or owns a shift handover item, and which Employee a carton or bag of output is credited to. Who can see them follows the Site and each Module\'s display permission.';
+
+  @override
+  String get privacyNoticeGroup11Title => 'Audit trail';
+
+  @override
+  String get privacyNoticeGroup11Text =>
+      'A log of changes records which Account made each change and the values before and after. When a former Employee is anonymised, names, emails and notes are masked in the log for the main people tables.';
+
+  @override
+  String get privacyNoticeGroup12Title => 'Privacy notice acknowledgements';
+
+  @override
+  String get privacyNoticeGroup12Text =>
+      'Which version of this notice each Account acknowledged, and when. The record is kept, against the anonymised Account, after anonymisation.';
+
+  @override
+  String get privacyNoticeRetentionHeading => 'How long data is kept';
+
+  @override
+  String privacyNoticeRetentionRow(String category, String period) {
+    return '$category: $period';
+  }
+
+  @override
+  String get privacyNoticeRightsHeading => 'Correction and deletion';
+
+  @override
+  String privacyNoticeRightsText(String contact) {
+    return 'To ask for your data to be corrected or deleted, contact the data-protection contact: $contact. An administrator can correct an Employee record and can anonymise a former Employee.';
+  }
+
+  @override
+  String get privacyAckTitle => 'Please read the personal data notice';
+
+  @override
+  String get privacyAckIntro =>
+      'Before you continue, read the notice below and confirm that you have read it.';
+
+  @override
+  String get privacyAckCheckbox =>
+      'I have read and understood the personal data notice';
+
+  @override
+  String get privacyAckContinue => 'Continue';
+
+  @override
+  String get privacyAckChanged =>
+      'The notice has changed since you opened it. Please read it again and confirm.';
+
+  @override
+  String get privacyAckCouldNotLoad => 'The notice could not be loaded';
+
+  @override
+  String get navPrivacyNoticeSettings => 'Personal data notice';
+
+  @override
+  String get privacyNoticeSettingsDescription =>
+      'The company identity, data-protection contact and retention periods the personal data notice shows.';
+
+  @override
+  String get privacyNoticeSettingsCouldNotLoad =>
+      'The notice settings could not be loaded';
+
+  @override
+  String get privacyNoticeSettingsRetentionHeading => 'Retention periods';
+
+  @override
+  String get privacyNoticeSettingsCategory => 'Data category';
+
+  @override
+  String get privacyNoticeSettingsPeriod => 'Retention period';
+
+  @override
+  String get privacyNoticeSettingsAddRow => 'Add a retention row';
+
+  @override
+  String get privacyNoticeSettingsRemoveRow => 'Remove this row';
+
+  @override
+  String privacyNoticeSettingsCurrentVersion(int version) {
+    return 'Current version: $version';
+  }
+
+  @override
+  String get privacyNoticeSettingsRaiseVersion =>
+      'Raise the version (everyone must acknowledge again)';
+
+  @override
+  String get privacyNoticeSettingsSave => 'Save';
+
+  @override
+  String get privacyNoticeSettingsSaved => 'The notice is saved.';
+
+  @override
+  String get employeeAnonymiseAction => 'Anonymise';
+
+  @override
+  String get employeeAnonymiseTitle => 'Anonymise this former Employee?';
+
+  @override
+  String get employeeAnonymiseBody =>
+      'This cannot be undone. The name, employee number, work email, the Account\'s sign-in email, credentials, signature images and notes are removed. Dates and work history are kept.';
+
+  @override
+  String get employeeAnonymiseConfirm => 'Anonymise';
+
+  @override
+  String get employeeAnonymising => 'Anonymising…';
 }

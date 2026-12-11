@@ -413,6 +413,9 @@ String? accountRedirect(AccountState account, GoRouterState state) {
   // landing on it must not be redirected back to the Shell either. This is the
   // one place the router says so (issue #77).
   if (location == Routes.floor) return null;
+  // The privacy notice is read before signing in as well as after, and a
+  // signed-in Account landing on it stays on it (Law 91/2025).
+  if (location == Routes.privacyNotice) return null;
   final atSignIn = location == Routes.signIn;
   final atAwaiting = location == Routes.awaitingApproval;
 
@@ -433,14 +436,23 @@ String? accountRedirect(AccountState account, GoRouterState state) {
     case AccountAwaitingApproval():
       return atAwaiting ? null : Routes.awaitingApproval;
 
-    case AccountApproved(account: final approved):
+    case AccountApproved(account: final approved, privacyNoticeAcknowledged: final acknowledged):
       // A temporary password (an administrator's reset) allows nothing but
       // choosing a new one. Once the flag is clear, the Screen has nothing
       // left to do and the caller is moved on.
       if (approved.mustChangePassword) {
         return location == Routes.changePassword ? null : Routes.changePassword;
       }
-      if (location == Routes.changePassword) return Routes.home;
+      // Only once the password is clear does the privacy notice gate apply:
+      // an Account that has not acknowledged the current version is held on
+      // the acknowledgement Screen, and moved on once it has.
+      if (!acknowledged) {
+        if (location == Routes.privacyAcknowledgement) return null;
+        return Routes.privacyAcknowledgement;
+      }
+      if (location == Routes.changePassword || location == Routes.privacyAcknowledgement) {
+        return Routes.home;
+      }
       if (!atSignIn && !atAwaiting) return null;
       // Considered addition beyond the issue's literal ACs: after signing
       // in, the current location genuinely is `/sign-in?from=...`, so
@@ -455,7 +467,8 @@ String? accountRedirect(AccountState account, GoRouterState state) {
       // sign-in/awaiting-approval even if that's what `from` points at.
       if (target == Routes.signIn ||
           target == Routes.awaitingApproval ||
-          target == Routes.changePassword) {
+          target == Routes.changePassword ||
+          target == Routes.privacyAcknowledgement) {
         return Routes.home;
       }
       return from;

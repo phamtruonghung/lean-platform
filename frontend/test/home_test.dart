@@ -111,6 +111,7 @@ void main() {
     // 'This Account has no linked Employee record'.)
     expect(wire.requests, [
       'GET /api/people/me',
+      'GET /api/people/privacy-notice/acknowledgement',
       'GET /api/people/employees/me',
       // The Training-to-confirm card (issue #289) is read for every role.
       'GET /api/people/training/to-confirm',

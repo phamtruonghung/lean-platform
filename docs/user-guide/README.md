@@ -200,6 +200,15 @@ từng phiếu.
 | **10.5** | [Báo sự cố an toàn](10-xuong-may-thiet-bi.md#báo-sự-cố-an-toàn) | 4 | — |
 | **10.6** | [Ghi nhận quan sát an toàn](10-xuong-may-thiet-bi.md#ghi-nhận-quan-sát-an-toàn) | 5 | — |
 
+**11 · Dữ liệu cá nhân**
+
+| Phiếu | Việc | Bước chính | Ảnh |
+| --- | --- | ---: | ---: |
+| **11.1** | [Đọc thông báo về dữ liệu cá nhân](11-du-lieu-ca-nhan.md#đọc-thông-báo-về-dữ-liệu-cá-nhân) | 4 | — |
+| **11.2** | [Xác nhận đã đọc thông báo](11-du-lieu-ca-nhan.md#xác-nhận-đã-đọc-thông-báo) | 3 | — |
+| **11.3** | [Nhập thông tin công ty, người liên hệ và thời hạn lưu trữ](11-du-lieu-ca-nhan.md#nhập-thông-tin-công-ty-người-liên-hệ-và-thời-hạn-lưu-trữ) | 6 | — |
+| **11.4** | [Ẩn danh hoá một nhân viên đã nghỉ việc](11-du-lieu-ca-nhan.md#ẩn-danh-hoá-một-nhân-viên-đã-nghỉ-việc) | 4 | — |
+
 **Mọi chương đã chuyển xong.** `00-tong-quan.md` và `90-phu-luc-ma-quyen.md` không phải
 chương thao tác nên không có phiếu: chương 00 vẽ bản đồ các Phân hệ nối với nhau ra sao,
 và phụ lục 90 là bảng tra 89 mã quyền. Chỉ còn ba phiếu KPI (08.2–08.4) và sáu phiếu
@@ -399,6 +408,7 @@ cột "Ghi" là mã quyền của các thao tác ghi trên màn hình đó (ghi 
 | Quản trị | Phê duyệt | `/approvals` | `ADM_APPROVALS_DISPLAY` | `ADM_APPROVALS_DECIDE` | [09](09-quan-tri.md#hàng-chờ-phê-duyệt) |
 | Quản trị | Tài khoản | `/accounts` | `ADM_ACCOUNTS_DISPLAY` | `ADM_ACCOUNTS_CHANGE` | [09](09-quan-tri.md#tài-khoản) |
 | Quản trị | Vai trò | `/roles` | `ADM_ROLES_DISPLAY` | `ADM_ROLES_CHANGE` | [09](09-quan-tri.md#vai-trò) |
+| Quản trị | Thông báo dữ liệu cá nhân | `/privacy-notice-settings` | `ADM_ACCOUNTS_CHANGE` | `ADM_ACCOUNTS_CHANGE` | [11](11-du-lieu-ca-nhan.md#nhập-thông-tin-công-ty-người-liên-hệ-và-thời-hạn-lưu-trữ) |
 
 ## 3. Mục lục — màn hình con (mở từ trong một màn hình ở trên)
 
@@ -493,6 +503,7 @@ của chức năng mẹ, và — với mọi thao tác ghi — phạm vi Đơn v
 7. [Nhân sự](02-nhan-su.md) — Danh bạ, Chữ ký, Đào tạo của tôi, Đơn xin nghỉ.
 8. [Sản xuất](07-san-xuat.md) và [Phân tích](08-phan-tich.md).
 9. [Quản trị](09-quan-tri.md) — chỉ quản trị viên.
+10. [Dữ liệu cá nhân](11-du-lieu-ca-nhan.md) — đọc và xác nhận thông báo (mọi người); nhập thông tin thông báo và ẩn danh hoá nhân viên đã rời (chỉ quản trị viên).
 
 ## 5. Tài liệu này không nói gì
 

@@ -455,7 +455,7 @@ class _TraineeRow extends StatelessWidget {
                       children: [
                         // A decline is never a mark, whatever the row holds.
                         if (trainee.answer == 'confirmed' && trainee.hasSignature)
-                          _SignatureImage(traineeId: trainee.id),
+                          _SignatureImage(traineeId: trainee.id, name: trainee.employeeName),
                         Text(signature, style: style),
                       ],
                     ),
@@ -484,9 +484,10 @@ class _TraineeRow extends StatelessWidget {
 /// While it loads, and where it cannot be fetched, it is nothing at all: the
 /// cell reads as a cell with its date, not as an error.
 class _SignatureImage extends StatefulWidget {
-  const _SignatureImage({required this.traineeId});
+  const _SignatureImage({required this.traineeId, required this.name});
 
   final String traineeId;
+  final String name;
 
   @override
   State<_SignatureImage> createState() => _SignatureImageState();
@@ -520,6 +521,7 @@ class _SignatureImageState extends State<_SignatureImage> {
           child: Image.memory(
             bytes,
             key: TrainingFormScreen.signatureImageKey(widget.traineeId),
+            semanticLabel: AppLocalizations.of(context).commonSignatureOf(widget.name),
             height: 40,
             fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),

@@ -28,6 +28,7 @@ import 'people/managed_account.dart';
 import 'people/org_unit.dart';
 import 'people/org_unit_scope.dart';
 import 'people/pending_account.dart';
+import 'people/privacy_notice.dart';
 import 'people/product_cost.dart';
 import 'people/skill.dart';
 import 'people/training_record.dart';
@@ -862,6 +863,7 @@ class PeopleApi {
       terminatedOn: employee['terminatedOn'] as String?,
       employmentType: employee['employmentType'] as String,
       workEmail: employee['workEmail'] as String?,
+      anonymisedAt: employee['anonymisedAt'] as String?,
       jobRoleName: jobRole?['name'] as String?,
       assignments: [
         for (final assignment in assignments.whereType<Map<String, dynamic>>())
@@ -1015,6 +1017,22 @@ class PeopleApi {
   /// asks for nothing.
   Future<void> reinstateEmployee(String accessToken, String id) async {
     final path = '/api/people/employees/$id/reinstatement';
+    await _send(
+      () => _client.post(
+        Uri.parse(path),
+        headers: {'authorization': 'Bearer $accessToken', 'content-type': 'application/json'},
+        body: jsonEncode(const {}),
+      ),
+      path,
+    );
+  }
+
+  /// Anonymises a Departed Employee (`POST /api/people/employees/:id/anonymise`,
+  /// `ADM_ACCOUNTS_CHANGE`, ADR-0075) — irreversible, idempotent. 403 for the
+  /// caller's own record, 409 while the Employee is still active; both surface
+  /// as a [PeopleApiException] carrying the server's message.
+  Future<void> anonymiseEmployee(String accessToken, String id) async {
+    final path = '/api/people/employees/$id/anonymise';
     await _send(
       () => _client.post(
         Uri.parse(path),
@@ -2019,6 +2037,84 @@ class PeopleApi {
     } on PeopleApiException catch (error) {
       if (error.statusCode == 404) return null;
       rethrow;
+    }
+  }
+
+  /// The privacy notice's facts without signing in
+  /// (`GET /api/auth/privacy-notice`): the sign-in Screen links to it, so it
+  /// carries no token.
+  Future<PrivacyNotice> fetchPublicPrivacyNotice() => _fetchPrivacyNotice('/api/auth/privacy-notice', null);
+
+  /// The same facts for a signed-in caller (`GET /api/people/privacy-notice`).
+  Future<PrivacyNotice> fetchPrivacyNotice(String accessToken) =>
+      _fetchPrivacyNotice('/api/people/privacy-notice', accessToken);
+
+  /// Whether the caller has acknowledged the current notice version
+  /// (`GET /api/people/privacy-notice/acknowledgement`). A failed read throws;
+  /// the caller decides what that means.
+  Future<bool> fetchPrivacyNoticeAcknowledged(String accessToken) async {
+    const path = '/api/people/privacy-notice/acknowledgement';
+    final response = await _send(
+      () => _client.get(Uri.parse(path), headers: {'authorization': 'Bearer $accessToken'}),
+      path,
+    );
+    try {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      return body['acknowledged'] == true;
+    } catch (error) {
+      throw PeopleApiException('The API answered with something this app could not read: $error');
+    }
+  }
+
+  /// Acknowledges [version] of the notice (`POST .../acknowledgement`): 200 when
+  /// done (idempotent), a [PeopleApiException] with status 409 when [version] is
+  /// no longer the current one.
+  Future<void> acknowledgePrivacyNotice(String accessToken, int version) async {
+    const path = '/api/people/privacy-notice/acknowledgement';
+    await _send(
+      () => _client.post(
+        Uri.parse(path),
+        headers: {'authorization': 'Bearer $accessToken', 'content-type': 'application/json'},
+        body: jsonEncode({'version': version}),
+      ),
+      path,
+    );
+  }
+
+  /// Saves the notice's facts (`PUT /api/people/privacy-notice`, needs
+  /// `ADM_ACCOUNTS_CHANGE`) and returns the notice as stored. [body] is the
+  /// partial body the API accepts; a refusal (400) throws with its message.
+  Future<PrivacyNotice> updatePrivacyNotice(String accessToken, Map<String, Object?> body) async {
+    const path = '/api/people/privacy-notice';
+    final response = await _send(
+      () => _client.put(
+        Uri.parse(path),
+        headers: {'authorization': 'Bearer $accessToken', 'content-type': 'application/json'},
+        body: jsonEncode(body),
+      ),
+      path,
+    );
+    try {
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      return PrivacyNotice.fromJson(decoded['notice'] as Map<String, dynamic>);
+    } catch (error) {
+      throw PeopleApiException('The API answered with something this app could not read: $error');
+    }
+  }
+
+  Future<PrivacyNotice> _fetchPrivacyNotice(String path, String? accessToken) async {
+    final response = await _send(
+      () => _client.get(
+        Uri.parse(path),
+        headers: accessToken == null ? const <String, String>{} : {'authorization': 'Bearer $accessToken'},
+      ),
+      path,
+    );
+    try {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      return PrivacyNotice.fromJson(body['notice'] as Map<String, dynamic>);
+    } catch (error) {
+      throw PeopleApiException('The API answered with something this app could not read: $error');
     }
   }
 

@@ -49,6 +49,12 @@ class EmployeeDetailReinstatementConfirmed extends EmployeeDetailEvent {
   const EmployeeDetailReinstatementConfirmed();
 }
 
+/// Anonymises this Departed Employee (ADR-0075) — irreversible; the Screen
+/// asks first, so this is dispatched only after the confirmation dialog.
+class EmployeeDetailAnonymiseConfirmed extends EmployeeDetailEvent {
+  const EmployeeDetailAnonymiseConfirmed();
+}
+
 /// The administrator has chosen to deactivate the Account a just-Departed
 /// Employee was still linked to (issue #116, ADR-0022) — offered only when
 /// [EmployeeDetailLoaded.departureLinkedAccount] is not null, and never
@@ -203,6 +209,7 @@ class EmployeeDetailBloc extends Bloc<EmployeeDetailEvent, EmployeeDetailState> 
     on<EmployeeDetailCorrectionConfirmed>(_onCorrectionConfirmed);
     on<EmployeeDetailDepartureConfirmed>(_onDepartureConfirmed);
     on<EmployeeDetailReinstatementConfirmed>(_onReinstatementConfirmed);
+    on<EmployeeDetailAnonymiseConfirmed>(_onAnonymiseConfirmed);
     on<EmployeeDetailLinkedAccountDeactivationConfirmed>(_onLinkedAccountDeactivationConfirmed);
     on<EmployeeDetailAssignmentConfirmed>(_onAssignmentConfirmed);
     on<EmployeeDetailSkillRecorded>(_onSkillRecorded);
@@ -353,6 +360,30 @@ class EmployeeDetailBloc extends Bloc<EmployeeDetailEvent, EmployeeDetailState> 
         notice: BlocNotice.employeeLeft(current.employee.displayName),
         departureLinkedAccount: linkedAccount,
       );
+    } on PeopleApiException catch (error) {
+      final settled = state;
+      if (settled is! EmployeeDetailLoaded) return;
+      emit(settled.copyWith(isMutating: false, mutationFailure: error.message));
+    }
+  }
+
+  Future<void> _onAnonymiseConfirmed(
+    EmployeeDetailAnonymiseConfirmed event,
+    Emitter<EmployeeDetailState> emit,
+  ) async {
+    final current = state;
+    if (current is! EmployeeDetailLoaded || current.isMutating) return;
+
+    final token = _auth.currentAccessToken;
+    if (token == null) {
+      emit(current.copyWith(mutationFailure: signedOutMessage));
+      return;
+    }
+
+    emit(current.copyWith(isMutating: true, mutationFailure: null));
+    try {
+      await _api.anonymiseEmployee(token, current.employee.id);
+      await _reload(emit);
     } on PeopleApiException catch (error) {
       final settled = state;
       if (settled is! EmployeeDetailLoaded) return;

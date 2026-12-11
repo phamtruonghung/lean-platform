@@ -18,3 +18,5 @@ offline, or if a user's own network blocks Google.
 
 Shipping the font inside the image removes the dependency: everything the app
 needs is served from its own origin.
+
+The full licence text is in `LICENSE` in this directory.

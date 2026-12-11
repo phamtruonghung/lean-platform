@@ -133,6 +133,7 @@ class _TrainingAnswerDialogState extends State<TrainingAnswerDialog> {
                 child: Image.memory(
                   storedImage,
                   key: TrainingAnswerDialog.storedImageKey,
+                  semanticLabel: l10n.commonYourSignature,
                   fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) => Text(
                     l10n.commonThisSignatureCouldNotBeShown,

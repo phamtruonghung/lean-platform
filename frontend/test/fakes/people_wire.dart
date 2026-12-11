@@ -28,6 +28,9 @@ class PeopleWire implements ModuleWire {
     this.patchStatus = 200,
     this.putEmployeeLinkStatus = 200,
     this.putEmployeeLinkMessage = 'That Employee link could not be changed.',
+    // Privacy notice (Law 91/2025)
+    this.privacyNoticeAcknowledged = true,
+    this.privacyNoticeAcknowledgeStatus = 200,
     List<Map<String, dynamic>>? roles,
     List<Map<String, dynamic>>? permissions,
     Map<String, Map<String, dynamic>>? accountRoles,
@@ -92,6 +95,9 @@ class PeopleWire implements ModuleWire {
     this.departEmployeeMessage = 'That departure could not be recorded.',
     this.reinstateEmployeeStatus = 200,
     this.reinstateEmployeeMessage = 'That Employee could not be reinstated.',
+    // Anonymise (ADR-0075).
+    this.anonymiseEmployeeStatus = 200,
+    this.anonymiseEmployeeMessage = 'That Employee could not be anonymised.',
     this.createAssignmentStatus = 201,
     this.createAssignmentMessage = 'That Assignment could not be recorded.',
     this.createJobRoleStatus = 201,
@@ -220,6 +226,30 @@ class PeopleWire implements ModuleWire {
   /// `PUT /api/people/accounts/:id/employee` (issue #116, ADR-0022).
   int putEmployeeLinkStatus;
   String putEmployeeLinkMessage;
+
+  // Privacy notice (Law 91/2025): the facts served on both GET routes (public
+  // and signed in), and whether the caller has acknowledged the current version.
+  Map<String, dynamic> privacyNotice = {
+    'version': 1,
+    'companyLegalName': null,
+    'companyAddress': null,
+    'dataProtectionContact': {'name': null, 'email': null, 'phone': null},
+    'retention': <Map<String, dynamic>>[],
+  };
+  bool privacyNoticeAcknowledged;
+
+  /// `POST /api/people/privacy-notice/acknowledgement`: the status it answers
+  /// (409 = the posted version is not the current one); a 200 flips
+  /// [privacyNoticeAcknowledged]. Every posted body is kept in
+  /// [privacyNoticeAcknowledgements].
+  int privacyNoticeAcknowledgeStatus;
+  final List<Map<String, dynamic>> privacyNoticeAcknowledgements = [];
+
+  /// `PUT /api/people/privacy-notice`: the status it answers (non-200 answers
+  /// `{message}`); a 200 merges the body into [privacyNotice] and answers
+  /// `{notice}`. Every decoded body is kept in [privacyNoticeUpdates].
+  int privacyNoticeUpdateStatus = 200;
+  final List<Map<String, dynamic>> privacyNoticeUpdates = [];
 
   /// Every Employee-link PUT that reached the wire, as `(accountId,
   /// employeeId)` — `employeeId` null both when the request cleared the link
@@ -554,6 +584,17 @@ class PeopleWire implements ModuleWire {
 
   /// Every Employee id reinstated, in the order the requests reached the wire.
   final List<String> employeeReinstatements = [];
+
+  // --- Anonymise (ADR-0075) ------------------------------------------------
+
+  /// `POST /api/people/employees/:id/anonymise`: 200 marks the Employee
+  /// anonymised (`anonymisedAt` set) in the fixtures served afterwards; any
+  /// other status answers `{message}`.
+  int anonymiseEmployeeStatus;
+  String anonymiseEmployeeMessage;
+
+  /// Every Employee id the anonymise request reached the wire for.
+  final List<String> anonymised = [];
 
   /// `POST /api/people/employees/:id/assignments` (issue #88) — not
   /// administrator only, unlike every write above (ADR-0010).
@@ -1076,6 +1117,51 @@ class PeopleWire implements ModuleWire {
   @override
   Future<http.Response?> handle(http.Request request) async {
     final path = request.url.path;
+    // Privacy notice (Law 91/2025)
+    if (request.method == 'GET' &&
+        (path == '/api/auth/privacy-notice' || path == '/api/people/privacy-notice')) {
+      return http.Response(jsonEncode({'notice': privacyNotice}), 200);
+    }
+    if (request.method == 'GET' && path == '/api/people/privacy-notice/acknowledgement') {
+      return http.Response(
+        jsonEncode({
+          'currentVersion': privacyNotice['version'],
+          'acknowledged': privacyNoticeAcknowledged,
+          'acknowledgedAt': privacyNoticeAcknowledged ? '2026-01-01T00:00:00.000Z' : null,
+        }),
+        200,
+      );
+    }
+    if (request.method == 'POST' && path == '/api/people/privacy-notice/acknowledgement') {
+      privacyNoticeAcknowledgements.add(jsonDecode(request.body) as Map<String, dynamic>);
+      if (privacyNoticeAcknowledgeStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'The current privacy notice is version ${privacyNotice['version']}'}),
+          privacyNoticeAcknowledgeStatus,
+        );
+      }
+      privacyNoticeAcknowledged = true;
+      return http.Response(
+        jsonEncode({
+          'currentVersion': privacyNotice['version'],
+          'acknowledged': true,
+          'acknowledgedAt': '2026-01-01T00:00:00.000Z',
+        }),
+        200,
+      );
+    }
+    if (request.method == 'PUT' && path == '/api/people/privacy-notice') {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      privacyNoticeUpdates.add(body);
+      if (privacyNoticeUpdateStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': 'version cannot go below the current version ${privacyNotice['version']}'}),
+          privacyNoticeUpdateStatus,
+        );
+      }
+      privacyNotice = {...privacyNotice, ...body};
+      return http.Response(jsonEncode({'notice': privacyNotice}), 200);
+    }
     final floorAssessmentPath =
         RegExp(r'^/api/maintenance/floor/assessments/(mine|[0-9]+)(/start|/submit|/result|/answers/([0-9]+))?$')
             .firstMatch(path);
@@ -1275,6 +1361,24 @@ class PeopleWire implements ModuleWire {
       }
       final bare = {...matched.first}..remove('orgUnit')..remove('jobRole');
       return http.Response(jsonEncode({'employee': bare}), 200);
+    }
+    if (request.method == 'POST' &&
+        path.startsWith('/api/people/employees/') &&
+        path.endsWith('/anonymise')) {
+      final id = path.split('/')[4];
+      anonymised.add(id);
+      if (anonymiseEmployeeStatus != 200) {
+        return http.Response(
+          jsonEncode({'message': anonymiseEmployeeMessage}),
+          anonymiseEmployeeStatus,
+        );
+      }
+      final anonymisedAt = DateTime.utc(2026, 12, 6).toIso8601String();
+      _applyEmployeeChanges(id, {'anonymisedAt': anonymisedAt});
+      return http.Response(
+        jsonEncode({'employeeId': id, 'reference': 'ANON-$id', 'anonymisedAt': anonymisedAt}),
+        200,
+      );
     }
     if (request.method == 'POST' &&
         path.startsWith('/api/people/employees/') &&
@@ -2756,6 +2860,16 @@ extension PeopleWireMembers on FakeWire {
   set putEmployeeLinkStatus(int value) => people.putEmployeeLinkStatus = value;
   String get putEmployeeLinkMessage => people.putEmployeeLinkMessage;
   set putEmployeeLinkMessage(String value) => people.putEmployeeLinkMessage = value;
+  Map<String, dynamic> get privacyNotice => people.privacyNotice;
+  set privacyNotice(Map<String, dynamic> value) => people.privacyNotice = value;
+  bool get privacyNoticeAcknowledged => people.privacyNoticeAcknowledged;
+  set privacyNoticeAcknowledged(bool value) => people.privacyNoticeAcknowledged = value;
+  int get privacyNoticeAcknowledgeStatus => people.privacyNoticeAcknowledgeStatus;
+  set privacyNoticeAcknowledgeStatus(int value) => people.privacyNoticeAcknowledgeStatus = value;
+  List<Map<String, dynamic>> get privacyNoticeAcknowledgements => people.privacyNoticeAcknowledgements;
+  int get privacyNoticeUpdateStatus => people.privacyNoticeUpdateStatus;
+  set privacyNoticeUpdateStatus(int value) => people.privacyNoticeUpdateStatus = value;
+  List<Map<String, dynamic>> get privacyNoticeUpdates => people.privacyNoticeUpdates;
   List<(String, String?)> get employeeLinkPuts => people.employeeLinkPuts;
   int get resetPasswordStatus => people.resetPasswordStatus;
   set resetPasswordStatus(int value) => people.resetPasswordStatus = value;
@@ -2845,6 +2959,11 @@ extension PeopleWireMembers on FakeWire {
   List<(String, Map<String, dynamic>)> get employeePatches => people.employeePatches;
   List<(String, Map<String, dynamic>)> get employeeDepartures => people.employeeDepartures;
   List<String> get employeeReinstatements => people.employeeReinstatements;
+  int get anonymiseEmployeeStatus => people.anonymiseEmployeeStatus;
+  set anonymiseEmployeeStatus(int value) => people.anonymiseEmployeeStatus = value;
+  String get anonymiseEmployeeMessage => people.anonymiseEmployeeMessage;
+  set anonymiseEmployeeMessage(String value) => people.anonymiseEmployeeMessage = value;
+  List<String> get anonymised => people.anonymised;
   List<(String, Map<String, dynamic>)> get assignmentPosts => people.assignmentPosts;
   List<Map<String, dynamic>> get jobRolePosts => people.jobRolePosts;
   List<(String, Map<String, dynamic>)> get jobRolePatches => people.jobRolePatches;

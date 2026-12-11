@@ -189,6 +189,7 @@ class _BodyState extends State<_Body> {
                   child: Image.memory(
                     state.image!,
                     key: MySignatureScreen.imageKey,
+                    semanticLabel: l10n.commonYourSignature,
                     fit: BoxFit.contain,
                     alignment: Alignment.centerLeft,
                     errorBuilder: (context, error, stackTrace) => Text(

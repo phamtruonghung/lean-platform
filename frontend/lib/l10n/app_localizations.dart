@@ -4567,6 +4567,18 @@ abstract class AppLocalizations {
   /// **'This Signature could not be shown.'**
   String get commonThisSignatureCouldNotBeShown;
 
+  /// No description provided for @commonYourSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Your signature'**
+  String get commonYourSignature;
+
+  /// No description provided for @commonSignatureOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s signature'**
+  String commonSignatureOf(Object name);
+
   /// No description provided for @employeeSignatureSetForBy.
   ///
   /// In en, this message translates to:
@@ -8696,11 +8708,17 @@ abstract class AppLocalizations {
   /// **'The picture could not be loaded'**
   String get commonThePictureCouldNotBeLoaded;
 
-  /// No description provided for @issueImagesAPictureOfTheIssue.
+  /// No description provided for @issueImagesQualityIssuePicture.
   ///
   /// In en, this message translates to:
-  /// **'A picture of the issue'**
-  String get issueImagesAPictureOfTheIssue;
+  /// **'Quality issue picture {number}'**
+  String issueImagesQualityIssuePicture(Object number);
+
+  /// No description provided for @issueImagesThePictureYouAreAdding.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture you are adding'**
+  String get issueImagesThePictureYouAreAdding;
 
   /// No description provided for @issueImagesRemoveThisPicture2.
   ///
@@ -16455,6 +16473,402 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved {filename}'**
   String cartonQcMeasurementListExported(String filename);
+
+  /// Link to the personal data (privacy) notice, on the sign-in Screen and in the account menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal data notice'**
+  String get privacyNoticeLinkLabel;
+
+  /// Title of the privacy notice Screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal data notice'**
+  String get privacyNoticeTitle;
+
+  /// Short description under the privacy notice title.
+  ///
+  /// In en, this message translates to:
+  /// **'What personal data this Platform keeps about you, who is responsible for it, how long it is kept and how to ask for a correction or deletion.'**
+  String get privacyNoticeIntro;
+
+  /// Button that leaves the privacy notice Screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get privacyNoticeBack;
+
+  /// Heading of the failure state when the privacy notice cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'The notice could not be loaded'**
+  String get privacyNoticeCouldNotLoad;
+
+  /// Placeholder shown where the administrator has not yet entered a privacy notice value.
+  ///
+  /// In en, this message translates to:
+  /// **'Not configured — an administrator needs to enter this'**
+  String get privacyNoticeNotConfigured;
+
+  /// Shows which version of the privacy notice this is.
+  ///
+  /// In en, this message translates to:
+  /// **'Notice version {version}'**
+  String privacyNoticeVersion(int version);
+
+  /// Section heading: the company that controls the personal data.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is responsible for your data'**
+  String get privacyNoticeControllerHeading;
+
+  /// Label of the company legal name.
+  ///
+  /// In en, this message translates to:
+  /// **'Company legal name'**
+  String get privacyNoticeCompanyName;
+
+  /// Label of the company address.
+  ///
+  /// In en, this message translates to:
+  /// **'Company address'**
+  String get privacyNoticeCompanyAddress;
+
+  /// Section heading: the person to contact about personal data.
+  ///
+  /// In en, this message translates to:
+  /// **'Data-protection contact'**
+  String get privacyNoticeContactHeading;
+
+  /// Label of the data-protection contact name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get privacyNoticeContactName;
+
+  /// Label of the data-protection contact email.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get privacyNoticeContactEmail;
+
+  /// Label of the data-protection contact phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get privacyNoticeContactPhone;
+
+  /// Section heading: the groups of personal data.
+  ///
+  /// In en, this message translates to:
+  /// **'What is kept, and who can see it'**
+  String get privacyNoticeDataHeading;
+
+  /// Title of personal data group 1 in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee record'**
+  String get privacyNoticeGroup1Title;
+
+  /// What group 1 holds and who can see it, in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee number, name, work email, hire and departure dates, employment type, Org Unit, crew and cost centre. Every approved Account can read it in the Directory (PPL_DIRECTORY_DISPLAY); only an administrator can change it (PPL_DIRECTORY_CHANGE).'**
+  String get privacyNoticeGroup1Text;
+
+  /// Title of personal data group 2 in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Account and sign-in'**
+  String get privacyNoticeGroup2Title;
+
+  /// What group 2 holds and who can see it, in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email, display name, linked Employee, last sign-in time, a hash of your password and your session records, kept to sign you in. Only administrators can see Accounts (ADM_ACCOUNTS_DISPLAY).'**
+  String get privacyNoticeGroup2Text;
+
+  /// Title of personal data group 3 in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor PIN and device sign-in'**
+  String get privacyNoticeGroup3Title;
+
+  /// What group 3 holds and who can see it, in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'A hash of your floor PIN, short-lived identification tokens and counts of failed PIN attempts, kept so you can sign in on a shared floor device. The PIN itself is never stored.'**
+  String get privacyNoticeGroup3Text;
+
+  /// Title of personal data group 4 in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance and leave'**
+  String get privacyNoticeGroup4Title;
+
+  /// What group 4 holds and who can see it, in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance records with absence reasons and notes, and leave requests with their notes, which may carry health details. Attendance sheets are visible to people who can see the Site (PPL_ATTENDANCE_DISPLAY); a leave request only to the requester, the Employee, an editor of its Org Unit and administrators.'**
+  String get privacyNoticeGroup4Text;
+
+  /// Title of personal data group 5 in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Training, assessments and signatures'**
+  String get privacyNoticeGroup5Title;
+
+  /// What group 5 holds and who can see it, in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Training records and answers, assessment attempts and scores, and the signature image you keep. Training records are visible to holders of PPL_TRAINING_DISPLAY; scores only to you, administrators and markers (PPL_ASSESSMENT_MARK, PPL_ASSESSMENT_CHANGE); you manage your own signature with PPL_SIGNATURE_OWN.'**
+  String get privacyNoticeGroup5Text;
+
+  /// Title of personal data group 6 in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills and assignments'**
+  String get privacyNoticeGroup6Title;
+
+  /// What group 6 holds and who can see it, in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'The skills recorded for you, with who assessed them and any note, and your assignments to Org Units and crews.'**
+  String get privacyNoticeGroup6Text;
+
+  /// Title of personal data group 7 in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety incidents and injury data'**
+  String get privacyNoticeGroup7Title;
+
+  /// What group 7 holds and who can see it, in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Who was hurt, the injury type and body part, and the descriptions of incidents and observations. The injured person and the injury details are shown only to holders of SAF_CLASSIFY with a Safety Grant, and to the person themself. Free text can name people.'**
+  String get privacyNoticeGroup7Text;
+
+  /// Title of personal data group 8 in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality pictures'**
+  String get privacyNoticeGroup8Title;
+
+  /// What group 8 holds and who can see it, in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos attached to quality issues. They show defects but may incidentally show people. They can be seen by anyone who can see the record\'s Site with the matching QLT_*_DISPLAY code.'**
+  String get privacyNoticeGroup8Text;
+
+  /// Title of personal data group 9 in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Work orders, maintenance, actions and CAPA'**
+  String get privacyNoticeGroup9Title;
+
+  /// What group 9 holds and who can see it, in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name as assignee, requester, reporter, owner or team member on work orders, maintenance requests, meter readings, CAPAs and action items. Who can see them follows the Site and each Module\'s display permission.'**
+  String get privacyNoticeGroup9Text;
+
+  /// Title of personal data group 10 in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift handovers and output declarations'**
+  String get privacyNoticeGroup10Title;
+
+  /// What group 10 holds and who can see it, in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Who wrote or owns a shift handover item, and which Employee a carton or bag of output is credited to. Who can see them follows the Site and each Module\'s display permission.'**
+  String get privacyNoticeGroup10Text;
+
+  /// Title of personal data group 11 in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit trail'**
+  String get privacyNoticeGroup11Title;
+
+  /// What group 11 holds and who can see it, in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'A log of changes records which Account made each change and the values before and after. When a former Employee is anonymised, names, emails and notes are masked in the log for the main people tables.'**
+  String get privacyNoticeGroup11Text;
+
+  /// Title of personal data group 12 in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy notice acknowledgements'**
+  String get privacyNoticeGroup12Title;
+
+  /// What group 12 holds and who can see it, in the privacy notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Which version of this notice each Account acknowledged, and when. The record is kept, against the anonymised Account, after anonymisation.'**
+  String get privacyNoticeGroup12Text;
+
+  /// Section heading: retention periods.
+  ///
+  /// In en, this message translates to:
+  /// **'How long data is kept'**
+  String get privacyNoticeRetentionHeading;
+
+  /// One retention row: data category and how long it is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{category}: {period}'**
+  String privacyNoticeRetentionRow(String category, String period);
+
+  /// Section heading: how to ask for correction or deletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Correction and deletion'**
+  String get privacyNoticeRightsHeading;
+
+  /// How to ask for correction or deletion; {contact} is the contact details or the not-configured placeholder.
+  ///
+  /// In en, this message translates to:
+  /// **'To ask for your data to be corrected or deleted, contact the data-protection contact: {contact}. An administrator can correct an Employee record and can anonymise a former Employee.'**
+  String privacyNoticeRightsText(String contact);
+
+  /// Title of the acknowledgement Screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Please read the personal data notice'**
+  String get privacyAckTitle;
+
+  /// Sentence under the acknowledgement Screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you continue, read the notice below and confirm that you have read it.'**
+  String get privacyAckIntro;
+
+  /// Label of the acknowledgement checkbox.
+  ///
+  /// In en, this message translates to:
+  /// **'I have read and understood the personal data notice'**
+  String get privacyAckCheckbox;
+
+  /// Continue button of the acknowledgement Screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get privacyAckContinue;
+
+  /// Shown when the notice version changed (409) while acknowledging.
+  ///
+  /// In en, this message translates to:
+  /// **'The notice has changed since you opened it. Please read it again and confirm.'**
+  String get privacyAckChanged;
+
+  /// Failure title when the acknowledgement Screen cannot read the notice.
+  ///
+  /// In en, this message translates to:
+  /// **'The notice could not be loaded'**
+  String get privacyAckCouldNotLoad;
+
+  /// Sidebar entry of the administrator's personal data notice settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal data notice'**
+  String get navPrivacyNoticeSettings;
+
+  /// Sentence under the settings Screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'The company identity, data-protection contact and retention periods the personal data notice shows.'**
+  String get privacyNoticeSettingsDescription;
+
+  /// Failure title when the settings Screen cannot read the notice.
+  ///
+  /// In en, this message translates to:
+  /// **'The notice settings could not be loaded'**
+  String get privacyNoticeSettingsCouldNotLoad;
+
+  /// Heading of the retention list in the settings form.
+  ///
+  /// In en, this message translates to:
+  /// **'Retention periods'**
+  String get privacyNoticeSettingsRetentionHeading;
+
+  /// Label of a retention row's category field.
+  ///
+  /// In en, this message translates to:
+  /// **'Data category'**
+  String get privacyNoticeSettingsCategory;
+
+  /// Label of a retention row's period field.
+  ///
+  /// In en, this message translates to:
+  /// **'Retention period'**
+  String get privacyNoticeSettingsPeriod;
+
+  /// Button adding a retention row.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a retention row'**
+  String get privacyNoticeSettingsAddRow;
+
+  /// Tooltip of the button removing a retention row.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this row'**
+  String get privacyNoticeSettingsRemoveRow;
+
+  /// Shows the notice version now in force.
+  ///
+  /// In en, this message translates to:
+  /// **'Current version: {version}'**
+  String privacyNoticeSettingsCurrentVersion(int version);
+
+  /// Checkbox that raises the notice version on save.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise the version (everyone must acknowledge again)'**
+  String get privacyNoticeSettingsRaiseVersion;
+
+  /// Save button of the settings form.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get privacyNoticeSettingsSave;
+
+  /// Shown after the notice settings are saved.
+  ///
+  /// In en, this message translates to:
+  /// **'The notice is saved.'**
+  String get privacyNoticeSettingsSaved;
+
+  /// Button on a former Employee's record that removes the person from it (ADR-0075).
+  ///
+  /// In en, this message translates to:
+  /// **'Anonymise'**
+  String get employeeAnonymiseAction;
+
+  /// Title of the confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Anonymise this former Employee?'**
+  String get employeeAnonymiseTitle;
+
+  /// Body of the confirmation dialog; states what is removed and what is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone. The name, employee number, work email, the Account\'s sign-in email, credentials, signature images and notes are removed. Dates and work history are kept.'**
+  String get employeeAnonymiseBody;
+
+  /// Confirm button of the dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Anonymise'**
+  String get employeeAnonymiseConfirm;
+
+  /// Confirm button label while the request is in flight.
+  ///
+  /// In en, this message translates to:
+  /// **'Anonymising…'**
+  String get employeeAnonymising;
 }
 
 class _AppLocalizationsDelegate

@@ -228,6 +228,9 @@ void main() {
           must = false;
           return http.Response(jsonEncode({'account': {'id': '1'}}), 200);
         }
+        if (request.url.path == '/api/people/privacy-notice/acknowledgement') {
+          return http.Response(jsonEncode({'currentVersion': 1, 'acknowledged': true}), 200);
+        }
         return http.Response(jsonEncode(mustChangeBody(must)), 200);
       });
       await pumpApp(

@@ -280,6 +280,7 @@ const assessmentQuestionRoutes = require('./assessment-question-routes');
 const assessmentRoutes = require('./assessment-routes');
 const leaveRequestRoutes = require('./leave-requests-routes');
 const costRateRoutes = require('./cost-rate-routes');
+const privacyNoticeRoutes = require('./privacy-notice-routes');
 const productCostRoutes = require('./product-cost-routes');
 const floorRoutes = require('./floor-routes');
 const floorTrainingRoutes = require('./floor-training-routes');
@@ -318,6 +319,7 @@ router.use(assessmentRoutes);
 router.use(signatureRoutes);
 router.use(leaveRequestRoutes);
 router.use(costRateRoutes);
+router.use(privacyNoticeRoutes);
 router.use(productCostRoutes);
 
 // The floor surface: the device's own routes (floor-routes.js) and a Trainee's

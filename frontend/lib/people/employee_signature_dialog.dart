@@ -140,6 +140,7 @@ class _BodyState extends State<_Body> {
               child: Image.memory(
                 signature.image,
                 key: EmployeeSignatureDialog.imageKey,
+                semanticLabel: l10n.commonSignatureOf(widget.employee.displayName),
                 fit: BoxFit.contain,
                 errorBuilder: (context, error, stackTrace) => Text(
                   l10n.commonThisSignatureCouldNotBeShown,
