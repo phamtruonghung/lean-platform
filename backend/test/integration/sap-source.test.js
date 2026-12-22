@@ -140,3 +140,9 @@ test('with MTU_DATABASE_URL unset the source is unavailable', async () => {
     process.env.MTU_DATABASE_URL = saved;
   }
 });
+
+test('poolRowsByKeys finds a row by its key without a date range', async () => {
+  const rows = await source.poolRowsByKeys({ ...PARAMS, keys: [{ confirmation: '5002', counter: '1' }, { confirmation: '9', counter: '9' }] });
+  assert.deepStrictEqual(rows.map((r) => r.confirmation), ['5002']);
+  assert.deepStrictEqual(await source.poolRowsByKeys({ ...PARAMS, keys: [] }), []);
+});

@@ -504,6 +504,15 @@ function requirePermission(permission) {
   };
 }
 
+// Whether the caller holds one permission code right now: the same answer
+// requirePermission decides with, for a handler that must branch on it (the
+// SAP claim void list widens for a manager) rather than refuse.
+async function hasPermission(account, permission) {
+  const required = String(permission).trim().toUpperCase();
+  const held = await roles.effectivePermissions(account);
+  return held.some((row) => row.code === required);
+}
+
 // The caller's own effective permissions and roles, in the shape `/me`
 // answers with and `requirePermission` decides with. Kept here beside
 // `orgUnitScopeFor` for the same reason: both answer "what is true of the
@@ -624,6 +633,7 @@ module.exports = {
   orgUnitScopeFor,
   permissionsForAccount,
   requirePermission,
+  hasPermission,
   requireAdmin,
   requireOrgUnitScope,
   requireSiteScope,
