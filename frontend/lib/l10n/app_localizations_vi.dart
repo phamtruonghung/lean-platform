@@ -9826,4 +9826,193 @@ class AppLocalizationsVi extends AppLocalizations {
   String cartonQcMeasurementListExported(String filename) {
     return 'Đã lưu $filename';
   }
+
+  @override
+  String get navSapClaims => 'Nhận sản lượng SAP';
+
+  @override
+  String get navSapPools => 'Cấu hình pool SAP';
+
+  @override
+  String get sapClaimsDescription =>
+      'Nhận sản lượng Team Leader đã khai báo trên SAP, vào ngày hôm sau.';
+
+  @override
+  String get sapDate => 'Ngày sản xuất';
+
+  @override
+  String get sapShift => 'Ca';
+
+  @override
+  String sapShiftOption(String id) {
+    return 'Ca $id';
+  }
+
+  @override
+  String get sapMachine => 'Máy';
+
+  @override
+  String get sapAll => 'Tất cả';
+
+  @override
+  String get sapColMachine => 'Máy';
+
+  @override
+  String get sapColDeclared => 'Giờ khai báo';
+
+  @override
+  String get sapColCode => 'Mã';
+
+  @override
+  String get sapColBatch => 'Lô';
+
+  @override
+  String get sapColQty => 'Số lượng';
+
+  @override
+  String get sapColStatus => 'Trạng thái';
+
+  @override
+  String get sapColActions => 'Thao tác';
+
+  @override
+  String get sapStatusFree => 'Chưa nhận';
+
+  @override
+  String sapStatusClaimedBy(String name) {
+    return 'Đã nhận bởi $name';
+  }
+
+  @override
+  String get sapStatusExpired => 'Hết hạn';
+
+  @override
+  String get sapClaim => 'Nhận';
+
+  @override
+  String get sapClaimBatch => 'Nhận cả lô';
+
+  @override
+  String get sapRemove => 'Gỡ';
+
+  @override
+  String get sapReassign => 'Chuyển cho…';
+
+  @override
+  String get sapAssign => 'Gán cho…';
+
+  @override
+  String get sapTabPool => 'Sản lượng SAP';
+
+  @override
+  String get sapTabExpired => 'Hết hạn chưa nhận';
+
+  @override
+  String get sapVoidBanner => 'Dòng SAP đã bị sửa/hủy';
+
+  @override
+  String sapVoidItem(String machine, String code, String batch, String qty) {
+    return '$machine / $code / lô $batch: $qty';
+  }
+
+  @override
+  String get sapEmpty => 'Không có dòng nào theo bộ lọc này.';
+
+  @override
+  String get sapUnavailable => 'Dữ liệu SAP tạm thời không có';
+
+  @override
+  String sapBatchConfirmTitle(String batch) {
+    return 'Nhận cả lô $batch?';
+  }
+
+  @override
+  String get sapBatchConfirmBody =>
+      'Mọi dòng chưa nhận của lô này sẽ được tính cho bạn.';
+
+  @override
+  String sapBatchResult(String claimed, String skipped) {
+    return 'Đã nhận $claimed dòng, bỏ qua $skipped dòng.';
+  }
+
+  @override
+  String get sapConfirm => 'Xác nhận';
+
+  @override
+  String get sapCancel => 'Hủy';
+
+  @override
+  String get sapPickEmployee => 'Chọn nhân viên';
+
+  @override
+  String get sapErrEMPLOYEE_REQUIRED => 'Tài khoản chưa gắn nhân viên.';
+
+  @override
+  String get sapErrNOT_IN_POOL => 'Dòng này không thuộc pool.';
+
+  @override
+  String get sapErrALREADY_CLAIMED => 'Đã có người nhận.';
+
+  @override
+  String get sapErrCLAIM_WINDOW_CLOSED => 'Đã hết hạn nhận.';
+
+  @override
+  String get sapErrSHIFT_NOT_FILED => 'Dòng này chưa được xếp vào ca.';
+
+  @override
+  String get sapErrOUTSIDE_GRANTED_ORG_UNITS =>
+      'Dòng này ngoài phạm vi Section của bạn.';
+
+  @override
+  String get sapErrCLAIM_NOT_FOUND => 'Không tìm thấy lượt nhận.';
+
+  @override
+  String get sapErrCLAIM_NOT_LIVE => 'Lượt nhận này không còn hiệu lực.';
+
+  @override
+  String get sapErrEMPLOYEE_INVALID => 'Nhân viên không hợp lệ.';
+
+  @override
+  String get sapErrGeneric => 'Không thực hiện được thao tác.';
+
+  @override
+  String get sapMineLine => 'Từ SAP (đã nhận)';
+
+  @override
+  String sapMineValue(String qty, String claims) {
+    return '$qty ($claims dòng)';
+  }
+
+  @override
+  String get sapPoolsDescription => 'Dòng SAP nào vào pool, và đến khi nào.';
+
+  @override
+  String get sapPoolOrgUnit => 'Section';
+
+  @override
+  String get sapPoolTls => 'Số nhân viên của Team Leader';
+
+  @override
+  String get sapPoolPrefix => 'Tiền tố máy';
+
+  @override
+  String get sapPoolFrom => 'Hiệu lực từ';
+
+  @override
+  String get sapPoolTo => 'Hiệu lực đến';
+
+  @override
+  String get sapPoolAdd => 'Thêm pool';
+
+  @override
+  String get sapPoolAddTl => 'Thêm số nhân viên';
+
+  @override
+  String get sapPoolEdit => 'Sửa';
+
+  @override
+  String get sapPoolSave => 'Lưu';
+
+  @override
+  String get sapPoolEmpty => 'Chưa có pool nào.';
 }

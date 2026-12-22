@@ -124,6 +124,12 @@ const _pages = <_Page>[
   // the filters, the scan field and the tiles at the frame's own inset. It
   // writes no description and its tiles are not cards.
   _Page('/production/carton-qc', 'lib/production/carton_qc_screen.dart', 'Carton QC check', ''),
+  // SAP output claims (issue #715): title and description in an `AppPageHeader`,
+  // then the filters and the pool's cards at the frame's own inset.
+  _Page('/production/sap-claims', 'lib/production/sap_claims_screen.dart', 'SAP output claims',
+      'Claim the output'),
+  _Page('/production/sap-pools', 'lib/production/sap_pools_screen.dart', 'SAP pool setup',
+      'Which SAP rows'),
   // The bag measurement list (issue #674): a child of the matrix, its title in
   // the `AppPageHeader`, then the filters and the table at the frame's own inset.
   _Page('/production/carton-qc/measurements', 'lib/production/carton_qc_measurements_screen.dart',

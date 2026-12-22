@@ -9872,4 +9872,196 @@ class AppLocalizationsEn extends AppLocalizations {
   String cartonQcMeasurementListExported(String filename) {
     return 'Saved $filename';
   }
+
+  @override
+  String get navSapClaims => 'SAP output claims';
+
+  @override
+  String get navSapPools => 'SAP pool setup';
+
+  @override
+  String get sapClaimsDescription =>
+      'Claim the output your Team Leader declared in SAP, the day after.';
+
+  @override
+  String get sapDate => 'Production day';
+
+  @override
+  String get sapShift => 'Shift';
+
+  @override
+  String sapShiftOption(String id) {
+    return 'Shift $id';
+  }
+
+  @override
+  String get sapMachine => 'Machine';
+
+  @override
+  String get sapAll => 'All';
+
+  @override
+  String get sapColMachine => 'Machine';
+
+  @override
+  String get sapColDeclared => 'Declared at';
+
+  @override
+  String get sapColCode => 'Code';
+
+  @override
+  String get sapColBatch => 'Batch';
+
+  @override
+  String get sapColQty => 'Quantity';
+
+  @override
+  String get sapColStatus => 'Status';
+
+  @override
+  String get sapColActions => 'Actions';
+
+  @override
+  String get sapStatusFree => 'Unclaimed';
+
+  @override
+  String sapStatusClaimedBy(String name) {
+    return 'Claimed by $name';
+  }
+
+  @override
+  String get sapStatusExpired => 'Expired';
+
+  @override
+  String get sapClaim => 'Claim';
+
+  @override
+  String get sapClaimBatch => 'Claim whole batch';
+
+  @override
+  String get sapRemove => 'Remove';
+
+  @override
+  String get sapReassign => 'Reassign to...';
+
+  @override
+  String get sapAssign => 'Assign to...';
+
+  @override
+  String get sapTabPool => 'SAP output';
+
+  @override
+  String get sapTabExpired => 'Expired, unclaimed';
+
+  @override
+  String get sapVoidBanner => 'SAP rows changed or cancelled';
+
+  @override
+  String sapVoidItem(String machine, String code, String batch, String qty) {
+    return '$machine / $code / batch $batch: $qty';
+  }
+
+  @override
+  String get sapEmpty => 'Nothing to claim for these filters.';
+
+  @override
+  String get sapUnavailable => 'SAP data is temporarily unavailable';
+
+  @override
+  String sapBatchConfirmTitle(String batch) {
+    return 'Claim batch $batch?';
+  }
+
+  @override
+  String get sapBatchConfirmBody =>
+      'Every unclaimed row of this batch will be credited to you.';
+
+  @override
+  String sapBatchResult(String claimed, String skipped) {
+    return 'Claimed $claimed row(s), skipped $skipped.';
+  }
+
+  @override
+  String get sapConfirm => 'Confirm';
+
+  @override
+  String get sapCancel => 'Cancel';
+
+  @override
+  String get sapPickEmployee => 'Choose an employee';
+
+  @override
+  String get sapErrEMPLOYEE_REQUIRED =>
+      'Your account is not linked to an employee.';
+
+  @override
+  String get sapErrNOT_IN_POOL => 'This row is not in the pool.';
+
+  @override
+  String get sapErrALREADY_CLAIMED => 'Someone has already claimed this row.';
+
+  @override
+  String get sapErrCLAIM_WINDOW_CLOSED => 'The claim window has closed.';
+
+  @override
+  String get sapErrSHIFT_NOT_FILED =>
+      'This row is not filed against a shift yet.';
+
+  @override
+  String get sapErrOUTSIDE_GRANTED_ORG_UNITS =>
+      'This row is outside your Sections.';
+
+  @override
+  String get sapErrCLAIM_NOT_FOUND => 'Claim not found.';
+
+  @override
+  String get sapErrCLAIM_NOT_LIVE => 'This claim is no longer live.';
+
+  @override
+  String get sapErrEMPLOYEE_INVALID => 'That employee is not valid.';
+
+  @override
+  String get sapErrGeneric => 'Could not complete the action.';
+
+  @override
+  String get sapMineLine => 'From SAP (claimed)';
+
+  @override
+  String sapMineValue(String qty, String claims) {
+    return '$qty ($claims rows)';
+  }
+
+  @override
+  String get sapPoolsDescription =>
+      'Which SAP rows enter the pool, and until when.';
+
+  @override
+  String get sapPoolOrgUnit => 'Section';
+
+  @override
+  String get sapPoolTls => 'Team Leader employee numbers';
+
+  @override
+  String get sapPoolPrefix => 'Machine prefix';
+
+  @override
+  String get sapPoolFrom => 'Valid from';
+
+  @override
+  String get sapPoolTo => 'Valid to';
+
+  @override
+  String get sapPoolAdd => 'Add pool';
+
+  @override
+  String get sapPoolAddTl => 'Add employee number';
+
+  @override
+  String get sapPoolEdit => 'Edit';
+
+  @override
+  String get sapPoolSave => 'Save';
+
+  @override
+  String get sapPoolEmpty => 'No pools yet.';
 }

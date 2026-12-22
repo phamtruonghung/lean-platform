@@ -199,10 +199,10 @@ test('the Assessment codes are held by exactly the roles the seed names', async 
 // positions, and the carton QC check's two (migration 1805600000000) the two
 // after. The Question bank has its own code, and two explicit Quality Roles
 // carry exactly their table.
-test('the catalogue and the migration agree at 93 codes', async () => {
+test('the catalogue and the migration agree at 95 codes', async () => {
   const { rows } = await pool.query('SELECT count(*)::int AS n FROM permissions');
-  assert.strictEqual(rows[0].n, 93);
-  assert.strictEqual(PERMISSIONS.length, 93);
+  assert.strictEqual(rows[0].n, 95);
+  assert.strictEqual(PERMISSIONS.length, 95);
   const { rows: bank } = await pool.query(
     "SELECT sort_order FROM permissions WHERE code = 'PPL_ASSESSMENT_QUESTION_CHANGE'"
   );
@@ -217,6 +217,13 @@ test('the catalogue and the migration agree at 93 codes', async () => {
   assert.deepStrictEqual(
     qc.map((row) => [row.code, row.sort_order]),
     [['PRD_CARTON_QC_DISPLAY', 91], ['PRD_CARTON_QC_RECORD', 92]]
+  );
+  const { rows: claim } = await pool.query(
+    "SELECT code, sort_order FROM permissions WHERE code LIKE 'PRD_OUTPUT_CLAIM%' ORDER BY sort_order"
+  );
+  assert.deepStrictEqual(
+    claim.map((row) => [row.code, row.sort_order]),
+    [['PRD_OUTPUT_CLAIM', 93], ['PRD_OUTPUT_CLAIM_MANAGE', 94]]
   );
 });
 

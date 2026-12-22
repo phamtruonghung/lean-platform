@@ -23,6 +23,9 @@ import 'production.dart' show
     CartonQcMeasurementsScreen,
     CartonQcMeasurementsStarted;
 import 'production_api.dart';
+import 'sap_claims_bloc.dart';
+import 'sap_claims_screen.dart';
+import 'sap_pools_screen.dart';
 import 'section_board_bloc.dart';
 import 'section_board_screen.dart';
 import 'shift_handover_bloc.dart';
@@ -190,6 +193,45 @@ ModuleRoutes productionRoutes() => ModuleRoutes(
             authGateway: context.read<AuthGateway>(),
           )..add(const CartonQcMeasurementsStarted()),
           child: const CartonQcMeasurementsScreen(),
+        );
+      },
+    ),
+    // SAP output claims (issue #715, ADR-0077): gated by `PRD_OUTPUT_CLAIM`;
+    // the Team Leader's tools by `PRD_OUTPUT_CLAIM_MANAGE`. The server's own
+    // checks are the real gate.
+    GoRoute(
+      path: Routes.sapClaims,
+      builder: (context, state) {
+        final account = context.watch<AccountBloc>().state;
+        if (account is! AccountApproved) return const AccessDeniedScreen();
+        final held = account.account.permissions;
+        if (held.isNotEmpty && !held.contains(destinationPermissions[Routes.sapClaims])) {
+          return const AccessDeniedScreen();
+        }
+        final manage = held.contains(sapClaimManagePermission);
+        return BlocProvider<SapClaimsBloc>(
+          create: (context) => SapClaimsBloc(
+            productionApi: context.read<ProductionApi>(),
+            authGateway: context.read<AuthGateway>(),
+            mayManage: manage,
+          )..add(const SapClaimsStarted()),
+          child: SapClaimsScreen(mayManage: manage),
+        );
+      },
+    ),
+    GoRoute(
+      path: Routes.sapPools,
+      builder: (context, state) {
+        final account = context.watch<AccountBloc>().state;
+        if (account is! AccountApproved) return const AccessDeniedScreen();
+        final held = account.account.permissions;
+        if (held.isNotEmpty && !held.contains(sapClaimManagePermission)) return const AccessDeniedScreen();
+        return BlocProvider<SapPoolsBloc>(
+          create: (context) => SapPoolsBloc(
+            productionApi: context.read<ProductionApi>(),
+            authGateway: context.read<AuthGateway>(),
+          )..add(const SapPoolsStarted()),
+          child: const SapPoolsScreen(),
         );
       },
     ),

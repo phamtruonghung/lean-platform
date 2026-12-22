@@ -287,7 +287,7 @@ const floorAssessmentRoutes = require('./floor-assessment-routes');
 const authRoutes = require('./auth-routes');
 const roleRoutes = require('./role-routes');
 const { authenticate, requireActive } = require('./middleware');
-const { canAct, canActWithinOrgUnit, canSeeSite, safetyAuthorityOrgUnitIds, writeReachOrgUnitIds, readReachOrgUnitIds, grantedOrgUnitsWithin, requirePermission } = require('./authorization');
+const { canAct, canActWithinOrgUnit, canSeeSite, safetyAuthorityOrgUnitIds, writeReachOrgUnitIds, readReachOrgUnitIds, grantedOrgUnitsWithin, requirePermission, hasPermission } = require('./authorization');
 const { findOrgUnit, findSite } = require('./plant');
 const { findEmployee } = require('./directory');
 const {
@@ -345,6 +345,7 @@ module.exports = {
   // ADR-0061's role half, for the Modules retrofitting `requirePermission`
   // onto the routes that still decide with a role comparison or a Grant alone.
   requirePermission,
+  hasPermission,
   safetyAuthorityOrgUnitIds,
   writeReachOrgUnitIds,
   readReachOrgUnitIds,

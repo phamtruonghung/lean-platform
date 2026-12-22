@@ -70,6 +70,7 @@ test('the People Module entry point exposes exactly twenty names', () => {
       'requireActive',
       // ADR-0061's role half, exported for the retrofit's own callers.
       'requirePermission',
+      'hasPermission',
       'router'
     ].sort()
   );

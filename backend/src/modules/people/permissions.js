@@ -185,6 +185,8 @@ const LATE_ADDITIONS = [
   ['PRD_OUTPUT_CHANGE', 'Production', 'Declare output', 'Open a carton and scan its bags into a shift\'s output declaration.'],
   ['PRD_CARTON_QC_DISPLAY', 'Production', 'Carton QC check', 'Read the carton QC matrix, a carton\'s detail, and the list of bag measurements and its CSV.'],
   ['PRD_CARTON_QC_RECORD', 'Production', 'Record a carton QC check', 'Confirm a carton, record a bag measurement, and cancel either.'],
+  ['PRD_OUTPUT_CLAIM', 'Production', 'Claim SAP output', 'Read the pool of Cutting output a Team Leader declared in SAP, claim rows of it as oneself, and read one\'s own claimed total.'],
+  ['PRD_OUTPUT_CLAIM_MANAGE', 'Production', 'Manage SAP output claims', 'Remove or reassign a claim of SAP output, and read the rows nobody claimed in time.'],
 ];
 
 // Flattened, with the position an administrator sees. Frozen by the migrations
