@@ -94,9 +94,16 @@ function toPool(row) {
   };
 }
 
+// A test seam: narrows which configured pools exist (null = all of them).
+let poolFilter = null;
+function setPoolFilter(fn) {
+  poolFilter = fn || null;
+}
+
 async function allPools() {
   const { rows } = await getPool().query(`${POOL_SELECT} ORDER BY p.id`);
-  return rows.map(toPool);
+  const pools = rows.map(toPool);
+  return poolFilter ? pools.filter(poolFilter) : pools;
 }
 
 async function findPool(id) {
@@ -185,14 +192,16 @@ async function savePool({ account, id = null, body }) {
 async function loadShiftInstances(orgUnitId, since) {
   const floor = shiftDays(timeRules.plantDate(since), -3);
   const { rows } = await getPool().query(
-    `SELECT id, to_char(production_date, 'YYYY-MM-DD') AS production_date, starts_at, ends_at, status
-       FROM shift_instances
-      WHERE org_unit_id = $1 AND status <> 'cancelled' AND production_date >= $2::date
-      ORDER BY starts_at`,
+    `SELECT si.id, to_char(si.production_date, 'YYYY-MM-DD') AS production_date, si.starts_at, si.ends_at,
+            si.status, sd.name AS shift_name
+       FROM shift_instances si
+       JOIN shift_definitions sd ON sd.id = si.shift_definition_id
+      WHERE si.org_unit_id = $1 AND si.status <> 'cancelled' AND si.production_date >= $2::date
+      ORDER BY si.starts_at`,
     [orgUnitId, floor]
   );
   return rows.map((r) => ({
-    id: r.id, productionDate: r.production_date, startsAt: r.starts_at, endsAt: r.ends_at, status: r.status
+    id: r.id, productionDate: r.production_date, startsAt: r.starts_at, endsAt: r.ends_at, status: r.status, name: r.shift_name
   }));
 }
 
@@ -214,6 +223,7 @@ async function annotate(pool, rows) {
       qtyKg: row.qtyKg,
       declaredAt: row.declaredAt,
       shiftInstanceId: filed ? filed.id : null,
+      shiftName: filed ? filed.name : null,
       productionDate: timeRules.productionDayOf(row.declaredAt, instances, productionDays),
       windowOpen: timeRules.isClaimWindowOpen({
         loadedAt: row.loadedAt, now, shiftInstances: instances, productionDays
@@ -613,7 +623,7 @@ async function mine(account, { from, to }) {
 }
 
 module.exports = {
-  setClock, dateOnly, dateRange, readKey,
+  setClock, setPoolFilter, dateOnly, dateRange, readKey,
   allPools, poolsWhere, savePool,
   listPool, claim, claimBatch, removeClaim, reassignClaim, assignRow,
   listExpired, listVoid, mine

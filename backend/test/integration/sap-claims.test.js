@@ -280,11 +280,12 @@ test('the pool defaults to the previous Production day and lists the rows with t
     { ...first, declaredAt: undefined, poolId: undefined, orgUnitId: undefined },
     {
       confirmation: '1001', counter: '1', workCentre: 'MTU01', productCode: 'M1', batch: 'LOT-A', quantity: 100,
-      qtyKg: 1.5, declaredAt: undefined, shiftInstanceId: shiftOf['2026-12-21'], productionDate: '2026-12-21',
+      qtyKg: 1.5, declaredAt: undefined, shiftInstanceId: shiftOf['2026-12-21'], shiftName: 'Day shift', productionDate: '2026-12-21',
       windowOpen: true, poolId: undefined, orgUnitId: undefined, claim: null
     }
   );
   assert.strictEqual(read.body.rows[5].shiftInstanceId, null); // unfiled
+  assert.strictEqual(read.body.rows[5].shiftName, null);
   assert.strictEqual(read.body.rows[5].productionDate, '2026-12-21');
 
   const byCentre = await get(op, '/pool?date=2026-12-21&workCentre=MTU02');
@@ -421,6 +422,8 @@ test('the claim window closes after 3 Production days; the Team Leader reassigns
   const expired = await get(tl, '/expired?from=2026-12-11&to=2026-12-11');
   assert.strictEqual(expired.status, 200, JSON.stringify(expired.body));
   assert.deepStrictEqual(expired.body.rows.map((r) => r.confirmation), ['4002']);
+  assert.strictEqual(expired.body.rows[0].shiftName, 'Day shift');
+  assert.strictEqual(closed.body.rows[0].shiftName, 'Day shift');
 
   // Assign it.
   assert.strictEqual((await post(reader, '/claims/assign', { confirmation: 4002, counter: 1, employeeId: opEmp.id })).status, 403);
@@ -533,17 +536,12 @@ test('expired: 403 only for a non-admin with no edit Grant on a configured pool;
   const bare = await insertOrgUnit(section.id, 'section', 'No pool here');
   const manager = await insertAccount({ role: 'supervisor', grants: [{ orgUnitId: bare.id, write: true }] });
   assert.strictEqual((await get(manager, '/expired?from=2026-12-11&to=2026-12-11')).status, 403);
-  // Remove every pool (FK and append-only triggers off for this session only).
-  const owner = await pool.connect();
+  // No pools configured: hide every pool from the service, leaving the rows alone.
+  claimsService.setPoolFilter(() => false);
   try {
-    await owner.query('SET session_replication_role = replica');
-    await owner.query('DELETE FROM production_sap_claim_log');
-    await owner.query('DELETE FROM production_sap_claims');
-    await owner.query('DELETE FROM production_sap_pools');
-    await owner.query('SET session_replication_role = DEFAULT');
+    const empty = await get(admin, '/expired?from=2026-12-11&to=2026-12-11');
+    assert.deepStrictEqual([empty.status, empty.body.rows], [200, []]);
   } finally {
-    owner.release();
+    claimsService.setPoolFilter(null);
   }
-  const empty = await get(admin, '/expired?from=2026-12-11&to=2026-12-11');
-  assert.deepStrictEqual([empty.status, empty.body.rows], [200, []]);
 });
