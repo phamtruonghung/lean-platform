@@ -3055,9 +3055,11 @@ Map<String, dynamic> employeeDetailJson(
   Map<String, dynamic>? jobRole,
   List<Map<String, dynamic>> assignments = const [],
   List<Map<String, dynamic>> skills = const [],
+  Map<String, dynamic>? manager,
 }) =>
     {
       ...employeeJson(id, employeeNo, displayName, employmentType: employmentType, isActive: isActive),
+      'manager': manager,
       'jobRole': jobRole,
       'assignments': assignments,
       'skills': skills,

@@ -380,10 +380,16 @@ class _SummaryCard extends StatelessWidget {
                         style: theme.textTheme.headlineSmall?.copyWith(color: palette.textPrimary),
                       ),
                       const SizedBox(height: Spacing.xxs),
+                      // The direct manager rides on this same line rather than
+                      // a fact of its own: a further row of the summary card
+                      // pushes the sections below the first screenful.
                       Text(
-                        employee.jobRoleName == null
-                            ? employee.employeeNo
-                            : '${employee.employeeNo} · ${employee.jobRoleName}',
+                        [
+                          employee.employeeNo,
+                          if (employee.jobRoleName != null) employee.jobRoleName!,
+                          '${l10n.commonDirectManager}: '
+                              '${employee.directManager?.label ?? l10n.commonNoDirectManager}',
+                        ].join(' · '),
                         style: AppTypography.dense(context)?.copyWith(color: palette.textMuted),
                       ),
                     ],

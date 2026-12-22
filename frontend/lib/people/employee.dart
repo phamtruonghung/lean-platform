@@ -14,6 +14,7 @@ library;
 import 'package:flutter/foundation.dart';
 
 import 'assignee_candidate.dart' show HeldSkill;
+import 'employee_ref.dart';
 
 /// One row of the Directory list.
 ///
@@ -112,6 +113,7 @@ class EmployeeDetail {
     required this.jobRoleName,
     required this.assignments,
     required this.qualifications,
+    this.directManager,
   });
 
   final String id;
@@ -146,6 +148,11 @@ class EmployeeDetail {
   /// `isLapsed` being read straight off the wire (issue #91), never
   /// re-derived here.
   final List<HeldSkill> qualifications;
+
+  /// The Employee this one reports to, or null when none is set — the wire's
+  /// `manager` (`{id, employeeNo, displayName}`). Named direct manager because
+  /// "manager" is already an Account role.
+  final EmployeeRef? directManager;
 }
 
 /// The Account left linked to a just-Departed Employee, if any (issue #116,

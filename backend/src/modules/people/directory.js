@@ -72,7 +72,7 @@ const EMPLOYMENT_TYPES = ['permanent', 'temporary', 'agency', 'contractor', 'app
 const EMPLOYEE_COLUMNS =
   'id, employee_no, first_name, last_name, display_name, hired_on, terminated_on, ' +
   'employment_type, default_org_unit_id, default_crew_id, cost_center_id, is_active, ' +
-  'work_email, created_at, updated_at';
+  'work_email, manager_employee_id, created_at, updated_at';
 
 // Same columns, `e.`-qualified — needed only in listEmployees, whose
 // orgUnitId filter joins org_units and employee_assignments, both of which
@@ -128,6 +128,7 @@ function toEmployee(row) {
     costCenterId: row.cost_center_id,
     isActive: row.is_active,
     workEmail: row.work_email,
+    managerEmployeeId: row.manager_employee_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at
   };
@@ -359,9 +360,10 @@ async function getAssignmentHistory(employeeId) {
 }
 
 // The Employee detail view's own acceptance criterion: job role, Org Unit
-// assignments and skills, alongside the Employee record itself. Three
-// queries total (the Employee, the assignments, the skills) — never a query
-// per assignment or per skill.
+// assignments and skills, alongside the Employee record itself, and the
+// Employee's direct manager (`manager`: {id, employeeNo, displayName}, or
+// null). Four queries total (the Employee, the assignments, the skills, the
+// manager) — never a query per assignment or per skill.
 async function getEmployeeDetail(id) {
   const employee = await getEmployee(id); // throws the 404.
 
@@ -403,7 +405,17 @@ async function getEmployeeDetail(id) {
     skill: { id: row.skill_id, code: row.skill_code, name: row.skill_name }
   }));
 
-  return { ...employee, jobRole, assignments, skills };
+  // The direct manager, as the identifying trio only — no email or other
+  // personal data. Null when none is set.
+  const { rows: [managerRow] } = await getPool().query(
+    'SELECT id, employee_no, display_name FROM employees WHERE id = $1',
+    [employee.managerEmployeeId]
+  );
+  const manager = managerRow
+    ? { id: managerRow.id, employeeNo: managerRow.employee_no, displayName: managerRow.display_name }
+    : null;
+
+  return { ...employee, manager, jobRole, assignments, skills };
 }
 
 // Every Active Employee, with the skills each currently holds, for the moment
@@ -519,12 +531,78 @@ function mapEmployeeWriteError(error) {
   if (error.code === '23514' && error.constraint === 'employees_dates_valid') {
     return httpError(400, 'terminatedOn cannot be before hiredOn');
   }
+  // Backstops for the direct-manager checks requireAssignableDirectManager
+  // makes first: the not-self CHECK, and the foreign key should the manager
+  // row vanish between that check and the write.
+  if (error.code === '23514' && error.constraint === 'employees_manager_not_self_check') {
+    return httpError(400, 'an Employee cannot be their own direct manager');
+  }
+  if (error.code === '23503' && error.constraint === 'employees_manager_employee_id_fkey') {
+    return httpError(400, 'managerEmployeeId does not name an existing Employee');
+  }
   return error;
+}
+
+// An Employee's direct manager (`employees.manager_employee_id`). "Manager" is
+// also an Account role (ROLE_MANAGER); this is a person in the reporting line,
+// unrelated to it, hence "direct manager" everywhere in code.
+//
+// The syntactic half, before any query: null clears, otherwise a positive
+// integer — a string such as "5", a fraction or a boolean is a 400, never
+// coerced. Returns the value to store.
+function parseDirectManagerId(value) {
+  if (value === null) return null;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) {
+    throw httpError(400, 'managerEmployeeId must be an Employee id (an integer) or null');
+  }
+  return value;
+}
+
+// The database half, inside the write's own transaction: the proposed manager
+// must exist, must not be the Employee itself, and must not already report —
+// directly or transitively — to the Employee (that would close a loop).
+// `employeeId` is null on create, where no loop is possible yet.
+//
+// The chain is walked up from the proposed manager with a recursive CTE; the
+// path array stops the walk on a loop already in the data. A transaction-scoped
+// advisory lock serialises direct-manager writes so two concurrent edits cannot
+// each pass the check and together close a loop.
+async function requireAssignableDirectManager(client, employeeId, managerId) {
+  if (employeeId !== null && String(managerId) === String(employeeId)) {
+    throw httpError(400, 'an Employee cannot be their own direct manager');
+  }
+
+  await client.query("SELECT pg_advisory_xact_lock(hashtext('employees.manager_employee_id'))");
+
+  const { rowCount } = await client.query('SELECT 1 FROM employees WHERE id = $1', [managerId]);
+  if (rowCount === 0) {
+    throw httpError(400, 'managerEmployeeId does not name an existing Employee');
+  }
+
+  if (employeeId === null) return;
+
+  const { rows: [loop] } = await client.query(
+    `WITH RECURSIVE chain(id, path) AS (
+       SELECT e.id, ARRAY[e.id] FROM employees e WHERE e.id = $1
+       UNION ALL
+       SELECT e.manager_employee_id, chain.path || e.manager_employee_id
+         FROM chain
+         JOIN employees e ON e.id = chain.id
+        WHERE e.manager_employee_id IS NOT NULL
+          AND NOT e.manager_employee_id = ANY(chain.path)
+     )
+     SELECT 1 AS reaches FROM chain WHERE id = $2 LIMIT 1`,
+    [managerId, employeeId]
+  );
+  if (loop) {
+    throw httpError(400, 'managerEmployeeId would make the Employee report to themselves through the reporting line');
+  }
 }
 
 // Required: employeeNo, firstName, lastName. Optional: hiredOn,
 // employmentType (defaults to the baseline's own default, 'permanent'),
-// defaultOrgUnitId, defaultCrewId, costCenterId, workEmail. is_active and
+// defaultOrgUnitId, defaultCrewId, costCenterId, workEmail, managerEmployeeId
+// (the direct manager, an Employee id). is_active and
 // terminated_on are never settable here — a brand new Employee is always
 // Active, by definition (see updateEmployee's own comment for why those two
 // columns have no route into this file except through
@@ -532,7 +610,7 @@ function mapEmployeeWriteError(error) {
 async function createEmployee(input, accountId) {
   const {
     employeeNo, firstName, lastName, hiredOn, employmentType,
-    defaultOrgUnitId, defaultCrewId, costCenterId, workEmail
+    defaultOrgUnitId, defaultCrewId, costCenterId, workEmail, managerEmployeeId
   } = input ?? {};
 
   requireNonEmptyString('employeeNo', employeeNo);
@@ -544,16 +622,24 @@ async function createEmployee(input, accountId) {
     throw httpError(400, `employmentType must be one of: ${EMPLOYMENT_TYPES.join(', ')}`);
   }
 
+  // Absent and null both mean "no direct manager" on create.
+  const directManagerId = managerEmployeeId === undefined ? null : parseDirectManagerId(managerEmployeeId);
+
   try {
     return await withActor(accountId, async (client) => {
+      if (directManagerId !== null) {
+        await requireAssignableDirectManager(client, null, directManagerId);
+      }
       const { rows: [row] } = await client.query(
         `INSERT INTO employees (employee_no, first_name, last_name, hired_on, employment_type,
-                                 default_org_unit_id, default_crew_id, cost_center_id, work_email)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                                 default_org_unit_id, default_crew_id, cost_center_id, work_email,
+                                 manager_employee_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
          RETURNING ${EMPLOYEE_COLUMNS}`,
         [
           employeeNo.trim(), firstName.trim(), lastName.trim(), hiredOn ?? null, employmentTypeValue,
-          defaultOrgUnitId ?? null, defaultCrewId ?? null, costCenterId ?? null, workEmail ?? null
+          defaultOrgUnitId ?? null, defaultCrewId ?? null, costCenterId ?? null, workEmail ?? null,
+          directManagerId
         ]
       );
       return toEmployee(row);
@@ -579,9 +665,14 @@ const EMPLOYEE_WRITABLE_COLUMNS = {
   defaultOrgUnitId: 'default_org_unit_id',
   defaultCrewId: 'default_crew_id',
   costCenterId: 'cost_center_id',
-  workEmail: 'work_email'
+  workEmail: 'work_email',
+  managerEmployeeId: 'manager_employee_id'
 };
 
+// managerEmployeeId (the direct manager) is an integer id, null to clear, or
+// absent to leave alone; the existence and loop checks run in the same
+// transaction as the UPDATE (requireAssignableDirectManager).
+//
 // 404s first (mirrors plant.js's own update-ish paths, e.g. setOrgUnitActive)
 // then builds the SET list from only the keys actually present in the body —
 // `hasOwnProperty`, not `!== undefined`, so an explicit `{ workEmail: null }`
@@ -594,6 +685,7 @@ async function updateEmployee(id, input, accountId) {
   const body = input ?? {};
   const sets = [];
   const params = [];
+  let directManagerId = null; // set only when the body names a non-null direct manager.
 
   for (const [key, column] of Object.entries(EMPLOYEE_WRITABLE_COLUMNS)) {
     if (!Object.prototype.hasOwnProperty.call(body, key)) continue;
@@ -604,6 +696,11 @@ async function updateEmployee(id, input, accountId) {
     if (key === 'lastName') requireNonEmptyString('lastName', value);
     if (key === 'employmentType' && !EMPLOYMENT_TYPES.includes(value)) {
       throw httpError(400, `employmentType must be one of: ${EMPLOYMENT_TYPES.join(', ')}`);
+    }
+    if (key === 'managerEmployeeId') {
+      value = parseDirectManagerId(value);
+      if (value !== null && String(value) === String(id)) throw httpError(400, 'an Employee cannot be their own direct manager');
+      directManagerId = value;
     }
     if (typeof value === 'string') value = value.trim();
 
@@ -620,6 +717,9 @@ async function updateEmployee(id, input, accountId) {
   params.push(id);
   try {
     return await withActor(accountId, async (client) => {
+      if (directManagerId !== null) {
+        await requireAssignableDirectManager(client, id, directManagerId);
+      }
       const { rows: [row] } = await client.query(
         `UPDATE employees SET ${sets.join(', ')} WHERE id = $${params.length} RETURNING ${EMPLOYEE_COLUMNS}`,
         params

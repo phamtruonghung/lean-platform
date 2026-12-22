@@ -2568,6 +2568,16 @@ class AppLocalizationsVi extends AppLocalizations {
   String get employeeDetailWorkEmail => 'Email công việc';
 
   @override
+  String get commonDirectManager => 'Quản lý trực tiếp';
+
+  @override
+  String get commonNoDirectManager => 'Chưa có quản lý trực tiếp';
+
+  @override
+  String get employeeCorrectionSearchDirectManager =>
+      'Tìm quản lý trực tiếp trong danh bạ';
+
+  @override
   String get commonCorrectRecord => 'Sửa hồ sơ';
 
   @override

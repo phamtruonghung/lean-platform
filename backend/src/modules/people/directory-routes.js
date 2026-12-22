@@ -206,7 +206,8 @@ router.get('/employees/assignee-candidates', authenticate, requireActive, mayRea
 });
 
 // The detail view (criterion 4): job role, Org Unit assignments and skills,
-// alongside the Employee record itself.
+// alongside the Employee record itself, and `manager` — the Employee's direct
+// manager as {id, employeeNo, displayName}, or null.
 router.get('/employees/:id', authenticate, requireActive, mayReadDirectory, async (req, res, next) => {
   try {
     const id = parseId(req.params.id);
@@ -238,6 +239,13 @@ function requireEmployeeId(req) {
 // "who may change an Employee's record", not "who may know about one".
 // ---------------------------------------------------------------------------
 
+// POST /employees and PATCH /employees/:id both accept `managerEmployeeId`, the
+// Employee's direct manager: an integer Employee id, or null to clear it
+// (PATCH leaves it alone when absent). Refused with 400 when it is not an
+// integer, names no Employee, names the Employee itself, or would close a loop
+// in the reporting line. Same gate as every other write here —
+// PPL_DIRECTORY_CHANGE; no separate permission. ("Manager" is also an Account
+// role; this is a person in the reporting line, unrelated to it.)
 router.post('/employees', authenticate, requireActive, mayMaintainEmployees, async (req, res, next) => {
   try {
     const employee = await createEmployee(req.body ?? {}, req.account.id);
