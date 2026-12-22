@@ -3,8 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../actions/actions.dart' show ActionsApi;
-import '../people/people.dart' show OrgUnitPickerBloc, OrgUnitPickerStarted;
-import '../people_api.dart';
+import '../people/people.dart' show OrgUnitPickerBloc, OrgUnitPickerStarted, PeopleApi;
 import '../platform/access_denied_screen.dart';
 import '../platform/account_bloc.dart';
 import '../platform/auth_gateway.dart';

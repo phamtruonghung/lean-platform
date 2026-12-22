@@ -30,7 +30,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/notices.dart';
 import '../maintenance/maintenance.dart';
-import '../people_api.dart';
+import 'people_api.dart';
 import '../platform/assessment_sitting_store.dart';
 import '../platform/floor_device_gateway.dart';
 import 'assessment.dart';

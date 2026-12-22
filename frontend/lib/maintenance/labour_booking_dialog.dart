@@ -19,7 +19,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../people/people.dart';
-import '../people_api.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/vocabulary.dart';
 import '../platform/auth_gateway.dart';

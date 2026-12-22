@@ -18,7 +18,6 @@ library;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../people/people.dart';
-import '../people_api.dart';
 import '../platform/auth_gateway.dart';
 import 'maintenance_api.dart';
 import 'tier_board.dart';

@@ -20,7 +20,7 @@ import 'package:http/testing.dart';
 
 import 'package:lean_platform/actions/actions_api.dart';
 import 'package:lean_platform/maintenance/maintenance_api.dart';
-import 'package:lean_platform/people_api.dart';
+import 'package:lean_platform/people/people_api.dart';
 import 'package:lean_platform/platform/auth_gateway.dart';
 import 'package:lean_platform/platform/destinations.dart';
 import 'package:lean_platform/platform/document_chrome.dart';

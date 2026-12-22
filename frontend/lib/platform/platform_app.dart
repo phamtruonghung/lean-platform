@@ -8,7 +8,7 @@ import '../kpi/kpi_api.dart';
 import '../l10n/app_localizations.dart';
 import '../maintenance/maintenance_api.dart';
 import '../actions/actions_api.dart';
-import '../people_api.dart';
+import '../people/people.dart';
 import '../production/production_api.dart';
 import '../quality/quality_api.dart';
 import '../quality/quality_photo_picker.dart';

@@ -8,7 +8,7 @@ library;
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../people_api.dart';
+import 'people_api.dart';
 import '../platform/auth_gateway.dart';
 import 'employee.dart';
 import 'employee_ref.dart';

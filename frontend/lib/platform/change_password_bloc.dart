@@ -10,7 +10,7 @@ library;
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../people_api.dart';
+import '../people/people.dart';
 import 'auth_gateway.dart';
 import '../l10n/notices.dart';
 

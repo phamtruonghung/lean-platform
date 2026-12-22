@@ -13,8 +13,7 @@ library;
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../people/people.dart' show Site;
-import '../people_api.dart';
+import '../people/people.dart' show Site, PeopleApi, PeopleApiException;
 import '../platform/auth_gateway.dart';
 import 'kpi_api.dart';
 import 'kpi_catalogue.dart';

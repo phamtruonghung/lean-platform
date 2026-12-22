@@ -18,7 +18,7 @@ import 'package:http/http.dart' as http;
 import 'kpi/kpi_api.dart';
 import 'maintenance/maintenance_api.dart';
 import 'actions/actions_api.dart';
-import 'people_api.dart';
+import 'people/people.dart';
 import 'platform/floor_device_gateway.dart';
 import 'platform/local_auth_gateway.dart';
 import 'platform/platform_app.dart';

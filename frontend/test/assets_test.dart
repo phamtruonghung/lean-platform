@@ -22,7 +22,7 @@ import 'package:lean_platform/maintenance/assets_bloc.dart';
 import 'package:lean_platform/maintenance/assets_screen.dart';
 import 'package:lean_platform/maintenance/maintenance_api.dart';
 import 'package:lean_platform/maintenance/org_unit_chooser.dart';
-import 'package:lean_platform/people_api.dart';
+import 'package:lean_platform/people/people_api.dart';
 import 'package:lean_platform/platform/access_denied_screen.dart';
 import 'package:lean_platform/platform/destinations.dart';
 import 'package:lean_platform/theme.dart';

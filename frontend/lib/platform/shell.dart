@@ -43,7 +43,7 @@ import 'package:flutter/services.dart';
 import '../app_version.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/destination_labels.dart';
-import '../people_api.dart';
+import '../people/people.dart';
 import '../theme.dart';
 import '../widgets/app_focus_ring.dart';
 import '../widgets/disclosing_text.dart';

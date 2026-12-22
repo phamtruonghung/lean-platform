@@ -11,7 +11,7 @@ library;
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../people_api.dart';
+import 'people_api.dart';
 import '../platform/auth_gateway.dart';
 import 'org_unit.dart';
 import '../l10n/notices.dart';

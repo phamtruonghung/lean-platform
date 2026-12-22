@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:lean_platform/app_version.dart';
 import 'package:lean_platform/l10n/app_localizations.dart';
-import 'package:lean_platform/people_api.dart';
+import 'package:lean_platform/people/people_api.dart';
 import 'package:lean_platform/platform/destinations.dart';
 import 'package:lean_platform/platform/modal_layer.dart';
 import 'package:lean_platform/platform/router.dart' show Routes;

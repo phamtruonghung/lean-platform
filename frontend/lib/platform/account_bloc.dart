@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../people_api.dart';
+import '../people/people.dart';
 import 'auth_gateway.dart';
 
 sealed class AccountEvent {

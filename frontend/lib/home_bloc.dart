@@ -27,7 +27,7 @@ import 'maintenance/maintenance_api.dart';
 import 'people/assessment.dart';
 import 'people/employee.dart';
 import 'people/org_unit_scope.dart';
-import 'people_api.dart';
+import 'people/people.dart';
 import 'platform/auth_gateway.dart';
 import 'platform/destinations.dart';
 import 'l10n/notices.dart';

@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/app_localizations.dart';
-import '../people_api.dart' show PeopleApi;
+import 'people_api.dart' show PeopleApi;
 import '../theme.dart';
 import '../widgets/app_dialog.dart';
 import 'accounts_bloc.dart';

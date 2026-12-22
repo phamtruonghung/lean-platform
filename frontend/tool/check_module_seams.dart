@@ -4,7 +4,7 @@
 //
 // The client's Modules are the directories below. A file inside one of them
 // may import: its own Module's files, `platform/`, `widgets/`, `auth/`, any
-// file directly under `lib/` (theme, status_tone, people_api, ...), and
+// file directly under `lib/` (theme, status_tone, ...), and
 // ANOTHER Module only through that Module's entry point,
 // `lib/<module>/<module>.dart`. Files directly under `lib/` and `platform/`
 // are the wiring layer (like backend `src/index.js`) and may import anything.

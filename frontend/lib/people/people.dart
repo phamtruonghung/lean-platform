@@ -8,10 +8,12 @@
 ///
 /// `lib/platform/` is not a cross-Module consumer and does not go through
 /// here: it is the mounting layer, the same special case `src/index.js` is
-/// for `router` on the server. `lib/people_api.dart` sits at `lib/` root and
-/// is likewise outside this seam today.
+/// for `router` on the server. `people_api.dart` lives inside this Module and
+/// is reached from outside through the export below.
 library;
 
+export 'people_api.dart'
+    show AccountActive, AccountPendingApproval, PeopleApi, PeopleApiException;
 export 'assignee_candidate.dart' show AssigneeCandidate, HeldSkill;
 export 'employee.dart' show Employee;
 export 'org_unit.dart' show OrgUnitNode, Site;

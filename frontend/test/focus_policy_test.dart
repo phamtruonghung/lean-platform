@@ -24,7 +24,7 @@ import 'package:lean_platform/auth/sign_in_screen.dart';
 import 'package:lean_platform/l10n/app_localizations.dart';
 import 'package:lean_platform/maintenance/work_order_detail_screen.dart';
 import 'package:lean_platform/maintenance/work_orders_screen.dart';
-import 'package:lean_platform/people_api.dart';
+import 'package:lean_platform/people/people_api.dart';
 import 'package:lean_platform/platform/auth_gateway.dart';
 import 'package:lean_platform/platform/change_password_bloc.dart';
 import 'package:lean_platform/platform/change_password_dialog.dart';

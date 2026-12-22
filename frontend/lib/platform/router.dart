@@ -14,7 +14,7 @@ import '../actions/actions_api.dart';
 import '../home_bloc.dart';
 import '../home_screen.dart';
 import '../maintenance/maintenance_api.dart';
-import '../people_api.dart';
+import '../people/people.dart';
 import 'account_bloc.dart';
 import 'auth_gateway.dart';
 import 'change_password_screen.dart';

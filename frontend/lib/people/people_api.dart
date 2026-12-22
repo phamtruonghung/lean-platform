@@ -11,26 +11,26 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
-import 'people/assignee_candidate.dart';
-import 'people/app_role.dart';
-import 'people/attendance.dart';
-import 'people/assessment.dart';
-import 'people/assessment_question.dart';
-import 'people/leave_request.dart';
-import 'people/worked_hours.dart';
-import 'people/cost_rate.dart';
-import 'people/crew.dart';
-import 'people/employee.dart';
-import 'people/employee_ref.dart';
-import 'people/employee_signature.dart';
-import 'people/job_role.dart';
-import 'people/managed_account.dart';
-import 'people/org_unit.dart';
-import 'people/org_unit_scope.dart';
-import 'people/pending_account.dart';
-import 'people/product_cost.dart';
-import 'people/skill.dart';
-import 'people/training_record.dart';
+import 'assignee_candidate.dart';
+import 'app_role.dart';
+import 'attendance.dart';
+import 'assessment.dart';
+import 'assessment_question.dart';
+import 'leave_request.dart';
+import 'worked_hours.dart';
+import 'cost_rate.dart';
+import 'crew.dart';
+import 'employee.dart';
+import 'employee_ref.dart';
+import 'employee_signature.dart';
+import 'job_role.dart';
+import 'managed_account.dart';
+import 'org_unit.dart';
+import 'org_unit_scope.dart';
+import 'pending_account.dart';
+import 'product_cost.dart';
+import 'skill.dart';
+import 'training_record.dart';
 
 /// What the API answered for the caller's own Account: either it is still
 /// waiting on Approval, or it is active and may use the rest of the API.
