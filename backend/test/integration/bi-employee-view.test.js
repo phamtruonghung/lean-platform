@@ -226,3 +226,44 @@ test('bi.v_employee exposes exactly the nine columns, in order', async () => {
     ]
   );
 });
+
+test('bi.v_employee is readable by a role that holds no ltree privileges, as powerbi_ro is', async () => {
+  // Production revokes EXECUTE on the ltree functions from PUBLIC, and Postgres
+  // checks a function's privilege against the reading role, not the view's owner.
+  // The revocation is reproduced inside the rolled-back transaction, so no other
+  // connection ever sees it.
+  await withRollback(async (client) => {
+    const role = `biv_reader_${process.pid}_${Date.now()}`;
+    const p = await plant(client);
+    const id = await employee(client, 'BIV-1');
+    await assign(client, id, p.area, '2024-01-01', null);
+
+    await client.query(`CREATE ROLE ${role} NOLOGIN`);
+    await client.query(`GRANT USAGE ON SCHEMA bi TO ${role}`);
+    await client.query(`GRANT SELECT ON bi.v_employee TO ${role}`);
+    await client.query(
+      `REVOKE EXECUTE ON FUNCTION public.nlevel(ltree), public.ltree_isparent(ltree, ltree) FROM PUBLIC`
+    );
+    await client.query(`SET LOCAL ROLE ${role}`);
+
+    const { rows: [{ n }] } = await client.query('SELECT count(*)::int AS n FROM bi.v_employee');
+    assert.ok(n >= 1);
+    const r = await row(client, 'BIV-1');
+    assert.strictEqual(r.department, 'Raschel section');
+    assert.strictEqual(r.line, 'Warping area');
+  });
+});
+
+test('bi.v_employee depends on no function or operator of the ltree extension', async () => {
+  const { rows } = await pool.query(
+    `SELECT DISTINCT d.refclassid::regclass::text AS kind, d.refobjid
+     FROM pg_rewrite rw
+     JOIN pg_depend d ON d.classid = 'pg_rewrite'::regclass AND d.objid = rw.oid
+     JOIN pg_depend ext ON ext.classid = d.refclassid AND ext.objid = d.refobjid
+                       AND ext.deptype = 'e'
+     JOIN pg_extension x ON x.oid = ext.refobjid AND x.extname = 'ltree'
+     WHERE rw.ev_class = 'bi.v_employee'::regclass
+       AND d.refclassid IN ('pg_proc'::regclass, 'pg_operator'::regclass)`
+  );
+  assert.deepStrictEqual(rows, []);
+});
