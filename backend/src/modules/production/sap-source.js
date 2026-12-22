@@ -127,29 +127,40 @@ async function poolRows({ from, to, ...pool }) {
 }
 
 // The pool rows with the given keys (a claim names its row by key, not by date).
-// keys: [{ confirmation, counter }]
-async function poolRowsByKeys({ keys, ...pool }) {
+// (confirmation, counter) has no index on the real table and the sap schema is
+// not ours to change, so the lookup is bounded by date_cet to use that index:
+// only rows with date_cet >= sinceDate - 1 (CET vs plant date) can be found.
+// keys: [{ confirmation, counter }]; sinceDate: plant date, YYYY-MM-DD.
+async function poolRowsByKeys({ keys, sinceDate, ...pool }) {
+  if (!sinceDate) throw new Error('poolRowsByKeys needs a sinceDate bound');
   if (keys.length === 0) return [];
   const rows = await query(
     poolSql(
-      'AND (z.confirmation, z.counter) IN (SELECT k.c, k.n FROM unnest($7::bigint[], $8::bigint[]) AS k (c, n))',
+      `AND z.date_cet >= $9::date - 1
+          AND (z.confirmation, z.counter) IN (SELECT k.c, k.n FROM unnest($7::bigint[], $8::bigint[]) AS k (c, n))`,
       ''
     ),
-    [...poolParams(pool), keys.map((k) => k.confirmation), keys.map((k) => k.counter)]
+    [...poolParams(pool), keys.map((k) => k.confirmation), keys.map((k) => k.counter), sinceDate]
   );
   return rows.map(mapPoolRow);
 }
 
 // Of the given keys, the ones SAP still holds (a claimed key that is missing
-// here is void).
+// here is void). Each key carries the productionDate (YYYY-MM-DD) its claim
+// snapshotted; the lookup is bounded by date_cet BETWEEN min - 2 AND max + 1
+// (CET vs plant date) so the date_cet index is used. A row whose date_cet lies
+// outside that range is not matched.
+// keys: [{ confirmation, counter, productionDate }]
 async function existingKeys(keys) {
   if (keys.length === 0) return new Set();
+  const dates = keys.map((k) => k.productionDate).sort();
   const rows = await query(
     `SELECT DISTINCT z.confirmation::text, z.counter::text
        FROM sap.zppfacman z
        JOIN unnest($1::bigint[], $2::bigint[]) AS k (confirmation, counter)
-         ON z.confirmation = k.confirmation AND z.counter = k.counter`,
-    [keys.map((k) => k.confirmation), keys.map((k) => k.counter)]
+         ON z.confirmation = k.confirmation AND z.counter = k.counter
+      WHERE z.date_cet BETWEEN $3::date - 2 AND $4::date + 1`,
+    [keys.map((k) => k.confirmation), keys.map((k) => k.counter), dates[0], dates[dates.length - 1]]
   );
   return new Set(rows.map(keyOf));
 }

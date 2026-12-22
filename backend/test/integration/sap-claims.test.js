@@ -521,3 +521,29 @@ test('every act wrote its claim log row', async () => {
   const counts = Object.fromEntries(rows.map((r) => [r.action, r.n]));
   assert.ok(counts.claim >= 8 && counts.remove >= 2 && counts.reassign >= 2, JSON.stringify(counts));
 });
+
+test('a row older than the 21-day key lookup can no longer be assigned', async () => {
+  claimsService.setClock(() => new Date('2027-01-20T03:00:00Z')); // 4001/4002 date_cet 2026-12-11 is 40 days back
+  const gone = await post(tl, '/claims/assign', { confirmation: 4001, counter: 1, employeeId: opEmp.id });
+  assert.strictEqual(gone.body.code, 'NOT_IN_POOL');
+  claimsService.setClock(() => new Date(TUESDAY));
+});
+
+test('expired: 403 only for a non-admin with no edit Grant on a configured pool; an empty list when no pools exist', async () => {
+  const bare = await insertOrgUnit(section.id, 'section', 'No pool here');
+  const manager = await insertAccount({ role: 'supervisor', grants: [{ orgUnitId: bare.id, write: true }] });
+  assert.strictEqual((await get(manager, '/expired?from=2026-12-11&to=2026-12-11')).status, 403);
+  // Remove every pool (FK and append-only triggers off for this session only).
+  const owner = await pool.connect();
+  try {
+    await owner.query('SET session_replication_role = replica');
+    await owner.query('DELETE FROM production_sap_claim_log');
+    await owner.query('DELETE FROM production_sap_claims');
+    await owner.query('DELETE FROM production_sap_pools');
+    await owner.query('SET session_replication_role = DEFAULT');
+  } finally {
+    owner.release();
+  }
+  const empty = await get(admin, '/expired?from=2026-12-11&to=2026-12-11');
+  assert.deepStrictEqual([empty.status, empty.body.rows], [200, []]);
+});

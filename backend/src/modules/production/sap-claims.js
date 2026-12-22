@@ -22,6 +22,13 @@ const { httpError, parseId } = require('./errors');
 const UNIQUE_VIOLATION = '23505';
 const OUTSIDE = 'OUTSIDE_GRANTED_ORG_UNITS';
 const MAX_RANGE_DAYS = 93;
+// Single-row lookups by key (claim, assign) only search SAP rows declared in
+// the last 21 days: the date_cet index is the only usable one on the SAP table.
+// A claim window runs 3 Production days from the load day, and a load lags the
+// declaration by a few days (a weekend file by up to ~4), so 21 days covers any
+// claimable row with margin. Rows older than that can no longer be claimed, nor
+// assigned by a Team Leader as expired.
+const KEY_LOOKUP_DAYS = 21;
 
 let clock = () => new Date();
 function setClock(fn) {
@@ -284,7 +291,8 @@ async function listPool(account, { date, shiftInstanceId, workCentre }) {
 // The pool row of a key, whichever pool holds it (no scope applied), annotated.
 async function findPoolRow(key) {
   for (const pool of await allPools()) {
-    const [row] = await source.poolRowsByKeys({ ...poolArgs(pool), keys: [key] });
+    const sinceDate = shiftDays(timeRules.plantDate(clock()), -KEY_LOOKUP_DAYS);
+    const [row] = await source.poolRowsByKeys({ ...poolArgs(pool), sinceDate, keys: [key] });
     if (row) {
       const [annotated] = await annotate(pool, [row]);
       return { pool, row: annotated };
@@ -520,7 +528,11 @@ async function listExpired(account, { from, to }) {
   const out = [];
   const seen = new Set();
   const managed = await poolsWhere(account, { write: true });
-  if (managed.length === 0) throw httpError(403, people.OUTSIDE_GRANTED_ORG_UNITS, OUTSIDE);
+  // Nothing writable: 403 only when pools exist and this Account holds no edit
+  // Grant on any of them; with no pools configured the list is simply empty.
+  if (managed.length === 0 && (await allPools()).length > 0) {
+    throw httpError(403, people.OUTSIDE_GRANTED_ORG_UNITS, OUTSIDE);
+  }
   for (const pool of managed) {
     const rows = await annotate(pool, await source.poolRows({ ...poolArgs(pool), from, to }));
     for (const row of await withClaims(rows.filter((r) => !r.windowOpen))) {
@@ -562,7 +574,7 @@ async function listVoid(account) {
   const present = new Set();
   for (let i = 0; i < rows.length; i += 1000) {
     const chunk = rows.slice(i, i + 1000);
-    for (const key of await source.existingKeys(chunk)) present.add(key);
+    for (const key of await source.existingKeys(chunk.map((r) => ({ ...r, productionDate: r.production_date })))) present.add(key);
   }
   return rows
     .filter((r) => !present.has(source.keyOf(r)))

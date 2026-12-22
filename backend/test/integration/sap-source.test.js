@@ -113,7 +113,8 @@ test('pool listing requires a bounded range', async () => {
 });
 
 test('existingKeys omits a key SAP no longer holds', async () => {
-  const keys = [{ confirmation: '1001', counter: '1' }, { confirmation: '9999', counter: '1' }];
+  const keys = [{ confirmation: '1001', counter: '1', productionDate: '2026-12-01' },
+    { confirmation: '9999', counter: '1', productionDate: '2026-12-01' }];
   const found = await source.existingKeys(keys);
   assert.deepStrictEqual([...found], ['1001:1']);
   assert.deepStrictEqual([...(await source.existingKeys([]))], []);
@@ -125,7 +126,7 @@ test('a failing query is reported as unavailable', async () => {
   await pool.query('ALTER TABLE sap.zppfacman RENAME TO zppfacman_x');
   try {
     await assert.rejects(source.poolRows({ ...PARAMS, from: '2026-12-01', to: '2026-12-02' }), (e) => source.isSapUnavailable(e) && e.status === 503);
-    await assert.rejects(source.existingKeys([{ confirmation: '1', counter: '1' }]), source.isSapUnavailable);
+    await assert.rejects(source.existingKeys([{ confirmation: '1', counter: '1', productionDate: '2026-12-01' }]), source.isSapUnavailable);
   } finally {
     await pool.query('ALTER TABLE sap.zppfacman_x RENAME TO zppfacman');
   }
@@ -141,8 +142,29 @@ test('with MTU_DATABASE_URL unset the source is unavailable', async () => {
   }
 });
 
-test('poolRowsByKeys finds a row by its key without a date range', async () => {
-  const rows = await source.poolRowsByKeys({ ...PARAMS, keys: [{ confirmation: '5002', counter: '1' }, { confirmation: '9', counter: '9' }] });
+test('poolRowsByKeys finds a row by its key within the date bound', async () => {
+  const keys = [{ confirmation: '5002', counter: '1' }, { confirmation: '9', counter: '9' }];
+  const rows = await source.poolRowsByKeys({ ...PARAMS, sinceDate: '2026-12-01', keys });
   assert.deepStrictEqual(rows.map((r) => r.confirmation), ['5002']);
-  assert.deepStrictEqual(await source.poolRowsByKeys({ ...PARAMS, keys: [] }), []);
+  assert.deepStrictEqual(await source.poolRowsByKeys({ ...PARAMS, sinceDate: '2026-12-01', keys: [] }), []);
+  await assert.rejects(source.poolRowsByKeys({ ...PARAMS, keys }), /sinceDate/);
+});
+
+test('poolRowsByKeys does not match a row whose date_cet is before the bound (intended trade-off)', async () => {
+  // 5002 has date_cet 2026-12-22: sinceDate 2026-12-24 gives a floor of 2026-12-23, so it is out of reach.
+  const keys = [{ confirmation: '5002', counter: '1' }];
+  assert.deepStrictEqual(await source.poolRowsByKeys({ ...PARAMS, sinceDate: '2026-12-24', keys }), []);
+  // The floor is sinceDate - 1 (CET vs plant date): sinceDate 2026-12-23 still finds it.
+  assert.strictEqual((await source.poolRowsByKeys({ ...PARAMS, sinceDate: '2026-12-23', keys })).length, 1);
+});
+
+test('existingKeys is bounded by the keys production dates (intended trade-off)', async () => {
+  await seedRow('daily_a.xlsx', { confirmation: 6001, counter: 1, date: '2026-12-10' });
+  const at = (productionDate) => [{ confirmation: '6001', counter: '1', productionDate }];
+  assert.deepStrictEqual([...(await source.existingKeys(at('2026-12-10')))], ['6001:1']);
+  assert.deepStrictEqual([...(await source.existingKeys(at('2026-12-12')))], ['6001:1']); // min - 2
+  assert.deepStrictEqual([...(await source.existingKeys(at('2026-12-09')))], ['6001:1']); // max + 1
+  // A key whose row sits outside [min - 2, max + 1] is not matched, so it would read as void.
+  assert.strictEqual((await source.existingKeys(at('2026-12-13'))).size, 0);
+  assert.strictEqual((await source.existingKeys(at('2026-12-08'))).size, 0);
 });
