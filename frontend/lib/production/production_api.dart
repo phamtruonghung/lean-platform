@@ -23,6 +23,7 @@ import 'package:http/http.dart' as http;
 import 'carton_qc.dart';
 import 'handover.dart';
 import 'output_declaration.dart';
+import 'sap_output.dart';
 
 class ProductionApiException implements Exception {
   ProductionApiException(this.message, {this.statusCode, this.code, this.refusal});
@@ -504,6 +505,86 @@ class ProductionApi {
     return Uri.parse(path).replace(queryParameters: query.isEmpty ? null : query);
   }
 
+  // ---- SAP output claims (issue #715, ADR-0077) ------------------------------
+
+  static const String _sap = '$_base/sap-output';
+
+  Future<List<SapPoolRow>> fetchSapPool(String token, {String? date, String? shiftInstanceId, String? workCentre}) async {
+    final body = await _sapJson('GET', '$_sap/pool', token, query: {
+      'date': ?date,
+      'shiftInstanceId': ?shiftInstanceId,
+      'workCentre': ?workCentre,
+    });
+    return [for (final r in body['rows'] as List) SapPoolRow.fromJson(r as Map<String, dynamic>)];
+  }
+
+  Future<List<SapPoolRow>> fetchSapExpired(String token, {required String from, required String to}) async {
+    final body = await _sapJson('GET', '$_sap/expired', token, query: {'from': from, 'to': to});
+    return [for (final r in body['rows'] as List) SapPoolRow.fromJson(r as Map<String, dynamic>)];
+  }
+
+  Future<List<SapClaim>> fetchSapVoid(String token) async {
+    final body = await _sapJson('GET', '$_sap/void', token);
+    return [for (final c in body['claims'] as List) SapClaim.fromJson(c as Map<String, dynamic>)];
+  }
+
+  Future<SapMine> fetchSapMine(String token, {required String from, required String to}) async =>
+      SapMine.fromJson(await _sapJson('GET', '$_sap/mine', token, query: {'from': from, 'to': to}));
+
+  Future<SapClaim> claimSapRow(String token, {required String confirmation, required String counter}) async =>
+      SapClaim.fromJson(await _sapJson('POST', '$_sap/claims', token,
+          body: {'confirmation': confirmation, 'counter': counter}));
+
+  Future<SapBatchResult> claimSapBatch(String token, {required String batch, required String date}) async =>
+      SapBatchResult.fromJson(await _sapJson('POST', '$_sap/claims/batch', token, body: {'batch': batch, 'date': date}));
+
+  Future<SapClaim> assignSapRow(
+    String token, {
+    required String confirmation,
+    required String counter,
+    required String employeeId,
+  }) async =>
+      SapClaim.fromJson(await _sapJson('POST', '$_sap/claims/assign', token,
+          body: {'confirmation': confirmation, 'counter': counter, 'employeeId': employeeId}));
+
+  Future<void> removeSapClaim(String token, String claimId) async {
+    await _sapJson('POST', '$_sap/claims/$claimId/remove', token);
+  }
+
+  Future<SapClaim> reassignSapClaim(String token, String claimId, {required String employeeId}) async =>
+      SapClaim.fromJson(await _sapJson('POST', '$_sap/claims/$claimId/reassign', token, body: {'employeeId': employeeId}));
+
+  Future<List<SapPool>> fetchSapPools(String token) async {
+    final body = await _sapJson('GET', '$_sap/pools', token);
+    return [for (final p in body['pools'] as List) SapPool.fromJson(p as Map<String, dynamic>)];
+  }
+
+  /// Creates a pool, or updates [id] when given.
+  Future<SapPool> saveSapPool(String token, {String? id, required Map<String, Object?> fields}) async =>
+      SapPool.fromJson(await _sapJson(id == null ? 'POST' : 'PUT', id == null ? '$_sap/pools' : '$_sap/pools/$id', token,
+          body: fields));
+
+  Future<Map<String, dynamic>> _sapJson(
+    String method,
+    String path,
+    String token, {
+    Map<String, String>? query,
+    Map<String, Object?>? body,
+  }) async {
+    final uri = Uri.parse(path).replace(queryParameters: query == null || query.isEmpty ? null : query);
+    final headers = _headers(token, json: body != null);
+    final encoded = body == null ? null : jsonEncode(body);
+    final response = await _send(
+      () => method == 'GET'
+          ? _client.get(uri, headers: headers)
+          : method == 'PUT'
+              ? _client.put(uri, headers: headers, body: encoded)
+              : _client.post(uri, headers: headers, body: encoded),
+      path,
+    );
+    return _read(response, (answer) => answer);
+  }
+
   Map<String, String> _headers(String accessToken, {bool json = false}) => {
         'authorization': 'Bearer $accessToken',
         if (json) 'content-type': 'application/json',
@@ -555,7 +636,7 @@ class ProductionApi {
       } catch (_) {
         body = null;
       }
-      final code = body?['code'] as String?;
+      final code = (body?['code'] ?? body?['error']) as String?;
       throw ProductionApiException(
         body?['message'] as String? ?? 'The API answered ${response.statusCode} for $path.',
         statusCode: response.statusCode,

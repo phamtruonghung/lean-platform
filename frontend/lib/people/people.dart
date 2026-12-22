@@ -16,6 +16,8 @@ export 'people_api.dart'
     show AccountActive, AccountPendingApproval, PeopleApi, PeopleApiException;
 export 'assignee_candidate.dart' show AssigneeCandidate, HeldSkill;
 export 'employee.dart' show Employee;
+export 'employee_link_picker.dart' show EmployeeLinkPicker;
+export 'employee_ref.dart' show EmployeeRef;
 export 'org_unit.dart' show OrgUnitNode, Site;
 export 'org_unit_picker_bloc.dart'
     show

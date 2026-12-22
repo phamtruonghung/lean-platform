@@ -221,6 +221,10 @@ abstract final class Routes {
   /// The carton QC check (issue #673): the matrix of cartons, filed under
   /// Quality. One carton's detail is a child address, `/production/carton-qc/
   /// cartons/:cartonId`, reached from a tile or from a scanned code.
+  /// SAP output claims (issue #715, ADR-0077) and the pool setup Screen.
+  static const String sapClaims = '/production/sap-claims';
+  static const String sapPools = '/production/sap-pools';
+
   static const String cartonQc = '/production/carton-qc';
   static String cartonQcCarton(String cartonId) => '$cartonQc/cartons/$cartonId';
 

@@ -63,6 +63,7 @@ import 'handover_format.dart';
 import 'output_declaration.dart';
 import 'output_declaration_bloc.dart';
 import 'output_reader_cubit.dart';
+import 'sap_mine_cubit.dart';
 
 class OutputDeclarationScreen extends StatefulWidget {
   const OutputDeclarationScreen({super.key});
@@ -221,6 +222,8 @@ class _OutputDeclarationScreenState extends State<OutputDeclarationScreen>
     final totals = mine.totals;
     return [
       _ShiftLine(state: state),
+      // Claimed SAP output: its own line, never added to the scanned totals below (issue #715).
+      if (state.summaryDate != null) SapMineLine(date: state.summaryDate!),
       const SizedBox(height: Spacing.md),
       // Looking at a colleague's day, a scan would be credited to the signed-in
       // person, not to the one on screen, so the doors are not offered.

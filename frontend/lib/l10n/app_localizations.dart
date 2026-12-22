@@ -16467,6 +16467,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved {filename}'**
   String cartonQcMeasurementListExported(String filename);
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'SAP output claims'**
+  String get navSapClaims;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'SAP pool setup'**
+  String get navSapPools;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Claim the output your Team Leader declared in SAP, the day after.'**
+  String get sapClaimsDescription;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Production day'**
+  String get sapDate;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get sapShift;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Shift {id}'**
+  String sapShiftOption(String id);
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Machine'**
+  String get sapMachine;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get sapAll;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Machine'**
+  String get sapColMachine;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Declared at'**
+  String get sapColDeclared;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get sapColCode;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Batch'**
+  String get sapColBatch;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get sapColQty;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get sapColStatus;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Actions'**
+  String get sapColActions;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Unclaimed'**
+  String get sapStatusFree;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Claimed by {name}'**
+  String sapStatusClaimedBy(String name);
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get sapStatusExpired;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Claim'**
+  String get sapClaim;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Claim whole batch'**
+  String get sapClaimBatch;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get sapRemove;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Reassign to...'**
+  String get sapReassign;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Assign to...'**
+  String get sapAssign;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'SAP output'**
+  String get sapTabPool;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Expired, unclaimed'**
+  String get sapTabExpired;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'SAP rows changed or cancelled'**
+  String get sapVoidBanner;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'{machine} / {code} / batch {batch}: {qty}'**
+  String sapVoidItem(String machine, String code, String batch, String qty);
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to claim for these filters.'**
+  String get sapEmpty;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'SAP data is temporarily unavailable'**
+  String get sapUnavailable;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Claim batch {batch}?'**
+  String sapBatchConfirmTitle(String batch);
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Every unclaimed row of this batch will be credited to you.'**
+  String get sapBatchConfirmBody;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Claimed {claimed} row(s), skipped {skipped}.'**
+  String sapBatchResult(String claimed, String skipped);
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get sapConfirm;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get sapCancel;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an employee'**
+  String get sapPickEmployee;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is not linked to an employee.'**
+  String get sapErrEMPLOYEE_REQUIRED;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'This row is not in the pool.'**
+  String get sapErrNOT_IN_POOL;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Someone has already claimed this row.'**
+  String get sapErrALREADY_CLAIMED;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'The claim window has closed.'**
+  String get sapErrCLAIM_WINDOW_CLOSED;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'This row is not filed against a shift yet.'**
+  String get sapErrSHIFT_NOT_FILED;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'This row is outside your Sections.'**
+  String get sapErrOUTSIDE_GRANTED_ORG_UNITS;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Claim not found.'**
+  String get sapErrCLAIM_NOT_FOUND;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'This claim is no longer live.'**
+  String get sapErrCLAIM_NOT_LIVE;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'That employee is not valid.'**
+  String get sapErrEMPLOYEE_INVALID;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete the action.'**
+  String get sapErrGeneric;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'From SAP (claimed)'**
+  String get sapMineLine;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} ({claims} rows)'**
+  String sapMineValue(String qty, String claims);
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Which SAP rows enter the pool, and until when.'**
+  String get sapPoolsDescription;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Section (Org Unit id)'**
+  String get sapPoolOrgUnit;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Team Leader employee numbers'**
+  String get sapPoolTls;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Machine prefix'**
+  String get sapPoolPrefix;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Valid from'**
+  String get sapPoolFrom;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Valid to'**
+  String get sapPoolTo;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Add pool'**
+  String get sapPoolAdd;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Add employee number'**
+  String get sapPoolAddTl;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get sapPoolEdit;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get sapPoolSave;
+
+  /// SAP output claims (issue #715).
+  ///
+  /// In en, this message translates to:
+  /// **'No pools yet.'**
+  String get sapPoolEmpty;
 }
 
 class _AppLocalizationsDelegate

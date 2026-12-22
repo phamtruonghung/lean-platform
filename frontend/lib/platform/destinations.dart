@@ -709,6 +709,21 @@ const List<Destination> platformDestinations = [
     path: Routes.outputs,
     group: DestinationGroupNames.production,
   ),
+  // SAP output claims (issue #715, ADR-0077): an operator claims the rows a
+  // Team Leader declared in SAP. Door is `PRD_OUTPUT_CLAIM`; the setup Screen's
+  // is `PRD_OUTPUT_CLAIM_MANAGE`, so no `roles` set is given.
+  Destination(
+    label: 'SAP output claims',
+    icon: Icons.fact_check_outlined,
+    path: Routes.sapClaims,
+    group: DestinationGroupNames.production,
+  ),
+  Destination(
+    label: 'SAP pool setup',
+    icon: Icons.tune_outlined,
+    path: Routes.sapPools,
+    group: DestinationGroupNames.production,
+  ),
   // The carton QC check (issue #673, spec D1): one tile per carton, so a QC
   // inspector sees the unfinished ones at a glance and confirms a carton's count
   // from its tem. The data is Production's (cartons and bags); the Destination is
@@ -809,6 +824,8 @@ const Map<String, String> destinationPermissions = {
   Routes.bodyParts: 'SAF_BODY_PARTS_MAINTAIN',
   Routes.production: 'PRD_HANDOVER_DISPLAY',
   Routes.outputs: 'PRD_OUTPUT_DISPLAY',
+  Routes.sapClaims: 'PRD_OUTPUT_CLAIM',
+  Routes.sapPools: sapClaimManagePermission,
   Routes.cartonQc: 'PRD_CARTON_QC_DISPLAY',
   Routes.approvals: 'ADM_APPROVALS_DISPLAY',
   Routes.accounts: 'ADM_ACCOUNTS_DISPLAY',
@@ -819,6 +836,9 @@ const Map<String, String> destinationPermissions = {
 /// confirmation (issue #673, spec D2). The detail Screen reads it to disable the
 /// buttons with a named reason; the backend's `PRD_CARTON_QC_RECORD` is the
 /// string it must match.
+/// The Team Leader's SAP claim tools and the pool setup (issue #715).
+const String sapClaimManagePermission = 'PRD_OUTPUT_CLAIM_MANAGE';
+
 const String cartonQcRecordPermission = 'PRD_CARTON_QC_RECORD';
 
 /// The code that opens the Roles Screen (issue #492).
