@@ -14,12 +14,14 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { getPool, closePool } = require('../../src/platform/db');
+const { ownerPool } = require('../helpers/owner');
 
-const pool = getPool();
+// `bi` is read by Power BI, not the API, so platform_api has no USAGE on it
+// (ADR-0072): the view is read as the schema owner, as CI does.
+const pool = ownerPool();
 
 test.after(async () => {
-  await closePool();
+  await pool.end();
 });
 
 async function withRollback(fn) {
