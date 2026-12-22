@@ -692,6 +692,24 @@ box still prints more than 100 pcs — a 100-pcs tem is a bag, even in a big box
 _Avoid_: Full box (say big box; the control's label may carry both words), jumbo,
 bulk bag
 
+**SAP output pool**:
+The rows a Section's Team Leaders declared in SAP under their own Employee numbers,
+read in place from the second database (ADR-0077) and waiting to be claimed by the
+people who ran the machine. A pool is configured per Section: the Team Leaders'
+Employee numbers, a work-centre prefix, and the days it is valid, whose end is the
+cut-over to scanning. It exists only for the pilot until scanning replaces SAP
+declarations.
+_Avoid_: SAP import, SAP sync (nothing is copied), backlog
+
+**SAP claim**:
+One operator's claim of one row of the SAP output pool, credited to the Employee
+linked to the Account that made it and to nobody else. A row has at most one live
+claim; a Team Leader may remove or reassign it, and every act is logged. It can be
+made the day after and for 3 Production days from the day the row was loaded.
+When SAP later drops the row, the claim is void, never deleted. Its total is shown
+apart from scanned output ("Từ SAP (đã nhận)") so nothing is counted twice.
+_Avoid_: Confirmation (that is SAP's own key for the row), SAP output, take
+
 **Hold window**:
 How long the camera keeps the first symbol of a tem while the person moves the
 phone to the other: 45 seconds (`TemCapture.holdWindow`), one named constant. A
