@@ -57,6 +57,7 @@ const handoverRoutes = require('./handover-routes');
 const outputRoutes = require('./output-routes');
 const cartonQcRoutes = require('./carton-qc-routes');
 const bagMeasurementRoutes = require('./bag-measurement-routes');
+const sapClaimRoutes = require('./sap-claim-routes');
 const kpiRegistry = require('./kpi-registry');
 
 const router = express.Router();
@@ -64,5 +65,6 @@ router.use(handoverRoutes);
 router.use(outputRoutes);
 router.use(cartonQcRoutes);
 router.use(bagMeasurementRoutes);
+router.use(sapClaimRoutes);
 
 module.exports = { router, kpiRegistry };

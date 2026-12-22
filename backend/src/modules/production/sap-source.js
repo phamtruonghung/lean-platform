@@ -34,6 +34,11 @@ class SapUnavailableError extends Error {
   }
 }
 
+// Whether the second pool is set up at all (cheap; no query).
+function isConfigured() {
+  return isMtuConfigured();
+}
+
 function isSapUnavailable(error) {
   return error instanceof SapUnavailableError;
 }
@@ -150,5 +155,5 @@ async function existingKeys(keys) {
 }
 
 module.exports = {
-  SAP_UNAVAILABLE_CODE, SapUnavailableError, isSapUnavailable, keyOf, poolRows, poolRowsByKeys, existingKeys
+  SAP_UNAVAILABLE_CODE, SapUnavailableError, isSapUnavailable, isConfigured, keyOf, poolRows, poolRowsByKeys, existingKeys
 };
