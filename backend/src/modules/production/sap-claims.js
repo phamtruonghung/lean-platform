@@ -519,7 +519,9 @@ async function assignRow({ account, confirmation, counter, employeeId }) {
 async function listExpired(account, { from, to }) {
   const out = [];
   const seen = new Set();
-  for (const pool of await poolsWhere(account, { write: true })) {
+  const managed = await poolsWhere(account, { write: true });
+  if (managed.length === 0) throw httpError(403, people.OUTSIDE_GRANTED_ORG_UNITS, OUTSIDE);
+  for (const pool of managed) {
     const rows = await annotate(pool, await source.poolRows({ ...poolArgs(pool), from, to }));
     for (const row of await withClaims(rows.filter((r) => !r.windowOpen))) {
       if (row.claim || seen.has(source.keyOf(row))) continue;

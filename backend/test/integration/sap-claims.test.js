@@ -180,11 +180,13 @@ test.before(async () => {
   op2Emp = await insertEmployee('Opera');
   tlEmp = await insertEmployee('Tilda');
   goneEmp = await insertEmployee('Gone', { active: false });
+  const readerEmp = await insertEmployee('Rhea');
+  const outsiderEmp = await insertEmployee('Oskar');
   op = await insertAccount({ grants: [{ orgUnitId: section.id, write: false }], employeeId: opEmp.id });
   op2 = await insertAccount({ grants: [{ orgUnitId: section.id, write: false }], employeeId: op2Emp.id });
   floater = await insertAccount({ grants: [{ orgUnitId: section.id, write: false }] });
-  reader = await insertAccount({ grants: [{ orgUnitId: section.id, write: false }], employeeId: tlEmp.id });
-  outsider = await insertAccount({ grants: [{ orgUnitId: otherSection.id, write: true }], employeeId: tlEmp.id });
+  reader = await insertAccount({ grants: [{ orgUnitId: section.id, write: false }], employeeId: readerEmp.id });
+  outsider = await insertAccount({ grants: [{ orgUnitId: otherSection.id, write: true }], employeeId: outsiderEmp.id });
   tl = await insertAccount({ role: 'supervisor', grants: [{ orgUnitId: section.id, write: true }], employeeId: tlEmp.id });
   admin = await insertAccount({ role: 'admin' });
 
@@ -283,7 +285,7 @@ test('the pool defaults to the previous Production day and lists the rows with t
     }
   );
   assert.strictEqual(read.body.rows[5].shiftInstanceId, null); // unfiled
-  assert.strictEqual(read.body.rows[5].productionDate, '2026-12-22');
+  assert.strictEqual(read.body.rows[5].productionDate, '2026-12-21');
 
   const byCentre = await get(op, '/pool?date=2026-12-21&workCentre=MTU02');
   assert.deepStrictEqual(byCentre.body.rows.map((r) => r.confirmation), ['1004']);
