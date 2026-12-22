@@ -98,6 +98,20 @@ test('CET and CEST dates convert to plant time, and the plant date drives the ra
   assert.strictEqual(winter.declaredAt.toISOString(), '2026-12-15T19:30:00.000Z');
 });
 
+test('a row just over the CET and plant midnight boundary is still included by the date pre-filter', async () => {
+  // 2026-12-20 23:30 CET = 22:30Z = 05:30 on the 21st, plant time: date_cet is the 20th, plant date the 21st.
+  await seedRow('daily_a.xlsx', { confirmation: 5001, counter: 1, date: '2026-12-20', time: '23:30:00' });
+  // 2026-12-22 03:00 CET = 02:00Z = 09:00 on the 22nd: same date both sides.
+  await seedRow('daily_a.xlsx', { confirmation: 5002, counter: 1, date: '2026-12-22', time: '03:00:00' });
+  const rows = await source.poolRows({ ...PARAMS, from: '2026-12-21', to: '2026-12-21' });
+  assert.deepStrictEqual(rows.map((r) => r.confirmation), ['5001']);
+});
+
+test('pool listing requires a bounded range', async () => {
+  await assert.rejects(source.poolRows({ ...PARAMS }), /bounded/);
+  await assert.rejects(source.poolRows({ ...PARAMS, from: '2026-12-01' }), /bounded/);
+});
+
 test('existingKeys omits a key SAP no longer holds', async () => {
   const keys = [{ confirmation: '1001', counter: '1' }, { confirmation: '9999', counter: '1' }];
   const found = await source.existingKeys(keys);
@@ -110,7 +124,7 @@ test('existingKeys omits a key SAP no longer holds', async () => {
 test('a failing query is reported as unavailable', async () => {
   await pool.query('ALTER TABLE sap.zppfacman RENAME TO zppfacman_x');
   try {
-    await assert.rejects(source.poolRows({ ...PARAMS }), (e) => source.isSapUnavailable(e) && e.status === 503);
+    await assert.rejects(source.poolRows({ ...PARAMS, from: '2026-12-01', to: '2026-12-02' }), (e) => source.isSapUnavailable(e) && e.status === 503);
     await assert.rejects(source.existingKeys([{ confirmation: '1', counter: '1' }]), source.isSapUnavailable);
   } finally {
     await pool.query('ALTER TABLE sap.zppfacman_x RENAME TO zppfacman');
@@ -121,7 +135,7 @@ test('with MTU_DATABASE_URL unset the source is unavailable', async () => {
   const saved = process.env.MTU_DATABASE_URL;
   delete process.env.MTU_DATABASE_URL;
   try {
-    await assert.rejects(source.poolRows({ ...PARAMS }), (e) => source.isSapUnavailable(e) && e.code === 'sap_unavailable');
+    await assert.rejects(source.poolRows({ ...PARAMS, from: '2026-12-01', to: '2026-12-02' }), (e) => source.isSapUnavailable(e) && e.code === 'sap_unavailable');
   } finally {
     process.env.MTU_DATABASE_URL = saved;
   }

@@ -56,8 +56,10 @@ function keyOf({ confirmation, counter }) {
 
 // Rows declared by the pool's Team Leaders on work centres starting with the
 // prefix, whose PLANT date lies in both [validFrom, validTo] (validTo may be
-// null) and [from, to] (either may be null).
-async function poolRows({ teamLeaderEmployeeNos, workCentrePrefix, validFrom, validTo, from = null, to = null }) {
+// null) and [from, to] (both required: the table is large and the date_cet
+// index is only usable with a bounded range).
+async function poolRows({ teamLeaderEmployeeNos, workCentrePrefix, validFrom, validTo, from, to }) {
+  if (!from || !to) throw new Error('poolRows needs a bounded range (from and to)');
   const escapedPrefix = String(workCentrePrefix).replace(/[\\%_]/g, '\\$&');
   const rows = await query(
     `WITH deduped AS (
@@ -69,6 +71,10 @@ async function poolRows({ teamLeaderEmployeeNos, workCentrePrefix, validFrom, va
          JOIN sap.zppfacman_file f ON f.file_name = z.file_name
         WHERE z.confirmation IS NOT NULL AND z.counter IS NOT NULL
           AND z.date_cet IS NOT NULL
+          -- Index pre-filter: CET and plant dates differ by at most one day, so
+          -- widen the plant range by a day each side; the exact filter is below.
+          AND z.date_cet >= GREATEST($5::date, $7::date) - 1
+          AND z.date_cet <= LEAST(COALESCE($6::date, $8::date), $8::date) + 1
           AND z.employee_id::text = ANY($1::text[])
           AND z.work_center LIKE $2 || '%'
         ORDER BY z.confirmation, z.counter, f.loaded_at, z.file_name
@@ -78,8 +84,8 @@ async function poolRows({ teamLeaderEmployeeNos, workCentrePrefix, validFrom, va
        FROM deduped
       WHERE (declared_at AT TIME ZONE $4)::date >= $5::date
         AND ($6::date IS NULL OR (declared_at AT TIME ZONE $4)::date <= $6::date)
-        AND ($7::date IS NULL OR (declared_at AT TIME ZONE $4)::date >= $7::date)
-        AND ($8::date IS NULL OR (declared_at AT TIME ZONE $4)::date <= $8::date)
+        AND (declared_at AT TIME ZONE $4)::date >= $7::date
+        AND (declared_at AT TIME ZONE $4)::date <= $8::date
       ORDER BY declared_at, confirmation, counter`,
     [teamLeaderEmployeeNos.map(String), escapedPrefix, SOURCE_TIME_ZONE, PLANT_TIME_ZONE,
       validFrom, validTo ?? null, from, to]
