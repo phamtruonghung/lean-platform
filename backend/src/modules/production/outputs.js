@@ -277,8 +277,8 @@ function summarise(allCartons) {
 
 // A tem already stored, wherever it was stored — the answer a refused scan is
 // written from, so the person holding it learns when and where it was read.
-async function findScannedLabel(labelId) {
-  const { rows } = await getPool().query(
+async function findScannedLabel(labelId, queryable = getPool()) {
+  const { rows } = await queryable.query(
     `SELECT 'carton' AS kind, c.opened_at AS at, c.product_code, c.batch,
             to_char(si.production_date, 'YYYY-MM-DD') AS production_date
        FROM production_output_cartons c
@@ -294,6 +294,17 @@ async function findScannedLabel(labelId) {
   );
   return rows[0] ?? null;
 }
+
+// Serialises the writers of one tem across both tables, which no unique index
+// spans: held to the end of the transaction, so the check that follows it sees
+// whatever the previous holder committed.
+async function refuseLabelScannedElsewhere(client, tem, labelId) {
+  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))', [labelId]);
+  const found = await findScannedLabel(labelId, client);
+  if (found) throw alreadyScanned(tem, labelId, found);
+}
+
+const CARTON_CANCELLED_MESSAGE = 'This carton was cancelled; scan a new carton tem to open another';
 
 function alreadyScanned(tem, labelId, found) {
   const what = found.kind === 'carton' ? 'carton' : 'bag';
@@ -353,6 +364,7 @@ async function openCarton({ shift, account, employeeId, tem, labelId, bagSize, b
 
   try {
     await withActor(account.id, async (client) => {
+      await refuseLabelScannedElsewhere(client, tem, labelId);
       const { rows: [row] } = await client.query(
         `INSERT INTO production_output_cartons (
            site_id, org_unit_id, shift_instance_id,
@@ -409,7 +421,7 @@ async function resolveCarton({ shift, tem, cartonId, employeeId }) {
     const carton = rows[0] ? toCarton(rows[0]) : null;
     if (!carton) throw httpError(404, 'Carton not found in this shift', 'CARTON_NOT_FOUND');
     if (carton.status === 'cancelled') {
-      throw httpError(409, 'This carton was cancelled; scan a new carton tem to open another', 'CARTON_CANCELLED');
+      throw httpError(409, CARTON_CANCELLED_MESSAGE, 'CARTON_CANCELLED');
     }
     // A bag fills its own person's carton (ADR-0071): a named carton is
     // verified, never trusted, and a colleague's box — or one stored before
@@ -496,6 +508,7 @@ async function scanBag({ shift, account, employeeId, tem, labelId, cartonId }) {
 
   try {
     await withActor(account.id, async (client) => {
+      await refuseLabelScannedElsewhere(client, tem, labelId);
       await client.query(
         `INSERT INTO production_output_bags (
            carton_id, shift_instance_id, product_code, batch, quantity,
@@ -527,9 +540,17 @@ async function scanBag({ shift, account, employeeId, tem, labelId, cartonId }) {
         [carton.id]
       );
       if (rowCount === 0) {
+        // The guard failed because the carton changed under this scan: say how.
+        const { rows: [now] } = await client.query(
+          'SELECT status, scanned_bags, expected_bags FROM production_output_cartons WHERE id = $1',
+          [carton.id]
+        );
+        if (now && now.status === 'cancelled') {
+          throw httpError(409, CARTON_CANCELLED_MESSAGE, 'CARTON_CANCELLED');
+        }
         throw httpError(
           409,
-          `This carton is complete: ${carton.scannedBags} of ${carton.expectedBags} bags`,
+          `This carton is complete: ${now?.scanned_bags ?? carton.scannedBags} of ${now?.expected_bags ?? carton.expectedBags} bags`,
           'CARTON_COMPLETE'
         );
       }
