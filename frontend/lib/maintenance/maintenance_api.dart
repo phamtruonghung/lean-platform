@@ -1,9 +1,9 @@
 /// The Maintenance Module's HTTP surface, from the Flutter app's side.
 ///
 /// Its own class next to its own Module, rather than a second `lib/*_api.dart`
-/// at the root: `people_api.dart` sits there for historical reasons (it
-/// predates `lib/people/`), and copying that is not the shape ADR-0012 asks
-/// for. Nothing here reads a People endpoint — the Asset Screen still needs
+/// at the root: `people_api.dart` used to sit there for historical reasons
+/// (it predates `lib/people/`, and now lives inside it), and copying that was
+/// not the shape ADR-0012 asks for. Nothing here reads a People endpoint — the Asset Screen still needs
 /// `PeopleApi.fetchSites` and the tree, and it calls that directly.
 library;
 

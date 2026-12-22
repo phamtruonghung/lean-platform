@@ -11,7 +11,7 @@ import 'package:lean_platform/home_screen.dart';
 import 'package:lean_platform/actions/actions_api.dart';
 import 'package:lean_platform/kpi/kpi_api.dart';
 import 'package:lean_platform/maintenance/maintenance_api.dart';
-import 'package:lean_platform/people_api.dart';
+import 'package:lean_platform/people/people_api.dart';
 import 'package:lean_platform/platform/change_password_screen.dart';
 import 'package:lean_platform/platform/not_found_screen.dart';
 import 'package:lean_platform/platform/platform_app.dart';

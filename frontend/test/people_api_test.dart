@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import 'package:lean_platform/people_api.dart';
+import 'package:lean_platform/people/people_api.dart';
 
 void main() {
   group('PeopleApi.fetchMe', () {

@@ -52,7 +52,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../people_api.dart';
+import 'people_api.dart';
 import '../platform/auth_gateway.dart';
 import '../platform/routes.dart';
 import '../theme.dart';

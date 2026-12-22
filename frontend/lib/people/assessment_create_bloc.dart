@@ -30,7 +30,7 @@ import '../l10n/notices.dart';
 import '../people/crew.dart';
 import '../people/employee.dart';
 import '../people/org_unit.dart';
-import '../people_api.dart';
+import 'people_api.dart';
 import '../platform/auth_gateway.dart';
 import 'assessment.dart';
 

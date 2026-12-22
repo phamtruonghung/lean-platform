@@ -31,8 +31,7 @@ import 'dart:typed_data';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/notices.dart';
-import '../people/people.dart' show Employee;
-import '../people_api.dart';
+import '../people/people.dart' show Employee, PeopleApi;
 import '../platform/auth_gateway.dart';
 import '../platform/file_download.dart';
 import 'output_declaration.dart';

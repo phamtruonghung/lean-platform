@@ -24,7 +24,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../people_api.dart';
+import 'people_api.dart';
 import '../theme.dart';
 import '../widgets/app_dialog.dart';
 import 'org_unit_admin_bloc.dart';

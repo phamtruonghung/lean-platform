@@ -34,7 +34,7 @@ import 'package:go_router/go_router.dart';
 import '../l10n/app_localizations.dart';
 import '../people/employee.dart';
 import '../people/org_unit.dart';
-import '../people_api.dart';
+import 'people_api.dart';
 import '../platform/auth_gateway.dart';
 import '../platform/routes.dart';
 import '../theme.dart';

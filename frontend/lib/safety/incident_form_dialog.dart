@@ -41,7 +41,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../l10n/app_localizations.dart';
 import '../maintenance/maintenance.dart';
 import '../people/people.dart';
-import '../people_api.dart';
 import '../platform/auth_gateway.dart';
 import '../platform/routes.dart';
 import '../theme.dart';

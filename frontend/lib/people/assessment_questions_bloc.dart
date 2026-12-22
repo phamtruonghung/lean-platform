@@ -28,7 +28,7 @@ library;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/notices.dart';
-import '../people_api.dart';
+import 'people_api.dart';
 import '../platform/auth_gateway.dart';
 import 'assessment_question.dart';
 import 'org_unit.dart';

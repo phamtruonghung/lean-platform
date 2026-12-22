@@ -21,7 +21,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../maintenance/maintenance.dart';
 import '../people/people.dart';
-import '../people_api.dart';
 import '../platform/auth_gateway.dart';
 import 'defect_code.dart';
 import 'product.dart';

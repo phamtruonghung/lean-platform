@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../people_api.dart';
+import '../people/people.dart';
 import '../platform/account_bloc.dart';
 import '../platform/auth_gateway.dart';
 import '../platform/not_found_screen.dart';

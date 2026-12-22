@@ -3,9 +3,9 @@
 /// ADR-0006).
 ///
 /// Its own class inside its own Module's folder, rather than a second
-/// `lib/*_api.dart` at the root: `lib/people_api.dart` sits there for
-/// historical reasons (it predates `lib/people/`), and copying that is not the
-/// shape ADR-0012 asks for — `maintenance_api.dart` and `actions_api.dart`
+/// `lib/*_api.dart` at the root: `people_api.dart` used to sit there
+/// for historical reasons (it predates `lib/people/`, and now lives inside
+/// it), and copying that was not the shape ADR-0012 asks for — `maintenance_api.dart` and `actions_api.dart`
 /// are the pattern. Its own exception type too, for the same reason
 /// `MaintenanceApiException` is its own: a caller can tell which Module's
 /// address failed without reading the message.
