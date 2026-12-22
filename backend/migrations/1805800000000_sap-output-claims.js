@@ -113,6 +113,7 @@ exports.up = (pgm) => {
     END;
     $$
   `);
+  pgm.sql('REVOKE EXECUTE ON FUNCTION production_sap_claim_log_append_only() FROM PUBLIC');
   pgm.sql('DROP TRIGGER IF EXISTS production_sap_claim_log_append_only ON production_sap_claim_log');
   pgm.sql(`
     CREATE TRIGGER production_sap_claim_log_append_only
