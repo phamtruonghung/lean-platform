@@ -8,11 +8,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/app_localizations.dart';
+import '../maintenance/maintenance.dart' show OrgUnitChooser;
+import '../people/people.dart'
+    show OrgUnitNode, OrgUnitPickerBloc, OrgUnitPickerStarted, PeopleApi;
 import '../platform/auth_gateway.dart';
 import '../status_tone.dart';
 import '../theme.dart';
 import '../widgets/app_banner.dart';
 import '../widgets/app_date_field.dart';
+import '../widgets/app_dialog.dart';
 import '../widgets/app_page_frame.dart';
 import '../widgets/app_page_header.dart';
 import '../widgets/empty_state.dart';
@@ -201,9 +205,8 @@ class _PoolDialog extends StatefulWidget {
 }
 
 class _PoolDialogState extends State<_PoolDialog> {
-  late final TextEditingController _orgUnit = TextEditingController(
-    text: widget.pool?.orgUnitId ?? '',
-  );
+  late String? _orgUnitId = widget.pool?.orgUnitId;
+  late String? _orgUnitName = widget.pool?.orgUnitName;
   late final TextEditingController _prefix = TextEditingController(
     text: widget.pool?.workCentrePrefix ?? '',
   );
@@ -211,6 +214,50 @@ class _PoolDialogState extends State<_PoolDialog> {
   late final List<String> _tls = [...?widget.pool?.teamLeaderEmployeeNos];
   late String? _from = widget.pool?.validFrom;
   late String? _to = widget.pool?.validTo;
+
+  /// Same tree the Work order list's Org Unit filter browses
+  /// (`OrgUnitPickerBloc` through `OrgUnitChooser`).
+  Future<void> _pickOrgUnit() async {
+    final peopleApi = context.read<PeopleApi>();
+    final authGateway = context.read<AuthGateway>();
+    final chosen = await showDialog<OrgUnitNode>(
+      context: context,
+      builder: (dialogContext) => BlocProvider<OrgUnitPickerBloc>(
+        create: (_) =>
+            OrgUnitPickerBloc(peopleApi: peopleApi, authGateway: authGateway)
+              ..add(const OrgUnitPickerStarted()),
+        child: Builder(
+          builder: (context) {
+            final l10n = AppLocalizations.of(context);
+            return AppDialog(
+              title: l10n.sapPoolOrgUnit,
+              size: AppDialogSize.picker,
+              actions: [
+                AppDialogAction(
+                  id: 'sap-pool-org-unit-picker-cancel',
+                  label: l10n.sapCancel,
+                  kind: AppDialogActionKind.dismiss,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+              child: OrgUnitChooser(
+                selectedId: _orgUnitId,
+                onSelected: (node) => Navigator.of(context).pop(node),
+                title: l10n.sapPoolOrgUnit,
+                description: '',
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    if (chosen != null) {
+      setState(() {
+        _orgUnitId = chosen.id;
+        _orgUnitName = chosen.name;
+      });
+    }
+  }
 
   void _addTl() {
     final value = _tl.text.trim();
@@ -225,7 +272,7 @@ class _PoolDialogState extends State<_PoolDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final valid =
-        _orgUnit.text.trim().isNotEmpty &&
+        _orgUnitId != null &&
         _prefix.text.trim().isNotEmpty &&
         _from != null &&
         _tls.isNotEmpty;
@@ -238,11 +285,13 @@ class _PoolDialogState extends State<_PoolDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
+              ListTile(
                 key: SapPoolsScreen.orgUnitKey,
-                controller: _orgUnit,
-                decoration: InputDecoration(labelText: l10n.sapPoolOrgUnit),
-                onChanged: (_) => setState(() {}),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.sapPoolOrgUnit),
+                subtitle: Text(_orgUnitName ?? _orgUnitId ?? '—'),
+                trailing: const Icon(Icons.account_tree_outlined),
+                onTap: _pickOrgUnit,
               ),
               TextField(
                 key: SapPoolsScreen.prefixKey,
@@ -309,7 +358,7 @@ class _PoolDialogState extends State<_PoolDialog> {
           key: SapPoolsScreen.saveKey,
           onPressed: valid
               ? () => Navigator.of(context).pop(<String, Object?>{
-                  'orgUnitId': _orgUnit.text.trim(),
+                  'orgUnitId': _orgUnitId,
                   'teamLeaderEmployeeNos': _tls,
                   'workCentrePrefix': _prefix.text.trim(),
                   'validFrom': _from,

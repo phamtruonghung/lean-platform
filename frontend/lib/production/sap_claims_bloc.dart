@@ -97,6 +97,7 @@ class SapClaimsState {
     this.expiredTab = false,
     this.rows = const [],
     this.shiftOptions = const [],
+    this.shiftNames = const {},
     this.machineOptions = const [],
     this.expiredRows = const [],
     this.voidClaims = const [],
@@ -115,6 +116,9 @@ class SapClaimsState {
   final bool expiredTab;
   final List<SapPoolRow> rows;
   final List<String> shiftOptions;
+
+  /// Shift id -> name, for the ids the server named.
+  final Map<String, String> shiftNames;
   final List<String> machineOptions;
   final List<SapPoolRow> expiredRows;
   final List<SapClaim> voidClaims;
@@ -140,6 +144,7 @@ class SapClaimsState {
     bool? expiredTab,
     List<SapPoolRow>? rows,
     List<String>? shiftOptions,
+    Map<String, String>? shiftNames,
     List<String>? machineOptions,
     List<SapPoolRow>? expiredRows,
     List<SapClaim>? voidClaims,
@@ -159,6 +164,7 @@ class SapClaimsState {
     expiredTab: expiredTab ?? this.expiredTab,
     rows: rows ?? this.rows,
     shiftOptions: shiftOptions ?? this.shiftOptions,
+    shiftNames: shiftNames ?? this.shiftNames,
     machineOptions: machineOptions ?? this.machineOptions,
     expiredRows: expiredRows ?? this.expiredRows,
     voidClaims: voidClaims ?? this.voidClaims,
@@ -260,12 +266,12 @@ class SapClaimsBloc extends Bloc<SapClaimsEvent, SapClaimsState> {
   static String _day(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  SapClaimsState _failed(Object error) {
+  SapClaimsState _failed(Object error, {SapClaimsStatus? otherwise}) {
     if (error is ProductionApiException) {
       final unavailable =
           error.statusCode == 503 || error.code == 'sap_unavailable';
       return state.copyWith(
-        status: unavailable ? SapClaimsStatus.unavailable : null,
+        status: unavailable ? SapClaimsStatus.unavailable : otherwise,
         busy: false,
         errorCode: error.code ?? 'ERROR',
         errorMessage: error.message,
@@ -324,10 +330,17 @@ class SapClaimsBloc extends Bloc<SapClaimsEvent, SapClaimsState> {
         ...state.machineOptions,
         for (final r in rows) r.workCentre,
       }.toList()..sort();
+      final names = {
+        ...state.shiftNames,
+        for (final r in rows)
+          if (r.shiftInstanceId != null && r.shiftName != null)
+            r.shiftInstanceId!: r.shiftName!,
+      };
       emit(
         state.copyWith(
           status: SapClaimsStatus.ready,
           rows: rows,
+          shiftNames: names,
           voidClaims: voids,
           shiftOptions: shifts,
           machineOptions: machines,
@@ -335,13 +348,7 @@ class SapClaimsBloc extends Bloc<SapClaimsEvent, SapClaimsState> {
         ),
       );
     } on ProductionApiException catch (error) {
-      emit(
-        _failed(error).copyWith(
-          status: error.statusCode == 503 || error.code == 'sap_unavailable'
-              ? SapClaimsStatus.unavailable
-              : SapClaimsStatus.failure,
-        ),
-      );
+      emit(_failed(error, otherwise: SapClaimsStatus.failure));
     }
   }
 

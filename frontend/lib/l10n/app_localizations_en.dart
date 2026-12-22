@@ -10036,7 +10036,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Which SAP rows enter the pool, and until when.';
 
   @override
-  String get sapPoolOrgUnit => 'Section (Org Unit id)';
+  String get sapPoolOrgUnit => 'Section';
 
   @override
   String get sapPoolTls => 'Team Leader employee numbers';

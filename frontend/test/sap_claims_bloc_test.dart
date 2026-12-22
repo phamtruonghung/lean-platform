@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 
 import 'package:lean_platform/production/production_api.dart';
 import 'package:lean_platform/production/sap_claims_bloc.dart';
+import 'package:lean_platform/production/sap_output.dart';
 
 import 'harness.dart';
 
@@ -78,10 +79,11 @@ SapClaimsBloc _bloc(
         ],
       });
     }
-    if (path.endsWith('/void'))
+    if (path.endsWith('/void')) {
       return ok({
         'claims': [claimJson('9')],
       });
+    }
     if (path.endsWith('/claims/batch')) {
       return ok({
         'claimed': [claimJson('100')],
@@ -90,8 +92,9 @@ SapClaimsBloc _bloc(
         ],
       });
     }
-    if (path.endsWith('/claims'))
+    if (path.endsWith('/claims')) {
       return ok(claimBody ?? claimJson('100'), claimStatus);
+    }
     return ok({});
   });
   return SapClaimsBloc(
@@ -106,6 +109,14 @@ Future<SapClaimsState> _settled(SapClaimsBloc bloc) => bloc.stream
     .timeout(const Duration(seconds: 2));
 
 void main() {
+  test('a pool row reads the optional shiftName, null when absent', () {
+    expect(
+      SapPoolRow.fromJson({...row('1'), 'shiftName': 'Ca sáng'}).shiftName,
+      'Ca sáng',
+    );
+    expect(SapPoolRow.fromJson(row('1')).shiftName, isNull);
+  });
+
   test('Started reads the pool and the void claims', () async {
     final log = <String>[];
     final bloc = _bloc(log)..add(const SapClaimsStarted());

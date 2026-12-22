@@ -6618,7 +6618,7 @@
   "@sapMineValue": {"description": "SAP output claims (issue #715).", "placeholders": {"qty": {"type": "String"}, "claims": {"type": "String"}}},
   "sapPoolsDescription": "Which SAP rows enter the pool, and until when.",
   "@sapPoolsDescription": {"description": "SAP output claims (issue #715)."},
-  "sapPoolOrgUnit": "Section (Org Unit id)",
+  "sapPoolOrgUnit": "Section",
   "@sapPoolOrgUnit": {"description": "SAP output claims (issue #715)."},
   "sapPoolTls": "Team Leader employee numbers",
   "@sapPoolTls": {"description": "SAP output claims (issue #715)."},

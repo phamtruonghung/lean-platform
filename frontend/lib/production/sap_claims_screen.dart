@@ -292,7 +292,7 @@ class _Filters extends StatelessWidget {
             l10n.sapShift,
             state.shiftInstanceId,
             state.shiftOptions,
-            (o) => l10n.sapShiftOption(o),
+            (o) => state.shiftNames[o] ?? l10n.sapShiftOption(o),
             (v) => bloc.add(SapShiftChanged(v)),
             const ValueKey<String>('sap-shift'),
           ),
@@ -425,6 +425,10 @@ class _RowTile extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text('${l10n.sapColMachine}: ${row.workCentre}'),
+            if (row.shiftInstanceId != null)
+              Text(
+                '${l10n.sapShift}: ${row.shiftName ?? l10n.sapShiftOption(row.shiftInstanceId!)}',
+              ),
             Text('${l10n.sapColDeclared}: ${sapPlantTime(row.declaredAt)}'),
             Text('${l10n.sapColCode}: ${row.productCode}'),
             Text('${l10n.sapColBatch}: ${row.batch}'),
@@ -480,13 +484,14 @@ class _RowTile extends StatelessWidget {
                     ? null
                     : () async {
                         final who = await pickSapEmployee(context);
-                        if (who != null)
+                        if (who != null) {
                           bloc.add(
                             SapClaimReassigned(
                               claimId: claim.id,
                               employeeId: who.id,
                             ),
                           );
+                        }
                       },
                 child: Text(l10n.sapReassign),
               ),

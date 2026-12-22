@@ -16759,7 +16759,7 @@ abstract class AppLocalizations {
   /// SAP output claims (issue #715).
   ///
   /// In en, this message translates to:
-  /// **'Section (Org Unit id)'**
+  /// **'Section'**
   String get sapPoolOrgUnit;
 
   /// SAP output claims (issue #715).

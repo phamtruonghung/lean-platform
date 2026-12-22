@@ -9987,7 +9987,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get sapPoolsDescription => 'Dòng SAP nào vào pool, và đến khi nào.';
 
   @override
-  String get sapPoolOrgUnit => 'Section (mã Org Unit)';
+  String get sapPoolOrgUnit => 'Section';
 
   @override
   String get sapPoolTls => 'Số nhân viên của Team Leader';

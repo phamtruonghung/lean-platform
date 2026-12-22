@@ -41,6 +41,7 @@ class SapPoolRow {
     required this.declaredAt,
     required this.windowOpen,
     this.shiftInstanceId,
+    this.shiftName,
     this.productionDate,
     this.claim,
   });
@@ -54,6 +55,9 @@ class SapPoolRow {
   final String? declaredAt;
   final bool windowOpen;
   final String? shiftInstanceId;
+
+  /// The Shift's own name, when the server sends one; the screens fall back to "Ca {id}".
+  final String? shiftName;
   final String? productionDate;
   final SapClaimRef? claim;
 
@@ -71,6 +75,7 @@ class SapPoolRow {
     declaredAt: _s(json['declaredAt']),
     windowOpen: json['windowOpen'] == true,
     shiftInstanceId: _s(json['shiftInstanceId']),
+    shiftName: _s(json['shiftName']),
     productionDate: _s(json['productionDate']),
     claim: json['claim'] is Map<String, dynamic>
         ? SapClaimRef.fromJson(json['claim'] as Map<String, dynamic>)

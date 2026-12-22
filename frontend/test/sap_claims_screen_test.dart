@@ -15,7 +15,6 @@ import 'package:lean_platform/platform/locale_cubit.dart';
 import 'package:lean_platform/production/sap_claims_screen.dart';
 import 'package:lean_platform/production/sap_pools_screen.dart';
 
-import 'fakes/production_wire.dart';
 import 'harness.dart';
 
 Map<String, dynamic> _row(
@@ -44,7 +43,7 @@ Map<String, dynamic> _row(
     if (!path.startsWith('/api/production/sap-output')) {
       final copy = http.Request(request.method, request.url)
         ..headers.addAll(request.headers)
-        ..bodyBytes = (request as http.Request).bodyBytes;
+        ..bodyBytes = request.bodyBytes;
       return http.Response.fromStream(await wire.client.send(copy));
     }
     seen.add(
@@ -55,8 +54,9 @@ Map<String, dynamic> _row(
       status,
       headers: {'content-type': 'application/json'},
     );
-    if (unavailable)
+    if (unavailable) {
       return ok({'error': 'sap_unavailable', 'message': 'down'}, 503);
+    }
     if (path.endsWith('/pool')) {
       return ok({
         'rows': [
@@ -90,17 +90,20 @@ Map<String, dynamic> _row(
         ],
       });
     }
-    if (path.endsWith('/claims'))
+    if (path.endsWith('/claims')) {
       return ok({
         'id': 'k1',
         'confirmation': '1',
         'counter': '1',
         'state': 'live',
       }, 201);
-    if (path.endsWith('/claims/batch'))
+    }
+    if (path.endsWith('/claims/batch')) {
       return ok({'claimed': [], 'skipped': []});
-    if (path.endsWith('/mine'))
+    }
+    if (path.endsWith('/mine')) {
       return ok({'totalQuantity': 120, 'totalClaims': 4, 'items': []});
+    }
     if (path.endsWith('/pools')) {
       return ok({
         'pools': [

@@ -4869,7 +4869,7 @@
   "sapMineLine": "Từ SAP (đã nhận)",
   "sapMineValue": "{qty} ({claims} dòng)",
   "sapPoolsDescription": "Dòng SAP nào vào pool, và đến khi nào.",
-  "sapPoolOrgUnit": "Section (mã Org Unit)",
+  "sapPoolOrgUnit": "Section",
   "sapPoolTls": "Số nhân viên của Team Leader",
   "sapPoolPrefix": "Tiền tố máy",
   "sapPoolFrom": "Hiệu lực từ",
