@@ -332,6 +332,11 @@ void main() {
         },
       ),
     );
+    // Tall enough to build every section: the header now also names the
+    // direct manager, which wraps the subtitle onto more lines.
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(800, 900);
+    addTearDown(tester.view.reset);
     await openDirectory(tester, wire);
 
     await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));

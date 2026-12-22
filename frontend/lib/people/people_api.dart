@@ -863,6 +863,7 @@ class PeopleApi {
       employmentType: employee['employmentType'] as String,
       workEmail: employee['workEmail'] as String?,
       jobRoleName: jobRole?['name'] as String?,
+      directManager: _employeeRefFrom(employee['manager']),
       assignments: [
         for (final assignment in assignments.whereType<Map<String, dynamic>>())
           _assignmentFrom(assignment),
@@ -953,6 +954,10 @@ class PeopleApi {
   /// field, never the whole record re-sent. Building that diff is
   /// `EmployeeCorrectionDialog`'s job, not this method's — it sends whatever
   /// it is given.
+  ///
+  /// A direct manager is carried as `managerEmployeeId`: an integer id to set
+  /// it, or an explicit `null` to clear it — absent means unchanged, which is
+  /// why [changes] is a map and not a record of optional fields.
   ///
   /// `isActive` and `terminatedOn` are unreachable through this call: the
   /// server's own `EMPLOYEE_WRITABLE_COLUMNS` has no entry for either, by

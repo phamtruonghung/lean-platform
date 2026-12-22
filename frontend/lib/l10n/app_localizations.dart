@@ -4489,6 +4489,24 @@ abstract class AppLocalizations {
   /// **'Work email'**
   String get employeeDetailWorkEmail;
 
+  /// No description provided for @commonDirectManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct manager'**
+  String get commonDirectManager;
+
+  /// No description provided for @commonNoDirectManager.
+  ///
+  /// In en, this message translates to:
+  /// **'No direct manager'**
+  String get commonNoDirectManager;
+
+  /// No description provided for @employeeCorrectionSearchDirectManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the Directory for a direct manager'**
+  String get employeeCorrectionSearchDirectManager;
+
   /// No description provided for @commonCorrectRecord.
   ///
   /// In en, this message translates to:

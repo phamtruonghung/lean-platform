@@ -2592,6 +2592,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get employeeDetailWorkEmail => 'Work email';
 
   @override
+  String get commonDirectManager => 'Direct manager';
+
+  @override
+  String get commonNoDirectManager => 'No direct manager';
+
+  @override
+  String get employeeCorrectionSearchDirectManager =>
+      'Search the Directory for a direct manager';
+
+  @override
   String get commonCorrectRecord => 'Correct record';
 
   @override

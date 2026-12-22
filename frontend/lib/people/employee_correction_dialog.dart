@@ -15,11 +15,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/app_localizations.dart';
+import '../platform/auth_gateway.dart';
+import '../widgets/app_search_field.dart';
+import 'people_api.dart';
 import '../theme.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/app_scan_field.dart';
 import 'employee.dart';
 import 'employee_detail_bloc.dart';
+import 'employee_ref.dart';
 import 'employment_type.dart';
 import '../l10n/vocabulary.dart';
 import '../widgets/notice_text.dart';
@@ -35,6 +39,13 @@ class EmployeeCorrectionDialog extends StatefulWidget {
   static const ValueKey<String> employmentTypeKey =
       ValueKey<String>('employee-correction-employment-type');
   static const ValueKey<String> workEmailKey = ValueKey<String>('employee-correction-work-email');
+  static const String _directManagerFieldName = 'employee-direct-manager';
+  static ValueKey<String> get directManagerSearchKey =>
+      AppSearchField.fieldKey(_directManagerFieldName);
+  static ValueKey<String> directManagerResultKey(String employeeId) =>
+      AppSearchField.suggestionKey(_directManagerFieldName, employeeId);
+  static const ValueKey<String> directManagerClearKey =
+      ValueKey<String>('employee-correction-direct-manager-clear');
   static final ValueKey<String> submitKey = AppDialog.actionKey('employee-correction-submit');
   static final ValueKey<String> cancelKey = AppDialog.actionKey('employee-correction-cancel');
   static const ValueKey<String> failureKey = ValueKey<String>('employee-correction-failure');
@@ -67,6 +78,7 @@ class _EmployeeCorrectionDialogState extends State<EmployeeCorrectionDialog> {
   late final TextEditingController _workEmail =
       TextEditingController(text: widget.employee.workEmail ?? '');
   late String _employmentType = widget.employee.employmentType;
+  late EmployeeRef? _directManager = widget.employee.directManager;
 
   bool _awaiting = false;
   String? _failure;
@@ -101,7 +113,24 @@ class _EmployeeCorrectionDialogState extends State<EmployeeCorrectionDialog> {
     final workEmail = _workEmail.text.trim();
     final currentWorkEmail = widget.employee.workEmail ?? '';
     if (workEmail != currentWorkEmail) changes['workEmail'] = workEmail.isEmpty ? null : workEmail;
+    if (_directManager?.id != widget.employee.directManager?.id) {
+      // The wire reads ids as strings but takes an integer here (a string is
+      // refused with 400), or an explicit null to clear it.
+      final id = _directManager?.id;
+      changes['managerEmployeeId'] = id == null ? null : int.parse(id);
+    }
     return changes;
+  }
+
+  /// The Directory, minus this Employee: nobody is their own direct manager.
+  Future<List<Employee>> _fetchManagerSuggestions(String term) async {
+    final token = context.read<AuthGateway>().currentAccessToken;
+    if (token == null) throw PeopleApiException('Not signed in.');
+    final found = await context.read<PeopleApi>().fetchEmployees(token, search: term, limit: 11);
+    return [
+      for (final employee in found)
+        if (employee.id != widget.employee.id) employee,
+    ];
   }
 
   void _submit() {
@@ -216,6 +245,51 @@ class _EmployeeCorrectionDialogState extends State<EmployeeCorrectionDialog> {
                     labelText: l10n.commonWorkEmailOptional,
                     border: OutlineInputBorder(),
                   ),
+                ),
+                const SizedBox(height: Spacing.md),
+                Text(l10n.commonDirectManager, style: theme.textTheme.labelLarge),
+                const SizedBox(height: Spacing.xs),
+                if (_directManager != null)
+                  Row(
+                    children: [
+                      Expanded(child: Text(_directManager!.label)),
+                      TextButton(
+                        key: EmployeeCorrectionDialog.directManagerClearKey,
+                        onPressed: _awaiting ? null : () => setState(() => _directManager = null),
+                        child: Text(l10n.commonRemove),
+                      ),
+                    ],
+                  )
+                else
+                  Text(
+                    l10n.commonNoDirectManager,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                const SizedBox(height: Spacing.sm),
+                AppSearchField<Employee>(
+                  name: EmployeeCorrectionDialog._directManagerFieldName,
+                  label: l10n.employeeCorrectionSearchDirectManager,
+                  enabled: !_awaiting,
+                  // The choice is shown above, never echoed into the box.
+                  value: null,
+                  onChanged: (_) {},
+                  onSelected: (employee) => setState(
+                    () => _directManager = EmployeeRef(
+                      id: employee.id,
+                      employeeNo: employee.employeeNo,
+                      displayName: employee.displayName,
+                    ),
+                  ),
+                  fetchSuggestions: _fetchManagerSuggestions,
+                  suggestionBuilder: (context, employee) => Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.sm),
+                    child: Text('${employee.employeeNo} · ${employee.displayName}'),
+                  ),
+                  idOf: (employee) => employee.id,
+                  displayStringFor: (employee) => '${employee.employeeNo} · ${employee.displayName}',
+                  codeOf: (employee) => employee.employeeNo,
                 ),
                 if (_failure != null)
                   Padding(

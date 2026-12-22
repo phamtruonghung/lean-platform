@@ -140,6 +140,88 @@ void main() {
     expect(find.text('Alice Tran'), findsOneWidget);
   });
 
+  testWidgets('the detail Screen shows the direct manager, or says there is none', (tester) async {
+    final wire = FakeWire(
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E-7', 'Alice Nguyen'),
+          employeeJson('8', 'E-8', 'Bao Tran'),
+        ],
+        employeeDetails: {
+          '7': employeeDetailJson('7', 'E-7', 'Alice Nguyen',
+              manager: {'id': '40', 'employeeNo': 'E-40', 'displayName': 'Chi Le'}),
+          '8': employeeDetailJson('8', 'E-8', 'Bao Tran'),
+        },
+      ),
+    );
+    await openDirectory(tester, wire);
+
+    await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
+    expect(find.textContaining('Direct manager: E-40 · Chi Le'), findsOneWidget);
+  });
+
+  testWidgets('the detail Screen says there is no direct manager when none is set', (tester) async {
+    final wire = FakeWire(
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+      ),
+    );
+    await openDirectory(tester, wire);
+    await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
+    expect(find.textContaining('Direct manager: No direct manager'), findsOneWidget);
+  });
+
+  testWidgets(
+      'correcting picks a direct manager and sends managerEmployeeId as an integer; the '
+      'Employee themself is never offered', (tester) async {
+    final wire = FakeWire(
+      people: PeopleWire(
+        employees: [
+          employeeJson('7', 'E-7', 'Alice Nguyen'),
+          employeeJson('40', 'E-40', 'Alice Le'),
+        ],
+        employeeDetails: {'7': employeeDetailJson('7', 'E-7', 'Alice Nguyen')},
+      ),
+    );
+    await openDirectory(tester, wire);
+    await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
+    await tapIn(tester, find.byKey(EmployeeDetailScreen.correctKey));
+
+    await tester.enterText(find.byKey(EmployeeCorrectionDialog.directManagerSearchKey), 'Alice');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
+    expect(find.byKey(EmployeeCorrectionDialog.directManagerResultKey('7')), findsNothing);
+    await tapIn(tester, find.byKey(EmployeeCorrectionDialog.directManagerResultKey('40')));
+    await tapIn(tester, find.byKey(EmployeeCorrectionDialog.submitKey));
+
+    expect(wire.employeePatches.single.$1, '7');
+    expect(wire.employeePatches.single.$2, {'managerEmployeeId': 40});
+    expect(wire.employeePatches.single.$2['managerEmployeeId'], isA<int>());
+  });
+
+  testWidgets('correcting clears the direct manager by sending managerEmployeeId: null',
+      (tester) async {
+    final wire = FakeWire(
+      people: PeopleWire(
+        employees: [employeeJson('7', 'E-7', 'Alice Nguyen')],
+        employeeDetails: {
+          '7': employeeDetailJson('7', 'E-7', 'Alice Nguyen',
+              manager: {'id': '40', 'employeeNo': 'E-40', 'displayName': 'Chi Le'}),
+        },
+      ),
+    );
+    await openDirectory(tester, wire);
+    await tapIn(tester, find.byKey(DirectoryScreen.rowKey('7')));
+    await tapIn(tester, find.byKey(EmployeeDetailScreen.correctKey));
+
+    await tapIn(tester, find.byKey(EmployeeCorrectionDialog.directManagerClearKey));
+    await tapIn(tester, find.byKey(EmployeeCorrectionDialog.submitKey));
+
+    expect(wire.employeePatches.single.$2, {'managerEmployeeId': null});
+    expect(wire.employeePatches.single.$2.containsKey('managerEmployeeId'), isTrue);
+  });
+
   testWidgets('a duplicate employeeNo on correction surfaces the API message on the form',
       (tester) async {
     final wire = FakeWire(
