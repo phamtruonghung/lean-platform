@@ -1431,3 +1431,84 @@ test('an Employee with no work Org Unit is absent for an Area supervisor and pre
   const full = await get(sectionSupervisor.token, reachSummaryPath(fixture));
   assert.ok(full.body.rows.some((row) => row.employeeId === String(fixture.nowhere.id)));
 });
+
+// ---------------------------------------------------------------------------
+// Scans racing a cancel, and racing the other door (issue #709).
+// ---------------------------------------------------------------------------
+
+// Waits, bounded, until some backend is blocked on a lock: the racing scan has
+// reached the carton the cancel holds. Falls through after the bound so a
+// miss reads as a failed assertion, never a hang.
+async function waitForBlockedBackend() {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const { rowCount } = await pool.query(
+      `SELECT 1 FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock' AND pid <> pg_backend_pid()`
+    );
+    if (rowCount > 0) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+test('a bag scanned while its carton is being cancelled is told the carton was cancelled (#709)', async () => {
+  const carton = await openCartonForTest('095L-CANCEL-RACE', 300);
+  const holder = await pool.connect();
+  try {
+    await holder.query('BEGIN');
+    await holder.query('SELECT id FROM production_output_cartons WHERE id = $1 FOR UPDATE', [carton.id]);
+    await holder.query(
+      `UPDATE production_output_cartons
+          SET status = 'cancelled', cancelled_at = now(),
+              cancelled_by_account_id = $2, cancel_reason = 'race test'
+        WHERE id = $1`,
+      [carton.id, operator.id]
+    );
+    const racing = scanBag(operator.token, {
+      ...scan({ tem: temPayload({ batch: '095L-CANCEL-RACE', quantity: 100 }), id: idPayload() }),
+      cartonId: carton.id
+    });
+    await waitForBlockedBackend();
+    await holder.query('COMMIT');
+    const answer = await racing;
+    assert.strictEqual(answer.status, 409, JSON.stringify(answer.body));
+    assert.strictEqual(answer.body.code, 'CARTON_CANCELLED', JSON.stringify(answer.body));
+  } finally {
+    await holder.query('ROLLBACK').catch(() => {});
+    holder.release();
+  }
+});
+
+test('a tem read at the carton door and the bag door at once is stored once (#709)', async () => {
+  for (let round = 0; round < 15; round += 1) {
+    const batch = `095L-DOORS-${round}`;
+    // A carton whose bags hold 200, so a 150-pcs tem is a bag here and a carton
+    // at the default door (more than 100).
+    const wide = await openCarton(operator.token, {
+      ...scan({ tem: temPayload({ batch, quantity: 2000 }), id: idPayload() }),
+      bagSize: 200
+    });
+    assert.strictEqual(wide.status, 201, JSON.stringify(wide.body));
+    const tem = temPayload({ batch, quantity: 150 });
+    const symbol = idPayload();
+    const labelId = symbol.split('*')[2];
+
+    const [asCarton, asBag] = await Promise.all([
+      openCarton(operator.token, scan({ tem, id: symbol })),
+      scanBag(operator.token, { ...scan({ tem, id: symbol }), cartonId: wide.body.carton.id })
+    ]);
+    const statuses = [asCarton.status, asBag.status].sort();
+    assert.ok(
+      statuses[0] === 201 && statuses[1] === 409,
+      `round ${round}: ${JSON.stringify([asCarton, asBag])}`
+    );
+    const refused = asCarton.status === 409 ? asCarton : asBag;
+    assert.strictEqual(refused.body.code, 'LABEL_ALREADY_SCANNED');
+
+    const { rows: [live] } = await pool.query(
+      `SELECT (SELECT count(*) FROM production_output_cartons WHERE label_id = $1 AND cancelled_at IS NULL)
+            + (SELECT count(*) FROM production_output_bags WHERE label_id = $1 AND cancelled_at IS NULL) AS live`,
+      [labelId]
+    );
+    assert.strictEqual(Number(live.live), 1, `round ${round}: stored ${live.live} times`);
+  }
+});
